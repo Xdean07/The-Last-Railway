@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Credits preview: renders src/ui/credits.js with the real Overlay and pixel font.
+     Query: ?t=<seconds into the sequence> (jumps there in 1/60 s steps), ?held=1 (hold interact), ?play=1 (run live),
+     ?scale=4 (renderer scale, as the game uses ~innerHeight/270). Sets body[data-ready] when the frame is drawn. -->
+<html><head><meta charset="utf-8"><title>Credits preview</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="ui"></canvas>
+<script type="module">
+import { Overlay } from '../src/ui/overlay.js';
+import { Credits } from '../src/ui/credits.js';
+const q = new URLSearchParams(location.search);
+const cv = document.getElementById('ui');
+const ov = new Overlay(cv);
+ov.resize(innerWidth, innerHeight, +(q.get('scale') || Math.max(2, Math.round(innerHeight / 270))));
+const g = { input: { held: { interact: q.get('held') === '1' }, label: () => 'E' } };
+const cr = new Credits();
+window.__credits = cr;
+// simulate the whole sequence to measure its length at 1x and held
+window.__timing = () => {
+  const run = (held) => { const c = new Credits(); const gg = { input: { held: { interact: held } } }; let t = 0; while (!c.done && t < 600) { c.update(gg, 1 / 60); t += 1 / 60; } return +t.toFixed(2); };
+  return { normal: run(false), held: run(true) };
+};
+const target = +(q.get('t') || 0);
+for (let t = 0; t < target; t += 1 / 60) cr.update(g, 1 / 60);
+function frame() { ov.ctx.clearRect(0, 0, ov.W, ov.H); cr.draw(ov, g); }
+frame();
+if (q.get('play') === '1') { let last = performance.now(); const loop = (now) => { cr.update(g, Math.min(0.05, (now - last) / 1000)); last = now; frame(); if (!cr.done) requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+document.body.dataset.ready = '1';
+</script></body></html>
