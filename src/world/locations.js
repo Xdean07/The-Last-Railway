@@ -20,7 +20,7 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   L.regions = L.regions.map(r => r.tile === 'pl' ? { ...r, tile: 't.platform' } : r);
   for (let x = x0 - 100; x < x0 + 1600; x += 32) L.decal('t.pedge', x, 36);
   // platform edge guard (only when no train stands here)
-  L.block(x0 - 100, 26, 1700, 10, 0, { when: (w) => !L.trainHere(w) });
+  L.block(x0 - 100, 26, 1700, 10, 0, { edge: true });
   L.trainHere = (w) => { const t = w.trains.main; return t.visible && t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1400; };
   // station house with central passage to the street
   const hx = x0 + 300, hy = 196;
@@ -77,7 +77,7 @@ export function buildAshfield(x0) {
   L.region(x0 - 100, 206, 1600, 360, 't.forest');
   for (let x = x0 - 100; x < x0 + 1500; x += 32) L.decal('t.pedge', x, 36);
   L.trainHere = (w) => { const t = w.trains.main; return t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1300; };
-  L.block(x0 - 100, 26, 1600, 10, 0, { when: (w) => !L.trainHere(w) });
+  L.block(x0 - 100, 26, 1600, 10, 0, { edge: true });
   L.block(x0 - 100, 206, 1600, 6, 0);   // platform back fence line
   for (let x = x0 - 100; x < x0 + 1500; x += 32) L.prop('fence', x, 210);
   // station house (closed, one window faintly lit)
@@ -135,7 +135,7 @@ export function buildNorthYard(x0) {
   L.region(x0 - 100, 96, 1800, 500, 't.snow');
   L.region(x0 + 300, 120, 220, 160, 't.concrete');
   L.trainHere = (w) => { const t = w.trains.main; return t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1500; };
-  L.block(x0 - 100, 26, 1800, 10, 0, { when: (w) => !L.trainHere(w) });
+  L.block(x0 - 100, 26, 1800, 10, 0, { edge: true });
   for (let x = x0 - 100; x < x0 + 1700; x += 32) L.decal('t.pedge', x, 36);
   // workshop (generator inside), store with locker/lift, observation barrier at the far east
   const wx = x0 + 260, wy = 300;
@@ -183,7 +183,7 @@ export function buildListening(x0) {
   L.region(x0 - 100, 116, 1500, 400, 't.forest');
   L.region(x0 + 420, 116, 320, 200, 't.concrete');
   L.trainHere = (w) => { const t = w.trains.main; return t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1200; };
-  L.block(x0 - 100, 26, 1500, 10, 0, { when: (w) => !L.trainHere(w) });
+  L.block(x0 - 100, 26, 1500, 10, 0, { edge: true });
   for (let x = x0 - 100; x < x0 + 1400; x += 32) L.decal('t.pedge', x, 36);
   const bx = x0 + 480, by = 260;
   L.prop('lp.building', bx, by + 70);
@@ -210,7 +210,7 @@ export function buildConcourse(x0) {
   L.region(x0 - 200, -68, 2000, 32, 't.marble');
   L.trainHere = () => true;
   for (let x = x0 - 200; x < x0 + 1800; x += 32) { L.decal('t.pedge', x, 36); }
-  L.block(x0 - 200, 26, 2000, 10, 0, { when: (w) => !L.trainHere(w) });
+  L.block(x0 - 200, 26, 2000, 10, 0, { edge: true });
   for (let i = 0; i < 12; i++) {
     const cx = x0 + i * 140;
     L.prop('cc.column', cx, 180); L.block(cx, 170, 14, 10, 70);

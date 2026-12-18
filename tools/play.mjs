@@ -58,6 +58,8 @@ const api = {
     }
     return true;
   },
+  tp: (x, y, parent = 'world', dir = 'up') => p.evaluate(([x, y, parent, dir]) => { const pl = window.__game.player; pl.parent = parent; pl.x = x; pl.y = y; pl.dir = dir; pl.seated = false; window.__step(2); }, [x, y, parent, dir]),
+  face: (dir) => p.evaluate((d) => { window.__game.player.dir = d; }, dir),
   errors,
 };
 const mod = await import(pathToFileURL(resolve(script)).href);
