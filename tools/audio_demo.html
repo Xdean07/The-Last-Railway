@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Last Railway: audio audition</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 20px 28px 40px; background: #12141b; color: #d9d4c7; font: 14px/1.4 system-ui, sans-serif; }
+  h1 { font-size: 18px; margin: 0 0 4px; font-weight: 600; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #8f97a8; margin: 22px 0 8px; }
+  .note { color: #8f97a8; margin: 0 0 12px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { background: #232836; color: #e8e2d2; border: 1px solid #343b4e; border-radius: 6px; padding: 6px 10px; cursor: pointer; font: inherit; }
+  button:hover { background: #2d3446; }
+  button.on { background: #6b5a2e; border-color: #a88d48; }
+  .sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 24px; }
+  label { display: grid; grid-template-columns: 100px 1fr 46px; align-items: center; gap: 8px; }
+  output { text-align: right; font-variant-numeric: tabular-nums; color: #b9b2a0; }
+  select { background: #232836; color: #e8e2d2; border: 1px solid #343b4e; border-radius: 6px; padding: 5px; }
+  #status { font-variant-numeric: tabular-nums; color: #8f97a8; margin-top: 18px; }
+  #unlock { background: #6b5a2e; border-color: #a88d48; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>The Last Railway: procedural audio audition</h1>
+<p class="note">Everything here is synthesised live. Click <b>Start audio</b> first (browsers need a user gesture).</p>
+<button id="unlock">Start audio</button>
+<label style="display:inline-flex;gap:6px;margin-left:12px"><input type="checkbox" id="paused"> paused</label>
+
+<h2>Volumes</h2><div class="sliders" id="vols"></div>
+<h2>World state (update)</h2><div class="sliders" id="state"></div>
+<h2>Wheel mode</h2><div class="grid" id="wheel"></div>
+<h2>Presets</h2><div class="grid" id="presets"></div>
+<h2>Music cues</h2>
+<label style="grid-template-columns:100px 1fr 46px;max-width:360px">fade (s) <input type="range" id="fade" min="0" max="8" step="0.5" value="3"><output id="fadeOut">3</output></label>
+<div class="grid" id="cues" style="margin-top:8px"></div>
+<h2>SFX</h2>
+<div style="margin-bottom:8px">footstep surface <select id="surface"></select> &nbsp; pan <input type="range" id="pan" min="-1" max="1" step="0.1" value="0"></div>
+<div class="grid" id="sfx"></div>
+<h2>Voice beds</h2>
+<div class="grid">
+  <button id="ann">announcement (6 s)</button>
+  <button id="phone">phoneVoice: phone</button>
+  <button id="radio">phoneVoice: radio</button>
+</div>
+<div id="status"></div>
+
+<script type="module">
+import { AudioEngine, MUSIC_CUES, SFX_IDS, SURFACES } from '../src/audio/audio.js';
+const audio = new AudioEngine();
+window.audio = audio;
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, parent) => { const e = Object.assign(document.createElement(tag), props); if (parent) parent.appendChild(e); return e; };
+
+$('unlock').onclick = async () => { await audio.unlock(); $('unlock').textContent = 'Audio running'; };
+
+function slider(parent, name, min, max, step, value, onInput) {
+  const l = el('label', {}, parent); el('span', { textContent: name }, l);
+  const r = el('input', { type: 'range', min, max, step, value }, l); const o = el('output', { textContent: value }, l);
+  r.oninput = () => { o.textContent = r.value; onInput(+r.value); };
+  r.dataset.key = name; return r;
+}
+
+const vols = { master: 0.8, music: 0.7, sfx: 0.8, ambience: 0.7 };
+for (const k of Object.keys(vols)) slider($('vols'), k, 0, 1, 0.01, vols[k], (v) => { vols[k] = v; audio.setVolumes(vols); });
+
+const state = { trainSpeed: 0, inside: 0, rain: 0, snow: 0, wind: 0, tunnel: 0, liminal: 0, heaterHum: 0, radioStatic: 0, paused: false };
+const stateSliders = {};
+for (const k of Object.keys(state)) if (k !== 'paused')
+  stateSliders[k] = slider($('state'), k, 0, k === 'trainSpeed' ? 320 : 1, k === 'trainSpeed' ? 1 : 0.01, state[k], (v) => (state[k] = v));
+$('paused').onchange = (e) => (state.paused = e.target.checked);
+function setState(o) { for (const [k, v] of Object.entries(o)) { state[k] = v; const s = stateSliders[k]; if (s) { s.value = v; s.nextSibling.textContent = v; } } }
+
+const wheelBtns = [];
+for (const m of ['normal', 'liminal', 'double']) {
+  const b = el('button', { textContent: m }, $('wheel')); wheelBtns.push(b);
+  b.onclick = () => { audio.setWheelMode(m); wheelBtns.forEach((x) => x.classList.toggle('on', x === b)); };
+}
+wheelBtns[0].classList.add('on');
+
+const zero = { trainSpeed: 0, inside: 0, rain: 0, snow: 0, wind: 0, tunnel: 0, liminal: 0, heaterHum: 0, radioStatic: 0 };
+const presets = {
+  'Rainy station': { ...zero, rain: 0.7, wind: 0.2 },
+  'Coach at cruise, raining': { ...zero, trainSpeed: 250, inside: 1, rain: 0.6, heaterHum: 0.5 },
+  'Outside at cruise': { ...zero, trainSpeed: 250, rain: 0.3, wind: 0.4 },
+  'Tunnel': { ...zero, trainSpeed: 230, inside: 0.6, tunnel: 1 },
+  'Dream railway': { ...zero, trainSpeed: 180, inside: 1, liminal: 1 },
+  'Snowy yard': { ...zero, snow: 0.9, wind: 0.5 },
+  'Radio room': { ...zero, inside: 1, heaterHum: 0.8, radioStatic: 0.6, wind: 0.3 },
+  'Silence': { ...zero },
+};
+for (const [name, p] of Object.entries(presets)) el('button', { textContent: name, onclick: () => setState(p) }, $('presets'));
+
+$('fade').oninput = () => ($('fadeOut').textContent = $('fade').value);
+const cueBtns = [];
+for (const id of MUSIC_CUES) {
+  const b = el('button', { textContent: id }, $('cues')); cueBtns.push(b);
+  b.onclick = () => { audio.music(id, +$('fade').value); cueBtns.forEach((x) => x.classList.toggle('on', x === b)); };
+}
+
+for (const s of SURFACES) el('option', { value: s, textContent: s }, $('surface'));
+for (const id of SFX_IDS) el('button', { textContent: id, onclick: () => audio.sfx(id, { surface: $('surface').value, pan: +$('pan').value }) }, $('sfx'));
+
+$('ann').onclick = () => audio.announcement(6);
+let phoneOn = null;
+for (const kind of ['phone', 'radio']) $(kind).onclick = () => {
+  phoneOn = phoneOn === kind ? null : kind; audio.phoneVoice(!!phoneOn, kind);
+  $('phone').classList.toggle('on', phoneOn === 'phone'); $('radio').classList.toggle('on', phoneOn === 'radio');
+};
+
+let last = performance.now();
+function frame(t) {
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  audio.update(dt, state);
+  $('status').textContent = audio.ctx ? `context ${audio.ctx.state}  t=${audio.ctx.currentTime.toFixed(2)}s  cue=${audio._cueId}  wheels=${audio.wheelMode}` : 'audio locked';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
