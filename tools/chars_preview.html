@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Last Railway: character sprite preview</title>
+<style>
+  body { margin: 0; padding: 16px 20px; background: #1b2030; color: #cfd3dc; font: 12px/1.3 system-ui, sans-serif; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .note { color: #8a93a6; margin: 0 0 12px; }
+  .char { display: inline-block; vertical-align: top; margin: 0 18px 18px 0; padding: 8px 10px; background: #252b3d; border-radius: 6px; }
+  .char h2 { font-size: 13px; margin: 0 0 6px; text-transform: capitalize; }
+  table { border-collapse: collapse; }
+  td { padding: 2px 6px 2px 0; vertical-align: bottom; }
+  td.pose { color: #8a93a6; padding-right: 8px; text-align: right; }
+  canvas { image-rendering: pixelated; display: block; }
+  .anim canvas { background: #3a4256; }
+</style>
+</head>
+<body>
+<h1>Character sprites</h1>
+<p class="note">Every atlas key <code>ch.&lt;name&gt;.&lt;pose&gt;.&lt;dir&gt;</code>, frames left to right, rows down / up / side (faces right).
+Shaded with the sprite normals and a lamp from the upper left. Query: <code>?scale=4</code>, <code>?flat=1</code> (albedo only), <code>?anim=1</code> (animated), <code>?only=eli,mara</code>.</p>
+<div id="out"></div>
+<script type="module">
+import { CAST, buildCharacter, FW, FH } from '../src/art/chars.js';
+const q = new URLSearchParams(location.search);
+const SCALE = +(q.get('scale') || 4), FLAT = q.has('flat'), ANIM = q.has('anim');
+const only = q.get('only') ? q.get('only').split(',') : Object.keys(CAST);
+const DIRS = ['down', 'up', 'side'];
+const out = document.getElementById('out');
+const anims = [];
+
+function render(sp, frame = -1) {
+  const w = frame < 0 ? sp.w : FW, x0 = frame < 0 ? 0 : frame * FW;
+  const c = document.createElement('canvas'); c.width = w * SCALE; c.height = sp.h * SCALE;
+  const g = c.getContext('2d'), img = g.createImageData(w, sp.h);
+  for (let y = 0; y < sp.h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * sp.w + x + x0) * 4, o = (y * w + x) * 4;
+    if (!sp.alb[i + 3]) continue;
+    let k = 1;
+    if (!FLAT) {
+      const nx = sp.dat[i + 2] / 127.5 - 1, ny = sp.dat[i + 3] / 127.5 - 1, h = sp.dat[i] / 255 * 64;
+      const nz = Math.sqrt(Math.max(0.05, 1 - nx * nx - ny * ny));
+      const L = [-0.45, 0.35, 0.82], len = Math.hypot(...L);
+      k = 0.55 + 0.6 * Math.max(0, (nx * L[0] + ny * L[1] + nz * L[2]) / len) + h / 64 * 0.12;
+    }
+    const e = sp.emi[i + 3] ? 1 : 0;
+    for (let ch = 0; ch < 3; ch++) img.data[o + ch] = Math.min(255, sp.alb[i + ch] * k + (e ? sp.emi[i + ch] * 0.6 : 0));
+    img.data[o + 3] = 255;
+  }
+  const tmp = new OffscreenCanvas(w, sp.h); tmp.getContext('2d').putImageData(img, 0, 0);
+  g.imageSmoothingEnabled = false; g.drawImage(tmp, 0, 0, w * SCALE, sp.h * SCALE);
+  return c;
+}
+
+for (const name of only) {
+  const sprites = new Map();
+  buildCharacter({ add: (k, sp) => { sprites.set(k, sp); return sp; } }, name, CAST[name]);
+  const poses = [...new Set([...sprites.keys()].map((k) => k.split('.')[2]))];
+  const box = Object.assign(document.createElement('div'), { className: 'char' + (ANIM ? ' anim' : '') });
+  box.innerHTML = `<h2>${name}</h2>`;
+  const tb = document.createElement('table'); box.appendChild(tb);
+  const head = tb.insertRow(); head.insertCell();
+  for (const pose of poses) { const th = head.insertCell(); th.className = 'pose'; th.style.textAlign = 'left'; th.textContent = pose; }
+  for (const dir of DIRS) {
+    const tr = tb.insertRow(); const td0 = tr.insertCell(); td0.className = 'pose'; td0.textContent = dir;
+    for (const pose of poses) {
+      const sp = sprites.get(`ch.${name}.${pose}.${dir}`), td = tr.insertCell();
+      if (!sp) continue;
+      if (sp.h !== FH || sp.w % FW) td.textContent = `BAD SIZE ${sp.w}x${sp.h}`;
+      if (ANIM) { const frames = sp.w / FW, cv = []; for (let f = 0; f < frames; f++) cv.push(render(sp, f)); td.appendChild(cv[0]); anims.push({ td, cv, pose }); }
+      else td.appendChild(render(sp));
+    }
+  }
+  out.appendChild(box);
+}
+if (ANIM) {
+  const rate = { walk: 8, carry: 8, idle: 1.6, phone: 1.6, sleep: 0.8, wave: 4, hug: 1.5 };
+  const t0 = performance.now();
+  const tick = (t) => { for (const a of anims) { const f = Math.floor((t - t0) / 1000 * (rate[a.pose] || 2)) % a.cv.length; if (a.td.firstChild !== a.cv[f]) a.td.replaceChildren(a.cv[f]); } requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
