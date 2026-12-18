@@ -126,7 +126,7 @@ export function collectTrain(dl, world, train, cam, opts = {}) {
     if (r) dl.ground.push(r);
   }
   // north walls
-  for (const u of UNITS) dl.put(`tr.nwall.${u.kind}`, tx + u.x, ty + WALL_T, cam, { ax: 0, sort: ty + WALL_T, emis: lampK(train, u.id, t) });
+  for (const u of UNITS) dl.put(`tr.nwall.${u.kind}`, tx + u.x, ty + WALL_T, cam, { ax: 0, sort: ty + WALL_T, emis: train.sweep != null && u.x + 40 > train.sweep ? 0 : lampK(train, u.kind === 'cab' ? 'cab' : u.id, t) });
   // end walls (caps)
   const ends = [{ x: 0, k: 'tr.endsolid' }, { x: UNITS[0].len - WALL_T, k: 'tr.end' }, { x: UNITS[2].x, k: 'tr.end' }, { x: UNITS[2].x + UNITS[2].len - WALL_T, k: 'tr.end' }, { x: UNITS[4].x, k: 'tr.end' }, { x: TOTAL - WALL_T, k: 'tr.endsolid' }];
   for (const e of ends) dl.put(e.k, tx + e.x, ty + BODY_D, cam, { ax: 0, sort: ty + BODY_D - 0.5, ord: -1 });
@@ -144,8 +144,11 @@ export function collectTrain(dl, world, train, cam, opts = {}) {
   }
   for (const p of train.extraProps) {
     if (p.hidden) continue;
-    dl.put(p.key, tx + p.x, ty + p.y, cam, { sort: ty + p.y + (p.sortBias || 0), zb: p.zb, emis: p.emis, ax: p.ax, ay: p.ay, flip: p.flip });
+    const key = typeof p.key === 'function' ? p.key(world) : p.key;
+    const lift = p.onTop || 0;
+    dl.put(key, tx + p.x, ty + p.y - lift, cam, { sort: ty + p.y + (p.sortBias ?? (lift ? 0.1 : 0)), zb: lift || p.zb, emis: typeof p.emis === 'function' ? p.emis(world) : p.emis, ax: p.ax, ay: p.ay, flip: p.flip, alpha: p.alpha });
   }
+  for (const L of train.extraLights || []) { const k = typeof L.k === 'function' ? L.k(world) : (L.k ?? 1); dl.light(L, cam, tx, ty, k); }
   // south wall: cut when inside, exterior when outside (cross-fade with forward pass)
   for (const u of UNITS) {
     const gy = ty + BODY_D;
@@ -161,6 +164,8 @@ export function collectTrain(dl, world, train, cam, opts = {}) {
   for (const L of train.lights) {
     let k = train.power[L.group] ?? 1;
     if (k <= 0) continue;
+    if (train.sweep != null && L.group !== 'head' && L.x > train.sweep) continue;
+    if (train.lampOff && train.lampOff.has(L.id)) continue;
     k *= flick(train, L.group, t);
     dl.light(L, cam, tx, ty, k);
   }

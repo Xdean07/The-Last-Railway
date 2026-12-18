@@ -1,10 +1,11 @@
 {
-  "name": "lastrailway",
-  "version": "1.0.0",
-  "description": "",
+  "name": "the-last-railway",
+  "version": "0.1.0",
+  "description": "The Last Railway: a cinematic top-down pixel-art adventure.",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node tools/build.mjs",
+    "lab": "npx esbuild src/lab.js --bundle --outfile=build/lab.js --format=iife"
   },
   "keywords": [],
   "author": "",
@@ -12,6 +13,8 @@
   "devDependencies": {
     "esbuild": "^0.28.2",
     "puppeteer-core": "^26.3.0",
+    "resedit": "^3.1.1",
     "typescript": "^7.1.2"
-  }
+  },
+  "private": true
 }

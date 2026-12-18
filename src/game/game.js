@@ -72,6 +72,32 @@ export class Game {
   }
   setFade(target, dur = 1, col = [0, 0, 0]) { this.fadeTarget = target; this.fadeSpeed = 1 / Math.max(0.01, dur); this.fadeCol = col; }
 
+  onScreen(a, pad = 8) {
+    const [x, y] = a.worldPos ? a.worldPos(this.world) : [a.x, a.y];
+    const c = this.cam, W = this.renderer.W, H = this.renderer.H;
+    return x > c.x - pad && x < c.x + W + pad && y > c.y - pad && y < c.y + H + 40;
+  }
+  // ---------- phone & flashlight ----------
+  _updateHandheld(dt) {
+    const p = this.player, ov = this.overlay;
+    const can = this.mode === 'play' && !this.paused && !ov.card && !ov.panel && !ov.choice && !ov.menu && this.locks.size === 0;
+    if (this.phoneAllowed !== false && can && this.input.consume('phone')) { this.phoneOpen = !this.phoneOpen; this.audio?.sfx(this.phoneOpen ? 'ui_select' : 'ui_back'); }
+    if (!can && !this.phoneForced) this.phoneOpen = false;
+    const want = this.phoneOpen || this.phoneForced;
+    if (want && !ov.phone) ov.phone = { a: 0 };
+    if (ov.phone) {
+      ov.phone.a = want ? Math.min(1, ov.phone.a + dt * 5) : Math.max(0, ov.phone.a - dt * 5);
+      Object.assign(ov.phone, this.phoneState());
+      if (!want && ov.phone.a <= 0) ov.phone = null;
+    }
+    if (p.flashlight && can && this.input.consume('light')) { p.flashlight.on = !p.flashlight.on; this.audio?.sfx('switch'); }
+    if (p.flashlight) p.flashlight.k = p.flashlight.on ? 1.25 * (this.flashMul ?? 1) : 0;
+  }
+  phoneState() {
+    const w = this.world;
+    return { time: w.phoneTime || '19:41', signal: w.phoneSignal !== false, date: w.phoneDate || 'Thursday', messages: w.phoneMessages || [], footer: w.phoneFooter || (this.objective ? this.objective.text : '') };
+  }
+
   // ---------- train helpers ----------
   get train() { return this.world.trains.main; }
   inTrain(a = this.player) { return a.parent !== 'world'; }
@@ -109,8 +135,10 @@ export class Game {
     for (const a of this.actors) if (a !== this.player && a.brain) a.brain(this, a, dt);
     for (const a of this.actors) this._animate(a, dt);
     for (const loc of this.world.locations) loc.update && loc.update(this, dt);
+    if (this.sceneTick) this.sceneTick(this, dt);
     this.director.update(dt);
     if (this.survival) this.survival.update(this, dt);
+    this._updateHandheld(dt);
     this._updateInteract();
     this._updateObjective(dt);
     this._updateCamera(dt);

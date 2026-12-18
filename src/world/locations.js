@@ -36,7 +36,7 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   const cx0 = x0 + 180;
   for (let i = 0; i < 10; i++) {
     const sx = cx0 + i * 96;
-    L.prop('gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.25, sort: 400 });
+    L.prop('gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.7, sort: 400 });
     L.prop('pillar', sx + 45, 152);
     L.block(sx + 45, 146, 6, 6, 46);
     L.light(sx + 48, 100, 42, 150, WARM, 1.35, { haze: 0.22 });
@@ -86,7 +86,7 @@ export function buildAshfield(x0) {
   // canopy over central platform, worn: some lamps out
   for (let i = 0; i < 6; i++) {
     const sx = x0 + 440 + i * 96;
-    L.prop('gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.25, sort: 400 });
+    L.prop('gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.7, sort: 400 });
     L.prop('pillar', sx + 45, 152); L.block(sx + 45, 146, 6, 6, 46);
     L.occlude(sx, 54, 96, 98, 49, { lo: 0, hi: 46, vol: true });
     if (i !== 2 && i !== 5) L.light(sx + 48, 100, 42, 140, [1.0, 0.7, 0.38], i === 4 ? 0.7 : 1.15, { haze: 0.28, flick: i === 4 });

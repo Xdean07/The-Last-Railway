@@ -64,13 +64,14 @@ export function groundTiles(atlas) {
       if (y % 16 === 0 || (x + off) % 16 === 0) c = ramp(EP.stone, 0.08);
       if (hash2(x, y, s + 2) > 0.97) c = shade(c, 1.15);
       const puddle = tfbm(x + v * 9, y + v * 5, 2, 140 + v) - edgeFade(x, y);
-      if (puddle > 0.62) { c = mix(c, C('#141a22'), 0.55); return Object.assign(c, { m: MAT.WATER }); }
+      if (puddle > 0.645) { c = mix(c, C('#202832'), 0.34); return Object.assign(c, { m: MAT.WATER }); }
+      if (puddle > 0.62) { c = mix(c, C('#2a3038'), 0.18); return Object.assign(c, { m: MAT.WATER }); }
       return c;
     }, MAT.WET));
     atlas.add(`t.asphalt.${v}`, tile(T, T, (x, y) => {
       let c = ramp(EP.ballast, 0.2 + tfbm(x, y, 5, 100) * 0.2 + (hash2(x, y, s) - 0.5) * 0.08);
       const puddle = tfbm(x + v * 7, y, 2, 141 + v) - edgeFade(x, y);
-      if (puddle > 0.6) return Object.assign(mix(c, C('#0e1218'), 0.6), { m: MAT.WATER });
+      if (puddle > 0.6) return Object.assign(mix(c, C('#182028'), 0.3), { m: MAT.WATER });
       return c;
     }, MAT.WET));
     atlas.add(`t.snow.${v}`, tile(T, T, (x, y) => {
@@ -319,16 +320,18 @@ export function building(w, d, H, opts = {}) {
 }
 
 export function canopyRoof(w, d, seed) {
+  // glazed platform canopy: steel ribs and edge beams, translucent rain-streaked glass panes
   const sp = new Sprite(w, d + 3);
   for (let y = 0; y < d + 3; y++) for (let x = 0; x < w; x++) {
-    let c;
-    if (y >= d) c = ramp(PAL.livery, 0.2 - (y - d) * 0.05); // fascia
-    else {
-      c = ramp(PAL.metal, 0.22 + ((x % 8) < 1 ? -0.08 : 0) + fbm(x * 0.05, y * 0.1, seed) * 0.1);
-      if (hash2(x, y, seed) > 0.975) c = shade(c, 1.4);
-      if (y === 0) c = ramp(PAL.metal, 0.45);
-    }
-    sp.set(x, y, c, 46, MAT.WET, 0, y >= d ? 0.95 : 0);
+    if (y >= d) { sp.set(x, y, ramp(PAL.livery, 0.25 - (y - d) * 0.06), 46, MAT.METAL, 0, 0.95); continue; } // fascia
+    const rib = x % 24 < 2, beam = y < 2 || (y > d / 2 - 1 && y < d / 2 + 1), purlin = y % 14 === 0;
+    if (rib || beam) { sp.set(x, y, ramp(PAL.metal, rib ? 0.34 + (x % 24) * 0.08 : 0.4), 46, MAT.METAL, 0, -0.2); continue; }
+    if (purlin) { sp.set(x, y, ramp(PAL.metal, 0.3), 46, MAT.METAL, 0, 0, 200); continue; }
+    // glass: faint cool tint, occasional rain streaks and dirt toward the edges
+    const streak = hash2(x, Math.floor(y / 5), seed) > 0.93;
+    const dirt = fbm(x * 0.08, y * 0.08, seed) * 0.6 + (y > d - 8 ? 0.3 : 0);
+    const a = streak ? 105 : Math.round(34 + dirt * 46);
+    sp.set(x, y, streak ? C('#b8c8d8') : mix(C('#5a6a7a'), C('#6a6250'), dirt), 46, MAT.GLASS, 0, 0, a);
   }
   sp.anchor = { x: 0, y: d + 46 };
   return sp;
