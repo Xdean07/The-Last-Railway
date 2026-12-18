@@ -6,11 +6,11 @@ import { paintText, measure } from '../ui/font.js';
 
 export function buildLocationArt(at) {
   // Graybridge (ordinary origin): warm brick station house with lit windows, entrance arch.
-  at.add('gb.house', E.building(220, 40, 44, { brick: true, wall: ['#2a1612', '#3e2018', '#53291e', '#683426', '#7c412e'], trim: PAL.cream, seed: 3,
+  at.add('gb.house', E.building(220, 40, 44, { brick: true, wall: ['#2a1612', '#3e2018', '#53291e', '#683426', '#7c412e'], trim: PAL.cream, seed: 3, roofKind: 'tile', chimney: true,
     windows: [{ x: 14, z: 14, w: 14, h: 18, lit: true }, { x: 38, z: 14, w: 14, h: 18, lit: true }, { x: 150, z: 14, w: 14, h: 18, lit: true }, { x: 174, z: 14, w: 14, h: 18, lit: true }, { x: 198, z: 14, w: 14, h: 18, lit: false }],
     doors: [{ x: 84, w: 52, h: 26, lit: true }], sign: 'GRAYBRIDGE' }));
   at.add('gb.canopy', E.canopyRoof(96, 98, 4));
-  at.add('gb.kiosk', E.building(40, 22, 24, { wall: ['#1c2c3c', '#24384c', '#2e4660', '#3a5674'], trim: PAL.cream, seed: 9, windows: [{ x: 6, z: 8, w: 28, h: 10, lit: true, col: '#ffe2b0' }] }));
+  at.add('gb.kiosk', E.building(40, 22, 24, { wall: ['#1c2c3c', '#24384c', '#2e4660', '#3a5674'], trim: PAL.cream, seed: 9, roofKind: 'tin', windows: [{ x: 6, z: 8, w: 28, h: 10, lit: true, col: '#ffe2b0' }] }));
   at.add('sign.graybridge', E.sign('GRAYBRIDGE', { bg: '#1d3a5a', z: 34, lit: true }));
   at.add('sign.p2', E.sign('2  LINDEN  L17', { bg: '#20262e', fg: '#f2c46a', z: 34, lit: true }));
   at.add('sign.p2arrow', E.sign('PLATFORM 2 ▶', { bg: '#1d3a5a', z: 30, lit: true, post: true }));
@@ -18,10 +18,10 @@ export function buildLocationArt(at) {
   // Departure board (lit)
   at.add('gb.board', departureBoard([['19:42', 'LINDEN', '2'], ['19:55', 'MARSH END', '1'], ['20:10', 'NORTH COAST', '3']]));
   // Ashfield Junction: olive worn wooden station, maintenance shed with warm room.
-  at.add('af.house', E.building(150, 36, 40, { wall: ['#26281a', '#323420', '#3e4228', '#4c5032', '#5c603c'], trim: ['#3a2a18', '#4e3a22', '#6a4e2c', '#866438'], seed: 5,
+  at.add('af.house', E.building(150, 36, 40, { wall: ['#26281a', '#323420', '#3e4228', '#4c5032', '#5c603c'], trim: ['#3a2a18', '#4e3a22', '#6a4e2c', '#866438'], seed: 5, wallKind: 'board', roofKind: 'slate', chimney: true,
     windows: [{ x: 12, z: 14, w: 12, h: 16, lit: false }, { x: 32, z: 14, w: 12, h: 16, lit: false }, { x: 106, z: 14, w: 12, h: 16, lit: false }, { x: 126, z: 14, w: 12, h: 16, lit: true, col: '#d8c890' }],
     doors: [{ x: 62, w: 26, h: 24, lit: false }], sign: 'ASHFIELD JUNCTION', signCol: '#d8d0a8' }));
-  at.add('af.shed', E.building(96, 44, 36, { wall: ['#1e1812', '#2a2018', '#3a2c20', '#4a3a2a'], roof: ['#2a1e16', '#3a2a1e', '#4a3828', '#5a4632'], seed: 7,
+  at.add('af.shed', E.building(96, 44, 36, { wall: ['#1e1812', '#2a2018', '#3a2c20', '#4a3a2a'], roof: ['#2a1e16', '#3a2a1e', '#4a3828', '#5a4632'], seed: 7, wallKind: 'board', roofKind: 'tin',
     windows: [{ x: 14, z: 12, w: 16, h: 14, lit: true, col: '#ffc77a' }, { x: 66, z: 12, w: 16, h: 14, lit: true, col: '#ffc77a' }], doors: [{ x: 38, w: 20, h: 24, open: true }] }));
   at.add('sign.ashfield', E.sign('ASHFIELD JUNCTION', { bg: '#3a3e22', fg: '#e8e0c0', z: 34 }));
   at.add('af.board', departureBoard([['--:--', 'NORTH YARD', '1'], ['20:16', 'LINDEN', '2'], ['18:06', 'HALEWOOD', '3'], ['??:??', 'CONCOURSE', '-']], true));
@@ -29,9 +29,9 @@ export function buildLocationArt(at) {
   at.add('af.cabinet', boxSpr(18, 6, 24, (u, v) => ramp(['#2a2c1e', '#3a3e28', '#4a5032'], 0.5), (u, v) => (v > 3 && v < 8 && u > 3 && u < 14 ? C('#c8b030') : ramp(['#2a2c1e', '#3a3e28', '#4a5032', '#5a6040'], 0.5 + (u === 0 ? -0.3 : 0))), MAT.METAL));
   at.add('af.lever', leverFrame());
   // North Yard: snow, workshop with generator, locker lift.
-  at.add('ny.workshop', E.building(200, 60, 46, { wall: ['#1a1e24', '#222830', '#2c343e', '#38424e', '#465260'], roof: ['#2a2e34', '#3a3e44', '#4a4e54'], snowRoof: true, seed: 11,
+  at.add('ny.workshop', E.building(200, 60, 46, { wall: ['#1a1e24', '#222830', '#2c343e', '#38424e', '#465260'], roof: ['#2a2e34', '#3a3e44', '#4a4e54'], snowRoof: true, seed: 11, wallKind: 'metal', roofKind: 'tin',
     windows: [{ x: 16, z: 18, w: 20, h: 14, lit: true, col: '#ffb860' }, { x: 160, z: 18, w: 20, h: 14, lit: false }], doors: [{ x: 84, w: 34, h: 30, open: true }], sign: 'NORTH YARD  DEPOT 4', signCol: '#c8d0d8' }));
-  at.add('ny.store', E.building(90, 40, 34, { wall: ['#2a2420', '#3a3028', '#4a3e32'], snowRoof: true, seed: 13, windows: [{ x: 10, z: 12, w: 12, h: 10, lit: false }], doors: [{ x: 50, w: 20, h: 22, open: true }] }));
+  at.add('ny.store', E.building(90, 40, 34, { wall: ['#2a2420', '#3a3028', '#4a3e32'], snowRoof: true, seed: 13, wallKind: 'board', roofKind: 'tile', windows: [{ x: 10, z: 12, w: 12, h: 10, lit: false }], doors: [{ x: 50, w: 20, h: 22, open: true }] }));
   at.add('ny.generator', boxSpr(28, 16, 18, (u, v) => ramp(['#3a2a1a', '#5a3e22', '#7a5428', '#9a6a30'], 0.5 + (v % 4 === 0 ? -0.2 : 0)), (u, v) => (v > 4 && v < 12 && u > 3 && u < 12 ? ((u + v) % 2 ? C('#1a1a1a') : C('#3a3a3a')) : ramp(['#3a2a1a', '#5a3e22', '#7a5428', '#9a6a30'], 0.45)), MAT.METAL));
   at.add('ny.locker', boxSpr(26, 14, 30, (u, v) => ramp(PAL.metal, 0.35), (u, v) => (u % 13 === 0 ? ramp(PAL.metal, 0.15) : (v === 14 && u % 13 === 10) ? ramp(PAL.metal, 0.8) : ramp(['#24343a', '#2e4048', '#3a5058', '#466068'], 0.5)), MAT.METAL));
   at.add('ny.shelf', boxSpr(30, 8, 24, (u, v) => ramp(PAL.wood, 0.4), (u, v) => (v % 8 === 0 ? ramp(PAL.wood, 0.5) : (u % 7 < 4 && v % 8 > 3) ? ramp(['#5a4a30', '#6a5a38', '#7a6a40'], hash2(u, v, 4)) : ramp(PAL.wood, 0.15)), MAT.WOOD));
@@ -40,7 +40,7 @@ export function buildLocationArt(at) {
   at.add('ny.wagon', wagon());
   at.add('sign.northyard', E.sign('NORTH YARD', { bg: '#2a3440', fg: '#dce4ec', z: 34 }));
   // Listening Post: blue-green concrete facility with antenna.
-  at.add('lp.building', E.building(180, 70, 56, { wall: ['#101a1c', '#162426', '#1e3032', '#283e40', '#324c4e'], roof: ['#1a2224', '#243032', '#2e3c3e'], seed: 17,
+  at.add('lp.building', E.building(180, 70, 56, { wall: ['#101a1c', '#162426', '#1e3032', '#283e40', '#324c4e'], roof: ['#1a2224', '#243032', '#2e3c3e'], seed: 17, wallKind: 'concrete', roofKind: 'flat',
     windows: [{ x: 20, z: 24, w: 10, h: 18, lit: false }, { x: 150, z: 24, w: 10, h: 18, lit: true, col: '#ffcf8a' }], doors: [{ x: 76, w: 28, h: 30, open: true }], sign: 'SIGNAL STATION 7', signCol: '#a8d0c8' }));
   at.add('lp.desk', boxSpr(48, 14, 14, (u, v) => (u > 6 && u < 20 && v > 2 && v < 10 ? C('#d8d0b8') : ramp(['#1a2a2c', '#243638', '#2e4446'], 0.6)), (u, v) => ramp(['#141e20', '#1a2a2c', '#243638'], 0.5 + (v < 2 ? 0.4 : 0)), MAT.METAL));
   at.add('lp.receiver', receiver());
@@ -58,14 +58,14 @@ export function buildLocationArt(at) {
   at.add('sign.plat5', E.sign('5  H06  HALEWOOD', { bg: '#20262e', fg: '#9ad0ff', z: 34, lit: true }));
   at.add('sign.plat3', E.sign('3  L17  LINDEN', { bg: '#20262e', fg: '#f2c46a', z: 34, lit: true }));
   // Linden (apparent reality)
-  at.add('ld.house', E.building(220, 40, 44, { brick: true, wall: ['#2c1a14', '#40241a', '#552e20', '#6a3a28', '#7e4632'], trim: PAL.cream, seed: 21,
+  at.add('ld.house', E.building(220, 40, 44, { brick: true, wall: ['#2c1a14', '#40241a', '#552e20', '#6a3a28', '#7e4632'], trim: PAL.cream, seed: 21, roofKind: 'tile', chimney: true,
     windows: [{ x: 14, z: 14, w: 14, h: 18, lit: true }, { x: 38, z: 14, w: 14, h: 18, lit: true }, { x: 150, z: 14, w: 14, h: 18, lit: true }, { x: 174, z: 14, w: 14, h: 18, lit: true }, { x: 198, z: 14, w: 14, h: 18, lit: true }],
     doors: [{ x: 84, w: 52, h: 26, lit: true }], sign: 'LINDEN' }));
   at.add('sign.linden', E.sign('LINDEN', { bg: '#1d3a5a', z: 34, lit: true }));
   at.add('tunnel.wall', tunnelWall());
   at.add('tunnel.lamp', tunnelLamp());
-  at.add('house.suburb', E.building(70, 40, 34, { brick: true, wall: ['#2a1e1a', '#3a2a22', '#4a362a'], seed: 31, windows: [{ x: 10, z: 12, w: 12, h: 12, lit: true }, { x: 46, z: 12, w: 12, h: 12, lit: false }] }));
-  at.add('house.suburb2', E.building(60, 36, 30, { wall: ['#2a2e34', '#363c44', '#444a54'], seed: 33, windows: [{ x: 8, z: 10, w: 10, h: 12, lit: false }, { x: 40, z: 10, w: 10, h: 12, lit: true, col: '#bcd8ff' }] }));
+  at.add('house.suburb', E.building(70, 40, 34, { brick: true, wall: ['#2a1e1a', '#3a2a22', '#4a362a'], seed: 31, roofKind: 'tile', chimney: true, windows: [{ x: 10, z: 12, w: 12, h: 12, lit: true }, { x: 46, z: 12, w: 12, h: 12, lit: false }] }));
+  at.add('house.suburb2', E.building(60, 36, 30, { wall: ['#2a2e34', '#363c44', '#444a54'], seed: 33, roofKind: 'slate', windows: [{ x: 8, z: 10, w: 10, h: 12, lit: false }, { x: 40, z: 10, w: 10, h: 12, lit: true, col: '#bcd8ff' }] }));
 }
 
 function boxSpr(fw, fd, h, top, front, mat) { const sp = new Sprite(fw, fd + h); sp.box(0, 0, fw, fd, h, top, front, mat); sp.outline(C('#0c0808')); return sp; }
