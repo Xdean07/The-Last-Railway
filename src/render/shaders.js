@@ -56,15 +56,21 @@ export const SPRITE_FWD_FS = `#version 300 es
 precision highp float;
 in vec2 v_uv; in vec4 v_tint; in vec4 v_misc; in vec4 v_misc2;
 uniform sampler2D u_alb; uniform sampler2D u_emi; uniform sampler2D u_light;
-uniform vec2 u_screen; uniform vec3 u_amb;
+uniform vec2 u_screen; uniform vec3 u_amb; uniform vec3 u_hole;
 out vec4 o;
 void main(){
   vec4 a = texture(u_alb, v_uv);
   float al = a.a * v_tint.a;
+  if (v_misc2.z > 0.5 && u_hole.z > 0.0) {
+    vec2 sp = vec2(gl_FragCoord.x, u_screen.y - gl_FragCoord.y);
+    vec2 dd = (sp - u_hole.xy) * vec2(1.0, 1.25);
+    al *= mix(0.12, 1.0, smoothstep(u_hole.z*0.55, u_hole.z, length(dd)));
+  }
   if (al < 0.01) discard;
   vec3 L = texelFetch(u_light, ivec2(gl_FragCoord.xy), 0).rgb;
   vec4 e = texture(u_emi, v_uv);
-  vec3 c = a.rgb*v_tint.rgb*(u_amb + L*0.85) + e.rgb*e.a*v_misc.x;
+  float lm = v_misc2.y > 0.0 ? v_misc2.y : 0.85;
+  vec3 c = a.rgb*v_tint.rgb*(u_amb + L*lm) + e.rgb*e.a*v_misc.x;
   o = vec4(c*al, al);
 }`;
 

@@ -14,8 +14,8 @@ export function weatherFx(dl, world, cam, t, w, roofed) {
       const cycle = Math.floor(t / period + hash2(i, 2, 3));
       const gx = cam.x - 40 + hash2(i, cycle, 5) * (cam.w + 80);
       const gy = cam.y - 20 + hash2(i, cycle, 6) * (cam.h + 120);
-      if (roofed(gx, gy)) continue;
       const z = zTop * (1 - phase);
+      if (roofed(gx, gy) || roofed(gx, gy - z)) continue;
       const sx = gx - cam.x + wind * (1 - phase) * 0.6, sy = gy - cam.y - z;
       const len = 7;
       if (z > 1.5) out.push([sx, sy - len, sx + wind * 0.05, sy, 0.55, 0.62, 0.75, 1.0]);
@@ -30,8 +30,8 @@ export function weatherFx(dl, world, cam, t, w, roofed) {
       const cyc = Math.floor(t / period + hash2(i, 2, 7));
       const gx = cam.x - 60 + hash2(i, cyc, 8) * (cam.w + 120) + Math.sin(t * 1.3 + i) * 6 + (w.windX ?? -20) * ph;
       const gy = cam.y - 20 + hash2(i, cyc, 9) * (cam.h + 120);
-      if (roofed(gx, gy)) continue;
       const z = 70 * (1 - ph);
+      if (roofed(gx, gy) || roofed(gx, gy - z)) continue;
       const sx = gx - cam.x, sy = gy - cam.y - z;
       const s = hash2(i, 3, 7) > 0.7 ? 2 : 1.2;
       out.push([sx, sy, sx + s, sy + 0.01, 0.9, 0.95, 1.0, s]);

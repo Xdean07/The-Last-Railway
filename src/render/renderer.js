@@ -152,7 +152,7 @@ export class Renderer {
       const t = s.tint;
       d[o + 8] = t ? t[0] : 1; d[o + 9] = t ? t[1] : 1; d[o + 10] = t ? t[2] : 1; d[o + 11] = s.alpha ?? 1;
       d[o + 12] = s.emis ?? 1; d[o + 13] = s.flip ? 1 : 0; d[o + 14] = s.zb || 0; d[o + 15] = s.mat != null ? s.mat + 1 : 0;
-      d[o + 16] = s.zs ?? 1; d[o + 17] = 0; d[o + 18] = 0; d[o + 19] = 0;
+      d[o + 16] = s.zs ?? 1; d[o + 17] = s.lm || 0; d[o + 18] = s.hole ? 1 : 0; d[o + 19] = 0;
     }
     const gl = this.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.spriteBuf);
@@ -281,6 +281,7 @@ export class Renderer {
       gl.uniform2f(pf.u.u_screen, W, H);
       gl.uniform2f(pf.u.u_atlas, this.atlasW, this.atlasH);
       gl.uniform3fv(pf.u.u_amb, env.ambSky);
+      const h = frame.hole; gl.uniform3f(pf.u.u_hole, h ? h.x : 0, h ? h.y : 0, h ? h.r : 0);
       this._bindTex(pf, 'u_alb', this.tAlb, 0);
       this._bindTex(pf, 'u_emi', this.tEmi, 1);
       this._bindTex(pf, 'u_light', this.lbuf.texs[0], 2);

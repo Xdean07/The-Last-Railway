@@ -1,0 +1,230 @@
+// Authored locations along the line. Station layouts share structure so the opening and the
+// reunion can reuse the same composition (Graybridge vs Linden).
+import { Loc } from './loc.js';
+import { TRACK_Y, TRACK2_Y } from './world.js';
+import { TOTAL } from './train.js';
+
+const WARM = [1.0, 0.74, 0.44], COOL = [0.7, 0.82, 1.0], AMBER = [1.0, 0.62, 0.3];
+
+export function hhmm(world) { return world.clock || '19:41'; }
+
+// ---------------------------------------------------------------- Ordinary station (Graybridge / Linden)
+export function buildOrdinaryStation(id, x0, opts = {}) {
+  const L = new Loc(id, x0 - 100, x0 + 1600, { y0: -400, y1: 600 });
+  const house = opts.house || 'gb.house';
+  L.trainRear = x0 + 200;
+  // ground
+  L.region(x0 - 100, 36, 1700, 200, 'pl');
+  L.region(x0 - 100, 236, 1700, 140, 't.asphalt');
+  L.region(x0 - 100, 376, 1700, 300, 't.grass');
+  L.regions = L.regions.map(r => r.tile === 'pl' ? { ...r, tile: 't.platform' } : r);
+  for (let x = x0 - 100; x < x0 + 1600; x += 32) L.decal('t.pedge', x, 36);
+  // platform edge guard (only when no train stands here)
+  L.block(x0 - 100, 26, 1700, 10, 0, { when: (w) => !L.trainHere(w) });
+  L.trainHere = (w) => { const t = w.trains.main; return t.visible && t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1400; };
+  // station house with central passage to the street
+  const hx = x0 + 300, hy = 196;
+  L.prop(house, hx, hy + 40, { layer: (w) => L.inPassage ? 'fwd' : undefined, alpha: (w) => L.inPassage ? 0.5 : 1, hole: true });
+  L.block(hx, hy, 84, 40, 44); L.block(hx + 136, hy, 84, 40, 44);
+  L.occlude(hx + 84, hy, 52, 40, 44, { lo: 0, hi: 28 });
+  L.roof(hx, hy, 220, 40);
+  L.passage = { x: hx + 84, y: hy - 4, w: 52, h: 48 };
+  L.light(hx + 110, hy + 46, 22, 110, WARM, 1.6, { haze: 0.22 });   // entrance spill onto the street
+  L.light(hx + 110, hy + 10, 26, 70, WARM, 1.2, { haze: 0.12 });
+  for (const wx of [hx + 21, hx + 45, hx + 157, hx + 181]) L.light(wx, hy + 44, 18, 60, WARM, 0.9, { haze: 0.06 });
+  // canopy
+  const cx0 = x0 + 180;
+  for (let i = 0; i < 10; i++) {
+    const sx = cx0 + i * 96;
+    L.prop('gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.25, sort: 400 });
+    L.prop('pillar', sx + 45, 152);
+    L.block(sx + 45, 146, 6, 6, 46);
+    L.light(sx + 48, 100, 42, 150, WARM, 1.35, { haze: 0.22 });
+    L.occlude(sx, 54, 96, 98, 49, { lo: 0, hi: 46, vol: true });
+  }
+  L.roof(cx0, 54, 960, 98);
+  // clock hanging from the canopy edge
+  L.clockProp = L.prop((w) => `clock.${w.clockText || '19:41'}${w.clockSec != null ? ':' + w.clockSec : ''}`, x0 + 560, 150, { ax: 7, ay: 15 + 30 });
+  L.clockAnchor = { x: x0 + 560, y: 150 };
+  // signage & board
+  L.prop(opts.sign || 'sign.graybridge', x0 + 700, 140, { ay: 11 + 30 });
+  L.prop('sign.p2', x0 + 470, 150, { ay: 11 + 26 });
+  L.prop(opts.board || 'gb.board', x0 + 260, 186, { ay: 37 + 24 });
+  L.block(x0 + 262, 180, 70, 6, 0);
+  L.boardAnchor = { x: x0 + 296, y: 190 };
+  // furniture
+  for (const bx of [x0 + 760, x0 + 950, x0 + 1100]) { L.prop('bench', bx, 182); L.block(bx, 172, 26, 10, 12); }
+  L.prop('gb.kiosk', x0 + 1200, 170); L.block(x0 + 1200, 148, 40, 22, 24);
+  L.light(x0 + 1220, 176, 14, 60, [1.0, 0.85, 0.6], 1.0, { haze: 0.1 });
+  // street lamps
+  for (const lx of [x0 + 150, x0 + 640, x0 + 1000, x0 + 1380]) { L.prop('lamp.station', lx, 262); L.block(lx - 2, 258, 4, 4, 42); L.light(lx, 263, 40, 150, WARM, 1.2, { haze: 0.2 }); }
+  L.prop('sign.exit', x0 + 395, 186, { ay: 11 + 30 });
+  // houses beyond the street
+  for (let i = 0; i < 8; i++) { const hxx = x0 - 60 + i * 210; L.prop(i % 2 ? 'house.suburb' : 'house.suburb2', hxx, 470); L.block(hxx, 430, 70, 40, 34); L.light(hxx + 16, 476, 16, 60, WARM, 0.8, { haze: 0.05 }); }
+  L.surface = (x, y) => (y > 236 ? 'stone' : 'stone');
+  L.update = (g) => {
+    const p = g.player;
+    L.inPassage = p.parent === 'world' && p.x > L.passage.x - 10 && p.x < L.passage.x + L.passage.w + 10 && p.y > L.passage.y && p.y < L.passage.y + L.passage.h + 4;
+  };
+  return L;
+}
+
+// ---------------------------------------------------------------- Ashfield Junction
+export function buildAshfield(x0) {
+  const L = new Loc('ashfield', x0 - 100, x0 + 1500, { y0: -400, y1: 600 });
+  L.trainRear = x0 + 200;
+  L.region(x0 - 100, 36, 1600, 170, 't.platform');
+  L.region(x0 - 100, 206, 1600, 360, 't.forest');
+  for (let x = x0 - 100; x < x0 + 1500; x += 32) L.decal('t.pedge', x, 36);
+  L.trainHere = (w) => { const t = w.trains.main; return t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1300; };
+  L.block(x0 - 100, 26, 1600, 10, 0, { when: (w) => !L.trainHere(w) });
+  L.block(x0 - 100, 206, 1600, 6, 0);   // platform back fence line
+  for (let x = x0 - 100; x < x0 + 1500; x += 32) L.prop('fence', x, 210);
+  // station house (closed, one window faintly lit)
+  L.prop('af.house', x0 + 260, 196); L.block(x0 + 260, 160, 150, 36, 40);
+  L.light(x0 + 392, 200, 18, 50, [0.9, 0.85, 0.6], 0.5, { haze: 0.05 });
+  // canopy over central platform, worn: some lamps out
+  for (let i = 0; i < 6; i++) {
+    const sx = x0 + 440 + i * 96;
+    L.prop('gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.25, sort: 400 });
+    L.prop('pillar', sx + 45, 152); L.block(sx + 45, 146, 6, 6, 46);
+    L.occlude(sx, 54, 96, 98, 49, { lo: 0, hi: 46, vol: true });
+    if (i !== 2 && i !== 5) L.light(sx + 48, 100, 42, 140, [1.0, 0.7, 0.38], i === 4 ? 0.7 : 1.15, { haze: 0.28, flick: i === 4 });
+  }
+  L.roof(x0 + 440, 54, 576, 98);
+  L.clockAnchor = { x: x0 + 720, y: 150 };
+  L.prop((w) => `clock.20:16:${w.ashClockSec ?? 0}`, x0 + 720, 150, { ax: 7, ay: 45 });
+  L.prop('sign.ashfield', x0 + 520, 150, { ay: 11 + 30 });
+  L.prop('af.board', x0 + 860, 186, { ay: 37 + 24 }); L.block(x0 + 862, 180, 70, 6, 0);
+  L.boardAnchor = { x: x0 + 896, y: 190 };
+  // maintenance shed with warm room (south-east), open door
+  const sx = x0 + 1080, sy = 300;
+  L.prop('af.shed', sx, sy);
+  L.block(sx, sy - 44, 38, 44, 36); L.block(sx + 58, sy - 44, 38, 44, 36); L.occlude(sx + 38, sy - 44, 20, 44, 36, { lo: 0, hi: 24 });
+  L.roof(sx, sy - 44, 96, 44);
+  L.light(sx + 48, sy + 14, 18, 120, [1.0, 0.66, 0.34], 1.8, { haze: 0.25 });
+  L.light(sx + 22, sy + 4, 16, 50, [1.0, 0.7, 0.4], 0.9); L.light(sx + 74, sy + 4, 16, 50, [1.0, 0.7, 0.4], 0.9);
+  // path from platform to shed through a gap in the fence
+  L.colliders = L.colliders.filter(c => !(c.y === 206 && c.h === 6));
+  L.block(x0 - 100, 206, 1150, 6, 0); L.block(x0 + 1110, 206, 390, 6, 0);
+  L.props = L.props.filter(p => !(p.key === 'fence' && p.x >= x0 + 1050 && p.x < x0 + 1110));
+  L.region(x0 + 1040, 206, 140, 100, 't.dirtsnow');
+  L.region(x0 + 1040, 206, 140, 100, 't.ballast');
+  // signal cabinet + diagram + lever frame (route puzzle) near the west end
+  L.cab = { x: x0 + 140, y: 120 };
+  L.prop('af.cabinet', x0 + 130, 128); L.block(x0 + 130, 122, 18, 6, 24);
+  L.prop('af.diagram', x0 + 190, 140); L.block(x0 + 188, 136, 4, 4, 0);
+  L.diagram = { x: x0 + 190, y: 142 };
+  L.prop('af.lever', x0 + 60, 120); L.block(x0 + 60, 114, 14, 6, 12);
+  L.lever = { x: x0 + 67, y: 124 };
+  L.prop((w) => w.flags?.ashSignal === 'green' ? 'signal.green' : 'signal.red', x0 + 1460, -46, { ay: 40 });
+  L.light(x0 + 1460, -44, 34, 70, [1, 0.25, 0.2], 0.8, { haze: 0.2, k: (w) => w.flags?.ashSignal === 'green' ? 0 : 1 });
+  L.light(x0 + 1460, -44, 30, 70, [0.3, 1, 0.55], 0.8, { haze: 0.2, k: (w) => w.flags?.ashSignal === 'green' ? 1 : 0 });
+  // distant unused lamps across the second track
+  for (const lx of [x0 + 300, x0 + 900]) { L.prop('lamp.station', lx, -150); L.light(lx, -149, 40, 140, [1.0, 0.72, 0.4], 0.7, { haze: 0.25 }); }
+  for (let i = 0; i < 6; i++) L.prop('bush.' + (i % 3), x0 + 80 + i * 230, 240 + (i % 2) * 40);
+  L.surface = (x, y) => (y < 206 ? 'stone' : 'gravel');
+  return L;
+}
+
+// ---------------------------------------------------------------- North Yard (snow)
+export function buildNorthYard(x0) {
+  const L = new Loc('yard', x0 - 100, x0 + 1700, { y0: -460, y1: 700 });
+  L.trainRear = x0 + 200;
+  L.region(x0 - 100, 36, 1800, 60, 't.concrete');
+  L.region(x0 - 100, 96, 1800, 500, 't.snow');
+  L.region(x0 + 300, 120, 220, 160, 't.concrete');
+  L.trainHere = (w) => { const t = w.trains.main; return t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1500; };
+  L.block(x0 - 100, 26, 1800, 10, 0, { when: (w) => !L.trainHere(w) });
+  for (let x = x0 - 100; x < x0 + 1700; x += 32) L.decal('t.pedge', x, 36);
+  // workshop (generator inside), store with locker/lift, observation barrier at the far east
+  const wx = x0 + 260, wy = 300;
+  L.prop('ny.workshop', wx, wy);
+  L.block(wx, wy - 60, 84, 60, 46); L.block(wx + 118, wy - 60, 82, 60, 46); L.occlude(wx + 84, wy - 60, 34, 60, 46, { lo: 0, hi: 30 });
+  L.roof(wx, wy - 60, 200, 60);
+  L.light(wx + 100, wy + 16, 18, 150, [1.0, 0.62, 0.3], 1.4, { haze: 0.3 });
+  L.light(wx + 26, wy + 6, 20, 70, [1.0, 0.62, 0.3], 0.9);
+  // workshop interior is entered through the open door: interior room south of facade (open-air yard pad behind)
+  L.genAnchor = { x: wx + 100, y: wy + 40 };
+  L.prop('ny.generator', wx + 86, wy + 48); L.block(wx + 86, wy + 32, 28, 16, 18);
+  L.light(wx + 100, wy + 60, 20, 90, [1.0, 0.5, 0.2], 0.0, { k: (w) => w.flags?.genOn ? 1.2 : 0, haze: 0.2 });
+  L.prop('ny.shelf', wx + 20, wy + 54); L.block(wx + 20, wy + 46, 30, 8, 24);
+  L.prop('ny.manual', wx + 30, wy + 49, { sort: wy + 56 });
+  L.manual = { x: wx + 35, y: wy + 56 };
+  // storage + locker lift
+  const sx = x0 + 760, sy = 300;
+  L.prop('ny.store', sx, sy); L.block(sx, sy - 40, 50, 40, 34); L.block(sx + 70, sy - 40, 20, 40, 34);
+  L.roof(sx, sy - 40, 90, 40);
+  L.prop('ny.locker', sx + 30, sy + 60); L.block(sx + 30, sy + 46, 26, 14, 30);
+  L.locker = { x: sx + 43, y: sy + 64 };
+  L.light(sx + 60, sy + 4, 30, 110, [0.7, 0.82, 1.0], 0.0, { k: (w) => w.flags?.genOn ? 1.2 : 0.0, haze: 0.25 });
+  // supplies
+  L.supplies = [{ id: 'battery', x: wx + 160, y: wy + 30 }, { id: 'wrap', x: sx + 80, y: sy + 30 }, { id: 'lamp', x: wx + 40, y: wy + 70 }];
+  // parked wagon (abandoned compartment)
+  L.prop('ny.wagon', x0 + 1100, 230); L.block(x0 + 1100, 160, 160, 70, 26);
+  L.oldTicket = { x: x0 + 1180, y: 240 };
+  // observation barrier and second track (duplicate train passes there)
+  for (let x = x0 + 1280; x < x0 + 1700; x += 32) { L.prop('ny.barrier', x, -70); }
+  L.block(x0 + 1280, -76, 420, 6, 0);
+  L.observe = { x: x0 + 1480, y: -56 };
+  L.region(x0 + 1260, -90, 440, 54, 't.dirtsnow');
+  // cold lamps
+  for (const lx of [x0 + 120, x0 + 620, x0 + 1060, x0 + 1520]) { L.prop('lamp.cold', lx, 110); L.block(lx - 2, 106, 4, 4, 42); L.light(lx, 111, 40, 150, COOL, 1.1, { haze: 0.3 }); }
+  L.prop('sign.northyard', x0 + 600, 120, { ay: 11 + 30 });
+  L.surface = (x, y) => (y < 96 ? 'stone' : 'snow');
+  return L;
+}
+
+// ---------------------------------------------------------------- Listening Post
+export function buildListening(x0) {
+  const L = new Loc('listening', x0 - 100, x0 + 1400, { y0: -500, y1: 600 });
+  L.trainRear = x0 + 200;
+  L.region(x0 - 100, 36, 1500, 80, 't.concrete');
+  L.region(x0 - 100, 116, 1500, 400, 't.forest');
+  L.region(x0 + 420, 116, 320, 200, 't.concrete');
+  L.trainHere = (w) => { const t = w.trains.main; return t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1200; };
+  L.block(x0 - 100, 26, 1500, 10, 0, { when: (w) => !L.trainHere(w) });
+  for (let x = x0 - 100; x < x0 + 1400; x += 32) L.decal('t.pedge', x, 36);
+  const bx = x0 + 480, by = 260;
+  L.prop('lp.building', bx, by + 70);
+  // building walls (hollow interior reachable through door; roof fades around player)
+  L.block(bx, by, 76, 10, 56); L.block(bx + 104, by, 76, 10, 56);
+  L.block(bx, by, 8, 70, 56); L.block(bx + 172, by, 8, 70, 56); L.block(bx, by + 62, 180, 8, 56);
+  L.occlude(bx, by, 180, 70, 60, { lo: 0, hi: 52, vol: true });
+  L.roof(bx, by, 180, 70);
+  L.building = { x: bx, y: by, w: 180, h: 70 };
+  L.prop('mast', x0 + 760, 200); L.block(x0 + 754, 196, 12, 6, 70);
+  L.light(x0 + 760, 132, 70, 60, [1, 0.2, 0.15], 0.8, { haze: 0.3 });
+  L.light(bx + 90, by - 8, 26, 130, [1.0, 0.7, 0.4], 1.2, { haze: 0.3 });   // door lamp
+  L.prop('sign.listening', bx + 50, by - 6, { ay: 11 + 30 });
+  for (const lx of [x0 + 200, x0 + 1000]) { L.prop('lamp.cold', lx, 110); L.light(lx, 111, 40, 140, [0.6, 0.9, 0.85], 0.9, { haze: 0.3 }); }
+  L.surface = () => 'stone';
+  return L;
+}
+
+// ---------------------------------------------------------------- Concourse (two tracks, two platforms)
+export function buildConcourse(x0) {
+  const L = new Loc('concourse', x0 - 200, x0 + 1800, { y0: -600, y1: 700 });
+  L.trainRear = x0 + 200;
+  L.region(x0 - 200, 36, 2000, 420, 't.marble');
+  L.region(x0 - 200, -68, 2000, 32, 't.marble');
+  L.trainHere = () => true;
+  for (let x = x0 - 200; x < x0 + 1800; x += 32) { L.decal('t.pedge', x, 36); }
+  L.block(x0 - 200, 26, 2000, 10, 0, { when: (w) => !L.trainHere(w) });
+  for (let i = 0; i < 12; i++) {
+    const cx = x0 + i * 140;
+    L.prop('cc.column', cx, 180); L.block(cx, 170, 14, 10, 70);
+    L.prop('cc.column', cx + 40, 400); L.block(cx + 40, 390, 14, 10, 70);
+    L.light(cx + 70, 260, 48, 190, [1.0, 0.72, 0.42], i % 3 === 1 ? 1.8 : 1.1, { haze: 0.35 });
+  }
+  L.prop('cc.board', x0 + 700, 300, { ay: 48 + 30 }); L.block(x0 + 700, 296, 120, 6, 0);
+  L.boardAnchor = { x: x0 + 760, y: 304 };
+  L.prop('sign.concourse', x0 + 560, 160, { ay: 11 + 36 });
+  L.prop('sign.plat4', x0 + 400, 150, { ay: 11 + 26 });
+  L.prop('sign.plat5', x0 + 400, -60, { ay: 11 + 26 });
+  L.prop('cc.arch', x0 + 1600, 470);
+  // north platform (track 2 side) reachable by a footbridge? -> walkway at the train's rear end
+  L.region(x0 - 200, -36, 340, 72, 't.marble');
+  L.surface = () => 'stone';
+  return L;
+}

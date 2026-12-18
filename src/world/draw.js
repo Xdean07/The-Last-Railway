@@ -13,7 +13,7 @@ export class DrawList {
     if (!s) { if (!this._warned) { console.warn('missing sprite', key); this._warned = true; } return null; }
     const fu = o.frame ? o.frame * (o.fw || s.w) : 0;
     const w = o.fw || s.w, h = s.h;
-    return { x: Math.round(sx), y: Math.round(sy), w: o.cw ?? w, h: o.ch ?? h, u: s.u + fu + (o.cu || 0), v: s.v + (o.cv || 0), uw: o.cw ?? w, vh: o.ch ?? h, tint: o.tint, alpha: o.alpha, emis: o.emis, flip: o.flip, zb: o.zb, mat: o.mat, zs: o.zs, sort: o.sort ?? 0, ord: o.ord ?? 0 };
+    return { x: Math.round(sx), y: Math.round(sy), w: o.cw ?? w, h: o.ch ?? h, u: s.u + fu + (o.cu || 0), v: s.v + (o.cv || 0), uw: o.cw ?? w, vh: o.ch ?? h, tint: o.tint, alpha: o.alpha, emis: o.emis, flip: o.flip, zb: o.zb, mat: o.mat, zs: o.zs, lm: o.lm, hole: o.hole, sort: o.sort ?? 0, ord: o.ord ?? 0 };
   }
   // place by ground anchor
   put(key, gx, gy, cam, o = {}) {
@@ -40,22 +40,28 @@ export class DrawList {
     this.sorted.sort((a, b) => a.sort - b.sort || a.ord - b.ord || a.x - b.x);
     // volumes first so solids overwrite them
     this.occ.sort((a, b) => (b.vol ? 1 : 0) - (a.vol ? 1 : 0));
+    this.fwd.sort((a, b) => a.sort - b.sort);
     return { sprites: this.ground.concat(this.sorted), fwd: this.fwd, lights: this.lights, occluders: this.occ, fx: this.fx, env, cam, time };
   }
 }
 
 export function collectGround(dl, world, cam) {
-  const tx0 = Math.floor(cam.x / 32) - 1, tx1 = Math.floor((cam.x + cam.w) / 32) + 1;
-  const ty0 = Math.floor(cam.y / 32) - 1, ty1 = Math.floor((cam.y + cam.h + 70) / 32) + 1;
+  const G = 64;
+  const tx0 = Math.floor(cam.x / G) - 1, tx1 = Math.floor((cam.x + cam.w) / G) + 1;
+  const ty0 = Math.floor(cam.y / G) - 1, ty1 = Math.floor((cam.y + cam.h + 70) / G) + 1;
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-    const k = groundKey(world, tx * 32 + 16, ty * 32 + 16);
-    if (!k) continue;
-    const r = dl.spr(k, tx * 32 - cam.x, ty * 32 - cam.y);
-    if (r) dl.ground.push(r);
+    // sample 4 quadrants: allows 32px-granular authored regions while using 64px seamless textures
+    for (let q = 0; q < 4; q++) {
+      const qx = q & 1, qy = q >> 1;
+      const k = groundKey(world, tx * G + qx * 32 + 16, ty * G + qy * 32 + 16);
+      if (!k) continue;
+      const r = dl.spr(k, tx * G + qx * 32 - cam.x, ty * G + qy * 32 - cam.y, { cu: qx * 32, cv: qy * 32, cw: 32, ch: 32 });
+      if (r) dl.ground.push(r);
+    }
   }
   // rails
   const snowy = (x) => { const b = world.biomeAt(x); return b === 'snow' || b === 'yard'; };
-  for (let tx = tx0; tx <= tx1; tx++) {
+  for (let tx = Math.floor(cam.x / 32) - 1; tx <= Math.floor((cam.x + cam.w) / 32) + 1; tx++) {
     const x = tx * 32;
     const key = snowy(x) ? 't.tracksnow' : 't.track';
     if (TRACK_Y - 13 < cam.y + cam.h + 40 && TRACK_Y + 13 > cam.y - 40) { const r = dl.spr(key, x - cam.x, TRACK_Y - 13 - cam.y); if (r) dl.ground.push(r); }
@@ -86,7 +92,7 @@ export function collectScenery(dl, world, cam) {
       if (p.hidden || (p.visible && !p.visible(world))) continue;
       const key = typeof p.key === 'function' ? p.key(world) : p.key;
       if (!key) continue;
-      dl.put(key, p.x, p.y, cam, { sort: p.sort ?? p.y, emis: typeof p.emis === 'function' ? p.emis(world) : p.emis, layer: p.layer, alpha: p.alpha, ord: p.ord, flip: p.flip });
+      dl.put(key, p.x, p.y, cam, { sort: p.sort ?? p.y, emis: typeof p.emis === 'function' ? p.emis(world) : p.emis, layer: typeof p.layer === 'function' ? p.layer(world) : p.layer, alpha: typeof p.alpha === 'function' ? p.alpha(world) : p.alpha, ord: p.ord, flip: p.flip, lm: p.lm, hole: p.hole, ax: p.ax, ay: p.ay });
     }
     for (const L of loc.lights) {
       const k = typeof L.k === 'function' ? L.k(world) : (L.k ?? 1);

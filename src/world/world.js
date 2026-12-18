@@ -168,7 +168,7 @@ export function groundKey(world, wx, wy) {
   const loc = world.locationAt(wx, wy);
   if (loc && loc.groundAt) { const k = loc.groundAt(wx, wy); if (k) return k; }
   const b = world.biomeAt(wx);
-  const v = Math.floor(hash2(Math.floor(wx / 32), Math.floor(wy / 32), 77) * 4);
+  const v = Math.floor(hash2(Math.floor(wx / 64), Math.floor(wy / 64), 77) * 4);
   if (Math.abs(wy - TRACK_Y) < 48 || (world.hasTrack2(wx) && Math.abs(wy - TRACK2_Y) < 48)) return (b === 'snow' || b === 'yard' ? 't.dirtsnow.' : 't.ballast.') + v;
   switch (b) {
     case 'snow': case 'yard': return 't.snow.' + v;

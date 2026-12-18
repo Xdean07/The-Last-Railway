@@ -1,6 +1,7 @@
 // Original environment art: ground materials, foliage, trackside furniture, station architecture.
 import { Sprite, MAT, C, shade, mix, ramp, mottle, hash2, fbm, vnoise } from './painter.js';
-import { tfbm, tnoise } from '../core/rng.js';
+import { tfbm as tfbm32, tnoise } from '../core/rng.js';
+const tfbm = (x, y, c, s, o = 3) => tfbm32(x, y, c, s, o, 64);
 import { PAL } from './train_art.js';
 import { paintText, measure } from '../ui/font.js';
 
@@ -20,10 +21,11 @@ export const EP = {
 
 function tile(w, h, fn, mat, name) { const sp = new Sprite(w, h, name); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const r = fn(x, y); if (r) sp.set(x, y, r, 0, r.m ?? mat, r.nx || 0, r.ny || 0); } return sp; }
 
-function edgeFade(x, y) { const d = Math.min(x, y, 31 - x, 31 - y); return d < 6 ? (6 - d) * 0.06 : 0; }
+function edgeFade(x, y) { const d = Math.min(x, y, 63 - x, 63 - y); return d < 8 ? (8 - d) * 0.05 : 0; }
 
+export const GT = 64;
 export function groundTiles(atlas) {
-  const T = 32;
+  const T = GT;
   for (let v = 0; v < 4; v++) {
     const s = 100 + v * 13;
     atlas.add(`t.ballast.${v}`, tile(T, T, (x, y) => {
@@ -31,30 +33,31 @@ export function groundTiles(atlas) {
       const pebble = hash2(Math.floor(x / 2), Math.floor(y / 2), s);
       let c = ramp(EP.ballast, 0.25 + cell * 0.45 + (pebble - 0.5) * 0.25);
       if (hash2(x, y, s + 1) > 0.93) c = shade(c, 1.25);
-      if (tfbm(x, y, 3, 100) > 0.62) c = shade(c, 0.7);
+      c = shade(c, 0.85 + tfbm(x, y, 3, 100) * 0.3);
       return c;
     }, MAT.WET));
     atlas.add(`t.grass.${v}`, tile(T, T, (x, y) => {
-      const n = tfbm(x, y, 3, 100);
-      let c = ramp(EP.grass, 0.2 + n * 0.5);
+      const n = tfbm(x, y, 2, 100);
+      let c = ramp(EP.grass, 0.25 + n * 0.4);
       const blade = hash2(x, y, s);
-      if (blade > 0.88) c = ramp(EP.grass, 0.75 + (blade - 0.88) * 2);
-      else if (blade < 0.06) c = ramp(EP.grass, 0.05);
-      if ((y + Math.floor(hash2(x, 0, s) * 3)) % 5 === 0 && hash2(x, y, s + 3) > 0.7) c = ramp(EP.grass, 0.6);
+      if (blade > 0.9 && y % 2 === 0) c = ramp(EP.grass, 0.7);
+      else if (blade < 0.05) c = ramp(EP.grass, 0.08);
       return c;
     }, MAT.FOLIAGE));
     atlas.add(`t.forest.${v}`, tile(T, T, (x, y) => {
-      const n = tfbm(x, y, 1, 100 + 5);
-      let c = n > 0.6 ? ramp(EP.moss, 0.2 + (n - 0.6) * 2) : ramp(EP.needle, 0.35 + n * 0.5);
+      const n = tfbm(x, y, 2, 105);
+      const m = tfbm(x, y, 4, 106);
+      let c = mix(ramp(EP.needle, 0.3 + n * 0.45), ramp(EP.moss, 0.3 + m * 0.4), Math.max(0, Math.min(1, (m - 0.45) * 2.2)));
       const h = hash2(x, y, s + 9);
-      if (h > 0.965) c = ramp(EP.needle, 0.95);
-      else if (h < 0.02) c = ramp(EP.needle, 0.0);
-      if (hash2(x, y, s + 10) > 0.992) c = C('#4e5e34');
+      if (h > 0.975) c = shade(c, 1.3);
+      else if (h < 0.03) c = shade(c, 0.72);
+      // short needle strokes
+      if (hash2(Math.floor(x / 3), y, s + 2) > 0.94 && x % 3 !== 2) c = ramp(EP.needle, 0.85);
       return c;
     }, MAT.FOLIAGE));
     atlas.add(`t.platform.${v}`, tile(T, T, (x, y) => {
       // large wet stone slabs 16x16 with staggered seams
-      const row = Math.floor(y / 16), off = row % 2 ? 8 : 0;
+      const row = Math.floor(y / 16), off = row % 2 ? 8 : 0; // 4 slab rows per tile
       const sx = Math.floor((x + off) / 16);
       const slab = hash2(sx, row, s);
       let c = ramp(EP.stone, 0.3 + slab * 0.3 + (tfbm(x, y, 3, 100) - 0.5) * 0.2);
@@ -80,7 +83,7 @@ export function groundTiles(atlas) {
     atlas.add(`t.concrete.${v}`, tile(T, T, (x, y) => {
       let c = ramp(EP.stone, 0.4 + tfbm(x, y, 2, 100) * 0.2 + (hash2(x, y, s) - 0.5) * 0.06);
       if (x % 32 === 0 || y % 32 === 0) c = ramp(EP.stone, 0.15);
-      if (tfbm(x, y, 4, 100 + 3) > 0.7) c = mix(c, ramp(EP.rust, 0.4), 0.3);
+      c = mix(c, ramp(EP.rust, 0.4), Math.max(0, tfbm(x, y, 4, 103) - 0.6));
       return c;
     }, MAT.MATTE));
     atlas.add(`t.marble.${v}`, tile(T, T, (x, y) => {
@@ -327,6 +330,7 @@ export function canopyRoof(w, d, seed) {
     }
     sp.set(x, y, c, 46, MAT.WET, 0, y >= d ? 0.95 : 0);
   }
+  sp.anchor = { x: 0, y: d + 46 };
   return sp;
 }
 
