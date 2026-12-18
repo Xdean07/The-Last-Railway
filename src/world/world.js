@@ -1,0 +1,183 @@
+// World: continuous rail corridor with streamed scenery chunks, authored locations,
+// trains with local frames, and the per-frame draw collection for the renderer.
+import { UNITS, TOTAL, DOORS, buildTrainLayout, buildTrainColliders, buildTrainLights, buildTrainOccluders, unitWindows, ROOF_LO, ROOF_TOP } from './train.js';
+import { BODY_D, WALL_T, WALL_H, ROOF_H, TRACK_OFFSET } from './consts.js';
+import { hash2, RNG } from '../core/rng.js';
+import { clamp } from '../core/math.js';
+
+export const CHUNK = 256;
+export const TRACK_Y = 0;            // main line centre (world y)
+export const TRACK2_Y = -104;        // parallel line centre
+
+export class Train {
+  constructor(id, trackY = TRACK_Y) {
+    this.id = id;
+    this.trackY = trackY;
+    this.x = 0; this.prevX = 0;
+    this.speed = 0; this.target = 0; this.accel = 26; this.decel = 34;
+    this.layout = buildTrainLayout();
+    this.colliders = buildTrainColliders(this.layout);
+    this.lights = buildTrainLights();
+    this.occ = buildTrainOccluders();
+    this.doors = {}; for (const d of DOORS) this.doors[d.id] = { open: d.side === 'E' ? 1 : 0, locked: false, target: d.side === 'E' ? 1 : 0 };
+    this.power = { coachA: 1, vest1: 1, coachB: 1, vest2: 1, cab: 1, head: 1, indicator: 0, heater: 0 };
+    this.flicker = {};
+    this.visible = true;
+    this.hiddenProps = new Set();
+    this.extraProps = [];    // dynamic props placed in train (e.g., blanket, cup, lamp upgrade)
+    this.windowsLit = true;
+    this.stopAt = null;      // {x, cb}: brake to stop with rear x at this value
+  }
+  get y0() { return this.trackY - TRACK_OFFSET; }
+  toWorld(lx, ly) { return [this.x + lx, this.y0 + ly]; }
+  toLocal(wx, wy) { return [wx - this.x, wy - this.y0]; }
+  update(dt) {
+    this.prevX = this.x;
+    if (this.stopAt != null) {
+      // constant-deceleration stop planning: v^2 = 2 a d
+      const d = this.stopAt - this.x;
+      if (d <= 0.5) { this.x = Math.max(this.x, this.stopAt - 0.0); this.speed = 0; this.target = 0; const cb = this.onStop; this.stopAt = null; this.onStop = null; if (cb) cb(); return; }
+      const vmax = Math.sqrt(2 * this.decel * 0.9 * d);
+      this.target = Math.min(this.cruise ?? this.target, vmax, this.cap ?? 1e9);
+      if (this.target < 6 && d > 0.5) this.target = Math.max(this.target, Math.min(6, d * 2));
+    }
+    const a = this.target > this.speed ? this.accel : this.decel;
+    if (this.speed < this.target) this.speed = Math.min(this.target, this.speed + a * dt);
+    else this.speed = Math.max(this.target, this.speed - a * dt);
+    this.x += this.speed * dt;
+  }
+  doorOpenAmount(id) { return this.doors[id] ? this.doors[id].open : 1; }
+}
+
+export class World {
+  constructor(atlas) {
+    this.atlas = atlas;
+    this.trains = { main: new Train('main'), echo: new Train('echo', TRACK2_Y), mara: new Train('mara', TRACK2_Y) };
+    this.trains.echo.visible = false; this.trains.mara.visible = false;
+    this.locations = [];
+    this.biomes = [{ x0: -1e9, biome: 'suburb' }];
+    this.chunks = new Map();
+    this.time = 0;
+    this.insideFade = 1;
+    this.roofFadeCenter = null;
+    this.flags = {};
+    this.track2 = [];             // [x0,x1] spans where the second track exists
+    this.env = null;
+  }
+  addLocation(loc) { this.locations.push(loc); this.chunks.clear(); return loc; }
+  removeLocation(id) { this.locations = this.locations.filter(l => l.id !== id); this.chunks.clear(); }
+  location(id) { return this.locations.find(l => l.id === id); }
+  setBiomeFrom(x0, biome) {
+    this.biomes = this.biomes.filter(b => b.x0 < x0);
+    this.biomes.push({ x0, biome });
+    for (const [k, c] of this.chunks) if (c.x1 > x0) this.chunks.delete(k);
+  }
+  biomeAt(x) { let b = this.biomes[0].biome; for (const s of this.biomes) if (x >= s.x0) b = s.biome; return b; }
+  hasTrack2(x) { return this.track2.some(([a, b]) => x >= a && x < b); }
+  locationAt(x, y) { for (const l of this.locations) if (x >= l.x0 && x < l.x1 && (l.y0 == null || (y >= l.y0 && y < l.y1))) return l; return null; }
+
+  // ---- streamed scenery ----
+  chunk(ci) {
+    const biome = this.biomeAt(ci * CHUNK + CHUNK / 2);
+    const key = ci + ':' + biome;
+    let c = this.chunks.get(key);
+    if (c) return c;
+    c = genChunk(this, ci, biome);
+    this.chunks.set(key, c);
+    if (this.chunks.size > 80) { // evict far chunks
+      const keys = [...this.chunks.keys()];
+      for (let i = 0; i < 20; i++) this.chunks.delete(keys[i]);
+    }
+    return c;
+  }
+}
+
+// Deterministic scenery for a chunk; avoids authored location footprints.
+function genChunk(world, ci, biome) {
+  const x0 = ci * CHUNK, x1 = x0 + CHUNK;
+  const props = [], lights = [], occ = [];
+  const R = new RNG(ci * 7919 + biome.length * 31 + 5);
+  const blocked = (x, y, pad = 0) => {
+    if (Math.abs(y - TRACK_Y) < 50 + pad) return true;
+    if (world.hasTrack2(x) && Math.abs(y - TRACK2_Y) < 50 + pad) return true;
+    for (const l of world.locations) if (x >= l.x0 - pad && x < l.x1 + pad && (l.y0 == null || (y >= l.y0 - pad && y < l.y1 + pad))) return true;
+    return false;
+  };
+  const snow = biome === 'snow' || biome === 'yard';
+  const treeKey = (i) => (snow ? 'pine.snow.' : 'pine.') + i;
+  const addTree = (x, y) => { if (blocked(x, y, 10)) return; const i = R.int(0, 5); props.push({ key: treeKey(i), x, y, sort: y }); occ.push({ x: x - 7, y: y - 5, w: 14, h: 10, top: 44, round: true }); };
+  if (biome === 'forest' || biome === 'liminal' || biome === 'snow' || biome === 'remembered') {
+    const dens = biome === 'remembered' ? 6 : biome === 'snow' ? 10 : 13;
+    for (let i = 0; i < dens; i++) {
+      const side = R.chance(0.5) ? -1 : 1;
+      const y = side < 0 ? R.range(-330, -64) : R.range(62, 330);
+      addTree(Math.round(x0 + R.range(0, CHUNK)), Math.round(y));
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = Math.round(x0 + R.range(0, CHUNK)), y = Math.round(R.chance(0.5) ? R.range(-200, -56) : R.range(52, 200));
+      if (blocked(x, y, 2)) continue;
+      const k = R.chance(0.5) ? (snow ? 'bush.snow.' : 'bush.') + R.int(0, 2) : (snow ? 'rock.snow.' : 'rock.') + R.int(0, 2);
+      props.push({ key: k, x, y, sort: y });
+    }
+  }
+  if (biome === 'suburb' || biome === 'remembered') {
+    // houses with lit windows south & north, street lamps
+    for (let i = 0; i < 2; i++) {
+      const x = Math.round(x0 + 20 + i * 120 + R.range(0, 30)), y = R.chance(0.5) ? -150 - R.int(0, 40) : 170 + R.int(0, 40);
+      if (blocked(x, y - 30, 20) || blocked(x + 70, y, 20)) continue;
+      props.push({ key: R.chance(0.6) ? 'house.suburb' : 'house.suburb2', x, y, sort: y });
+      occ.push({ x, y: y - 40, w: 70, h: 40, top: 34 });
+      if (R.chance(0.7)) lights.push({ x: x + 16, y: y + 6, z: 16, r: 60, c: [1.0, 0.7, 0.4], i: 0.6, haze: 0.05 });
+    }
+    if (ci % 2 === 0) {
+      const y = R.chance(0.5) ? -80 : 84;
+      const x = x0 + 100;
+      if (!blocked(x, y, 4)) { props.push({ key: 'lamp.station', x, y, sort: y }); lights.push({ x, y: y + 1, z: 40, r: 120, c: [1.0, 0.75, 0.45], i: 1.0, haze: 0.16 }); }
+    }
+    for (let i = 0; i < 4; i++) { const x = Math.round(x0 + R.range(0, CHUNK)), y = Math.round(R.chance(0.5) ? R.range(-130, -60) : R.range(60, 140)); if (!blocked(x, y, 6)) addTree(x, y); }
+  }
+  if (biome === 'field') {
+    for (let i = 0; i < 2; i++) { const x = Math.round(x0 + R.range(0, CHUNK)), y = Math.round(R.chance(0.5) ? R.range(-260, -120) : R.range(140, 260)); addTree(x, y); }
+    if (ci % 3 === 0) { const x = x0 + 40, y = 120; if (!blocked(x, y)) { props.push({ key: 'house.suburb', x, y: y + 40, sort: y + 40 }); lights.push({ x: x + 16, y: y + 46, z: 16, r: 70, c: [1, 0.7, 0.4], i: 0.7, haze: 0.06 }); } }
+  }
+  // telegraph poles along the north side (rhythm cue for speed)
+  if (biome !== 'tunnel' && biome !== 'concourse' && biome !== 'void') {
+    const px = x0 + 64 + (ci % 2) * 128;
+    if (!blocked(px, -58)) { props.push({ key: 'pole', x: px, y: -58, sort: -58 }); occ.push({ x: px - 2, y: -60, w: 4, h: 4, top: 54 }); }
+    if (biome === 'liminal' || biome === 'snow') {
+      if (hash2(ci, 4, 11) > 0.72 && !blocked(x0 + 180, 70)) { const lx = x0 + 180; props.push({ key: biome === 'snow' ? 'lamp.cold' : 'lamp.station', x: lx, y: 70, sort: 70 }); lights.push({ x: lx, y: 71, z: 40, r: 150, c: biome === 'snow' ? [0.7, 0.85, 1.0] : [1.0, 0.78, 0.5], i: 1.0, haze: 0.2 }); }
+      if (hash2(ci, 5, 13) > 0.8 && !blocked(x0 + 40, -76)) { const lx = x0 + 40; props.push({ key: 'lamp.station', x: lx, y: -74, sort: -74 }); lights.push({ x: lx, y: -73, z: 40, r: 150, c: [1.0, 0.78, 0.5], i: 0.95, haze: 0.2 }); }
+    }
+  }
+  if (biome === 'tunnel') {
+    for (let x = x0; x < x1; x += 64) {
+      props.push({ key: 'tunnel.wall', x, y: -44, sort: -44 });
+      props.push({ key: 'tunnel.wall', x, y: 60, sort: 60 });
+    }
+    occ.push({ x: x0, y: -60, w: CHUNK, h: 16, top: 60 });
+    occ.push({ x: x0, y: 44, w: CHUNK, h: 16, top: 60 });
+    occ.push({ x: x0, y: -44, w: CHUNK, h: 88, top: 64, lo: 0, hi: 56, vol: true });
+    const lx = x0 + 128;
+    props.push({ key: 'tunnel.lamp', x: lx, y: -43, sort: -43 });
+    lights.push({ x: lx, y: -41, z: 30, r: 120, c: [1.0, 0.7, 0.35], i: 1.1, haze: 0.18 });
+  }
+  return { ci, x0, x1, biome, props, lights, occ };
+}
+
+export function groundKey(world, wx, wy) {
+  const loc = world.locationAt(wx, wy);
+  if (loc && loc.groundAt) { const k = loc.groundAt(wx, wy); if (k) return k; }
+  const b = world.biomeAt(wx);
+  const v = Math.floor(hash2(Math.floor(wx / 32), Math.floor(wy / 32), 77) * 4);
+  if (Math.abs(wy - TRACK_Y) < 48 || (world.hasTrack2(wx) && Math.abs(wy - TRACK2_Y) < 48)) return (b === 'snow' || b === 'yard' ? 't.dirtsnow.' : 't.ballast.') + v;
+  switch (b) {
+    case 'snow': case 'yard': return 't.snow.' + v;
+    case 'tunnel': return 't.ballast.' + v;
+    case 'suburb': return (Math.abs(wy) > 230 ? 't.asphalt.' : 't.grass.') + v;
+    case 'field': return 't.grass.' + v;
+    case 'concourse': return 't.marble.' + v;
+    case 'void': return 't.ballast.' + v;
+    default: return 't.forest.' + v;
+  }
+}
+export { UNITS, TOTAL, DOORS, unitWindows, ROOF_LO, ROOF_TOP };

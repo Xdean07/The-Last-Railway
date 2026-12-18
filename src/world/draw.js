@@ -1,0 +1,199 @@
+// Per-frame draw collection: turns world + entities into renderer sprite/light/occluder lists.
+import { UNITS, TOTAL, DOORS, unitWindows, ROOF_LO, ROOF_TOP } from './train.js';
+import { BODY_D, WALL_T, WALL_H, ROOF_H } from './consts.js';
+import { CHUNK, TRACK_Y, TRACK2_Y, groundKey } from './world.js';
+import { FW, FH } from '../art/chars.js';
+import { MAT } from '../art/painter.js';
+
+export class DrawList {
+  constructor(atlas) { this.atlas = atlas; this.reset(); }
+  reset() { this.ground = []; this.sorted = []; this.fwd = []; this.lights = []; this.occ = []; this.fx = []; this.post = []; }
+  spr(key, sx, sy, o = {}) {
+    const s = this.atlas.sprites.get(key);
+    if (!s) { if (!this._warned) { console.warn('missing sprite', key); this._warned = true; } return null; }
+    const fu = o.frame ? o.frame * (o.fw || s.w) : 0;
+    const w = o.fw || s.w, h = s.h;
+    return { x: Math.round(sx), y: Math.round(sy), w: o.cw ?? w, h: o.ch ?? h, u: s.u + fu + (o.cu || 0), v: s.v + (o.cv || 0), uw: o.cw ?? w, vh: o.ch ?? h, tint: o.tint, alpha: o.alpha, emis: o.emis, flip: o.flip, zb: o.zb, mat: o.mat, zs: o.zs, sort: o.sort ?? 0, ord: o.ord ?? 0 };
+  }
+  // place by ground anchor
+  put(key, gx, gy, cam, o = {}) {
+    const s = this.atlas.sprites.get(key);
+    if (!s) return null;
+    const ax = o.ax ?? s.anchor.x, ay = o.ay ?? s.anchor.y;
+    const r = this.spr(key, gx - ax - cam.x, gy - ay - cam.y, o);
+    if (!r) return null;
+    r.sort = o.sort ?? gy;
+    if (r.x > cam.w + 4 || r.y > cam.h + 4 || r.x + r.w < -4 || r.y + r.h < -4) return null;
+    (o.layer === 'ground' ? this.ground : o.layer === 'fwd' ? this.fwd : this.sorted).push(r);
+    return r;
+  }
+  light(L, cam, ox = 0, oy = 0, k = 1) {
+    if (k <= 0.001) return;
+    const x = L.x + ox - cam.x, y = L.y + oy - cam.y;
+    if (x < -L.r || x > cam.w + L.r || y < -L.r - 70 || y > cam.h + L.r) return;
+    this.lights.push({ x, y, z: L.z, r: L.r, c: L.c, i: (L.i ?? 1) * k, cone: L.cone, haze: L.haze, shadow: L.shadow, steps: L.steps });
+  }
+  occluder(O, cam, ox = 0, oy = 0) {
+    this.occ.push({ x: O.x + ox - cam.x, y: O.y + oy - cam.y, w: O.w, h: O.h, top: O.top, lo: O.lo || 0, hi: O.hi || 0, round: O.round, vol: O.vol });
+  }
+  frame(env, cam, time) {
+    this.sorted.sort((a, b) => a.sort - b.sort || a.ord - b.ord || a.x - b.x);
+    // volumes first so solids overwrite them
+    this.occ.sort((a, b) => (b.vol ? 1 : 0) - (a.vol ? 1 : 0));
+    return { sprites: this.ground.concat(this.sorted), fwd: this.fwd, lights: this.lights, occluders: this.occ, fx: this.fx, env, cam, time };
+  }
+}
+
+export function collectGround(dl, world, cam) {
+  const tx0 = Math.floor(cam.x / 32) - 1, tx1 = Math.floor((cam.x + cam.w) / 32) + 1;
+  const ty0 = Math.floor(cam.y / 32) - 1, ty1 = Math.floor((cam.y + cam.h + 70) / 32) + 1;
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    const k = groundKey(world, tx * 32 + 16, ty * 32 + 16);
+    if (!k) continue;
+    const r = dl.spr(k, tx * 32 - cam.x, ty * 32 - cam.y);
+    if (r) dl.ground.push(r);
+  }
+  // rails
+  const snowy = (x) => { const b = world.biomeAt(x); return b === 'snow' || b === 'yard'; };
+  for (let tx = tx0; tx <= tx1; tx++) {
+    const x = tx * 32;
+    const key = snowy(x) ? 't.tracksnow' : 't.track';
+    if (TRACK_Y - 13 < cam.y + cam.h + 40 && TRACK_Y + 13 > cam.y - 40) { const r = dl.spr(key, x - cam.x, TRACK_Y - 13 - cam.y); if (r) dl.ground.push(r); }
+    if (world.hasTrack2(x + 16) && TRACK2_Y - 13 < cam.y + cam.h + 40 && TRACK2_Y + 13 > cam.y - 40) { const r = dl.spr(key, x - cam.x, TRACK2_Y - 13 - cam.y); if (r) dl.ground.push(r); }
+  }
+  // location ground decals (platform edges etc.)
+  for (const loc of world.locations) {
+    if (loc.x1 < cam.x - 64 || loc.x0 > cam.x + cam.w + 64) continue;
+    if (loc.decals) for (const d of loc.decals) {
+      if (d.x > cam.x + cam.w || d.x + 64 < cam.x) continue;
+      const r = dl.spr(d.key, d.x - cam.x, d.y - cam.y, d.o || {});
+      if (r) dl.ground.push(r);
+    }
+  }
+}
+
+export function collectScenery(dl, world, cam) {
+  const c0 = Math.floor((cam.x - 160) / CHUNK), c1 = Math.floor((cam.x + cam.w + 160) / CHUNK);
+  for (let ci = c0; ci <= c1; ci++) {
+    const c = world.chunk(ci);
+    for (const p of c.props) dl.put(p.key, p.x, p.y, cam, { sort: p.sort });
+    for (const L of c.lights) dl.light(L, cam, 0, 0, world.env?.sceneryLights ?? 1);
+    for (const O of c.occ) dl.occluder(O, cam);
+  }
+  for (const loc of world.locations) {
+    if (loc.x1 < cam.x - 200 || loc.x0 > cam.x + cam.w + 200) continue;
+    for (const p of loc.props) {
+      if (p.hidden || (p.visible && !p.visible(world))) continue;
+      const key = typeof p.key === 'function' ? p.key(world) : p.key;
+      if (!key) continue;
+      dl.put(key, p.x, p.y, cam, { sort: p.sort ?? p.y, emis: typeof p.emis === 'function' ? p.emis(world) : p.emis, layer: p.layer, alpha: p.alpha, ord: p.ord, flip: p.flip });
+    }
+    for (const L of loc.lights) {
+      const k = typeof L.k === 'function' ? L.k(world) : (L.k ?? 1);
+      dl.light(L, cam, 0, 0, k);
+    }
+    for (const O of loc.occ) if (!O.when || O.when(world)) dl.occluder(O, cam);
+    if (loc.collect) loc.collect(dl, world, cam);
+  }
+}
+
+function flick(train, group, t) {
+  const f = train.flicker[group];
+  if (!f) return 1;
+  // deterministic flicker pattern tied to time
+  const n = Math.sin(t * 37.0) * Math.sin(t * 13.3 + 1.7) + Math.sin(t * 5.1);
+  return f.base + (n > f.th ? f.amp : 0);
+}
+
+export function collectTrain(dl, world, train, cam, opts = {}) {
+  if (!train.visible) return;
+  const tx = Math.round(train.x), ty = train.y0;
+  if (tx + TOTAL < cam.x - 64 || tx > cam.x + cam.w + 64) return;
+  const inside = opts.inside ?? world.insideFade;   // 1 = player inside this train
+  const t = world.time;
+  // floors (ground layer, after rails)
+  for (const u of UNITS) {
+    const key = `tr.floor.${u.kind}`;
+    const s = dl.atlas.sprites.get(key);
+    const fx = u.kind === 'vest' ? 0 : 8;
+    const r = dl.spr(key, tx + u.x + fx - cam.x, ty + WALL_T - cam.y);
+    if (r) dl.ground.push(r);
+  }
+  // north walls
+  for (const u of UNITS) dl.put(`tr.nwall.${u.kind}`, tx + u.x, ty + WALL_T, cam, { ax: 0, sort: ty + WALL_T, emis: lampK(train, u.id, t) });
+  // end walls (caps)
+  const ends = [{ x: 0, k: 'tr.endsolid' }, { x: UNITS[0].len - WALL_T, k: 'tr.end' }, { x: UNITS[2].x, k: 'tr.end' }, { x: UNITS[2].x + UNITS[2].len - WALL_T, k: 'tr.end' }, { x: UNITS[4].x, k: 'tr.end' }, { x: TOTAL - WALL_T, k: 'tr.endsolid' }];
+  for (const e of ends) dl.put(e.k, tx + e.x, ty + BODY_D, cam, { ax: 0, sort: ty + BODY_D - 0.5, ord: -1 });
+  // furniture
+  for (const p of train.layout) {
+    if (p.kind === 'anchor' || train.hiddenProps.has(p.id)) continue;
+    let key = p.kind, gy = ty + p.y + p.fd, gx = tx + p.x;
+    const o = { ax: 0, sort: gy };
+    if (key === 'thermos') { o.zb = p.onTop; gy = ty + p.y + p.fd; o.sort = gy + 0.1; dl.put('prop.thermos', gx, gy - p.onTop, cam, { ...o, ax: 0, ay: 8 }); continue; }
+    if (p.wallMounted) { o.sort = p.south ? ty + BODY_D - WALL_T - 0.1 : ty + WALL_T + 0.1; }
+    dl.put(key, gx, gy, cam, o);
+    if (p.kind === 'table' && p.id.match(/coachA\.table\.n[135]$|coachB\.table\.n1$/)) {
+      dl.put('tlamp', gx + 3, gy - 12 - 1, cam, { ax: 0, ay: 10, sort: gy + 0.05, emis: lampK(train, p.id.startsWith('coachA') ? 'coachA' : 'coachB', t) });
+    }
+  }
+  for (const p of train.extraProps) {
+    if (p.hidden) continue;
+    dl.put(p.key, tx + p.x, ty + p.y, cam, { sort: ty + p.y + (p.sortBias || 0), zb: p.zb, emis: p.emis, ax: p.ax, ay: p.ay, flip: p.flip });
+  }
+  // south wall: cut when inside, exterior when outside (cross-fade with forward pass)
+  for (const u of UNITS) {
+    const gy = ty + BODY_D;
+    if (inside >= 0.5) dl.put(`tr.scut.${u.kind}`, tx + u.x, gy, cam, { ax: 0, sort: gy });
+    const extKey = train.windowsLit ? `tr.sext.${u.kind}` : `tr.sextdark.${u.kind}`;
+    if (inside < 0.5) dl.put(extKey, tx + u.x, gy + 4, cam, { ax: 0, sort: gy, emis: lampK(train, u.id, t) });
+    else if (inside < 0.999) dl.put(extKey, tx + u.x, gy + 4, cam, { ax: 0, sort: gy, layer: 'fwd', alpha: 1 - inside, emis: lampK(train, u.id, t) });
+    // roof
+    const ra = 1 - inside;
+    if (ra > 0.001) dl.put(`tr.roof.${u.kind}`, tx + u.x, ty + BODY_D - ROOF_H, cam, { ax: 0, ay: BODY_D, sort: gy + 1, layer: ra >= 0.999 ? undefined : 'fwd', alpha: ra });
+  }
+  // lights
+  for (const L of train.lights) {
+    let k = train.power[L.group] ?? 1;
+    if (k <= 0) continue;
+    k *= flick(train, L.group, t);
+    dl.light(L, cam, tx, ty, k);
+  }
+  // occluders
+  for (const O of train.occ) {
+    if (O.door) {
+      const d = DOORS.find(dd => dd.side === 'E' && Math.abs(dd.x - O.x) < 2);
+      if (d && train.doors[d.id].open < 0.5) { dl.occluder({ ...O, lo: 0, hi: 0 }, cam, tx, ty); continue; }
+    }
+    dl.occluder(O, cam, tx, ty);
+  }
+  for (const d of DOORS.filter(d => d.side === 'S')) {
+    if (train.doors[d.id].open > 0.5) dl.occluder({ x: d.x, y: BODY_D - WALL_T, w: d.w, h: WALL_T, top: ROOF_TOP, lo: 0, hi: 28 }, cam, tx, ty);
+  }
+  for (const p of train.layout) {
+    if (p.kind.startsWith('seat') || p.kind === 'table' || p.kind === 'heater' || p.kind === 'locker' || p.kind === 'counter' || p.kind === 'console' || p.kind === 'bench.in') {
+      dl.occluder({ x: p.x + 1, y: p.y + 1, w: p.fw - 2, h: p.fd - 2, top: ROOF_TOP, lo: p.h, hi: ROOF_LO }, cam, tx, ty);
+    }
+  }
+}
+
+function lampK(train, group, t) { const k = train.power[group] ?? 1; return Math.max(0, k * flick(train, group, t)); }
+
+export function collectActor(dl, world, a, cam) {
+  if (a.hidden) return;
+  const [wx, wy] = a.worldPos(world);
+  const key = `ch.${a.cast}.${a.pose}.${a.dir === 'left' || a.dir === 'right' ? 'side' : a.dir}`;
+  const s = dl.atlas.sprites.get(key);
+  if (!s) return;
+  const frames = s.w / FW;
+  const f = Math.floor(a.frame) % frames;
+  dl.put(key, Math.round(wx), Math.round(wy), cam, { ax: 8, ay: FH - 1, fw: FW, frame: f, flip: a.dir === 'left', sort: wy + (a.sortBias || 0), alpha: a.alpha, tint: a.tint });
+  // occluder (soft round), inside roofed train adds roof band
+  const inTrain = a.parent !== 'world';
+  const top = a.pose === 'sit' || a.pose === 'sleep' || a.pose === 'sitphone' ? 18 : 22;
+  dl.occluder({ x: wx - 4, y: wy - 3, w: 8, h: 6, top: inTrain ? ROOF_TOP : top, lo: inTrain ? top : 0, hi: inTrain ? ROOF_LO : 0, round: true }, cam);
+  // carried light (flashlight cone)
+  if (a.flashlight && a.flashlight.on) {
+    const ang = { right: 0, left: Math.PI, up: -Math.PI / 2, down: Math.PI / 2 }[a.dir] ?? 0;
+    dl.light({ x: wx + Math.cos(ang) * 4, y: wy + Math.sin(ang) * 2, z: 12, r: 150, c: [0.95, 0.95, 0.85], i: a.flashlight.k ?? 1.2, cone: { dir: ang, outer: 0.5, inner: 0.22 }, haze: 0.14 }, cam);
+  }
+}
