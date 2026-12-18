@@ -98,6 +98,7 @@ export class Overlay {
       ty -= (LINE_H + 6) * u;
     }
     this.toasts = this.toasts.filter(t => t.t < t.dur);
+    if (g.survival && g.survival.draw) g.survival.draw(this, g);
     if (this.phone) this._phone(this.phone, g);
     if (this.menu) this.menu.draw(this, g);
     if (this.skipHold > 0) {

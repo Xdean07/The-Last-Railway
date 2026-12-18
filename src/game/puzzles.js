@@ -252,3 +252,42 @@ export class DepartPanel extends Panel {
   }
   draw(ov, g) { const u = ov.u, cs = this.controls, sw = u * 60, gap = u * 6; const w = cs.length * sw + (cs.length - 1) * gap + u * 16, h = u * 128; const F = this.frame(ov, w, h); cs.forEach((c, i) => this.slot(ov, F.x + u * 8 + i * (sw + gap), F.y + u * 40, sw, u * 40, i === this.cursor, c.label, c.value, c.lamp)); this.footer(ov, F, '[←→] select  [E] operate  [ESC] step back'); }
 }
+
+// ------------------------------------------------------------------ North Yard generator (manual: PRIME x2, CHOKE ON, START, CHOKE OFF)
+export class GeneratorPanel extends Panel {
+  constructor(o) { super('GENERATOR  DEPOT 4', o); this.o = o; this.prime = 0; this.choke = false; this.state = 'off'; this.say('A squat diesel set. Faded plate: see manual for starting.'); }
+  get controls() {
+    return [
+      { label: 'PRIMER', value: `x${this.prime}`, lamp: this.prime >= 2 ? 'white' : 'off', act: (g) => { if (this.state === 'run') return; this.prime = Math.min(4, this.prime + 1); g.audio?.sfx('switch'); this.say(this.prime > 2 ? 'Fuel smell. Too much? It will flood.' : 'The primer bulb squelches.'); } },
+      { label: 'CHOKE', value: this.choke ? 'ON' : 'OFF', lamp: this.choke ? 'amber' : 'off', act: (g) => { this.choke = !this.choke; g.audio?.sfx('lever'); if (this.state === 'rough' && !this.choke) { this.state = 'run'; this.say('The engine settles into a steady beat. Lights flicker on across the yard.', '#9ae0a8'); g.audio?.sfx('heater_start'); this.wait(1.6, (g) => { this.close(g, true); this.o.onSolve && this.o.onSolve(g); }); } else this.say(this.choke ? 'Choke on.' : 'Choke off.'); } },
+      { label: 'START', value: this.state === 'off' ? 'PRESS' : this.state.toUpperCase(), lamp: this.state === 'run' ? 'green' : this.state === 'rough' ? 'amber' : 'off', act: (g) => this.start(g) },
+    ];
+  }
+  start(g) {
+    if (this.state !== 'off') return;
+    g.audio?.sfx('relay_click');
+    if (this.prime < 2) { this.say('The starter grinds. Nothing catches. (Not enough fuel primed.)', '#e0b070'); this.wrong++; return; }
+    if (this.prime > 3) { this.say('It coughs, floods and dies. Wait for it to clear, then try again.', '#e0b070'); this.prime = 0; this.wrong++; return; }
+    if (!this.choke) { this.say('It fires once and dies. Cold engines want the choke.', '#e0b070'); this.prime = 0; this.wrong++; return; }
+    this.state = 'rough'; this.say('It catches! Running rough, shaking on its mounts. (Manual: choke off once running.)', '#f2c46a'); g.audio?.sfx('heater_start');
+  }
+  draw(ov, g) { const u = ov.u, cs = this.controls, sw = u * 56, gap = u * 6; const w = cs.length * sw + (cs.length - 1) * gap + u * 16, h = u * 128; const F = this.frame(ov, Math.max(w, u * 210), h); cs.forEach((c, i) => this.slot(ov, F.x + u * 8 + i * (sw + gap), F.y + u * 40, sw, u * 40, i === this.cursor, c.label, c.value, c.lamp)); this.footer(ov, F, '[←→] select  [E] operate  [ESC] step back'); }
+}
+
+// ------------------------------------------------------------------ Heater module installation (C04)
+export class InstallPanel extends Panel {
+  constructor(o) { super('HEATER  COACH B', o); this.o = o; this.cover = false; this.mod = false; this.supply = false; this.say('Regulator slot behind a screwed cover. The seized module has been pulled already.'); }
+  get controls() {
+    return [
+      { label: 'COVER', value: this.cover ? 'OPEN' : 'CLOSED', lamp: this.cover ? 'white' : 'off', act: (g) => { if (this.supply) { this.say('Not with the supply on.', '#e0b070'); return; } this.cover = !this.cover; g.audio?.sfx('switch'); this.say(this.cover ? 'Cover off. The empty slot is marked ✱.' : 'Cover screwed shut.'); } },
+      { label: 'MODULE', value: this.mod ? 'SEATED' : 'EMPTY', lamp: this.mod ? 'green' : 'off', act: (g) => { if (!this.cover) { this.say('The cover is in the way.', '#e0b070'); return; } if (this.mod) return; this.mod = true; g.audio?.sfx('item_insert'); this.say('HR-2 slides in and clicks home.'); } },
+      { label: 'SUPPLY', value: this.supply ? 'ON' : 'OFF', lamp: this.supply ? 'green' : 'off', act: (g) => {
+        if (!this.mod) { this.say('Nothing to supply: the slot is empty.', '#e0b070'); this.wrong++; return; }
+        if (this.cover) { this.say('Interlock: the supply will not close with the cover open.', '#e0b070'); this.wrong++; return; }
+        this.supply = true; g.audio?.sfx('breaker'); this.say('Supply on. A deep hum, then the elements tick as they warm.', '#9ae0a8');
+        this.wait(1.6, (g) => { this.close(g, true); this.o.onSolve && this.o.onSolve(g); });
+      } },
+    ];
+  }
+  draw(ov, g) { const u = ov.u, cs = this.controls, sw = u * 56, gap = u * 6; const w = cs.length * sw + (cs.length - 1) * gap + u * 16; const F = this.frame(ov, Math.max(w, u * 210), u * 128); cs.forEach((c, i) => this.slot(ov, F.x + u * 8 + i * (sw + gap), F.y + u * 40, sw, u * 40, i === this.cursor, c.label, c.value, c.lamp)); this.footer(ov, F, '[←→] select  [E] operate  [ESC] step back'); }
+}

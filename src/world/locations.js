@@ -135,8 +135,16 @@ export function buildNorthYard(x0) {
   L.region(x0 - 100, 96, 1800, 500, 't.snow');
   L.region(x0 + 300, 120, 220, 160, 't.concrete');
   L.trainHere = (w) => { const t = w.trains.main; return t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1500; };
-  L.block(x0 - 100, 26, 1800, 10, 0, { edge: true });
-  for (let x = x0 - 100; x < x0 + 1700; x += 32) L.decal('t.pedge', x, 36);
+  // platform edge with a boarded foot crossing beyond the train's front (to the observation barrier)
+  L.block(x0 - 100, 26, 1250, 10, 0, { edge: true });
+  L.block(x0 + 1190, 26, 510, 10, 0, { edge: true });
+  for (let x = x0 - 100; x < x0 + 1700; x += 32) if (x < x0 + 1140 || x >= x0 + 1190) L.decal('t.pedge', x, 36);
+  L.region(x0 + 1150, -64, 40, 100, 't.concrete');
+  L.crossing = { x: x0 + 1170, y: 0 };
+  for (let x = x0 - 100; x < x0 + 1280; x += 32) L.prop('fence.snow', x, -80);
+  L.block(x0 - 100, -86, 1380, 6, 0);
+  L.block(x0 - 100, -86, 6, 112, 0);
+  L.block(x0 + 1700, -86, 6, 112, 0);
   // workshop (generator inside), store with locker/lift, observation barrier at the far east
   const wx = x0 + 260, wy = 300;
   L.prop('ny.workshop', wx, wy);
