@@ -178,6 +178,7 @@ async function boot() {
     requestAnimationFrame(frame);
   }
   // test hooks: advance the simulation deterministically from automation
+  window.__stepNR = (n = 1) => { for (let i = 0; i < n; i++) step(); };
   window.__step = (n = 1) => { for (let i = 0; i < n; i++) step(); g.render(STEP); };
   window.__press = (code, ticks = 2) => { g.input.virtual.add(code); g.input.press(code); window.__step(ticks); g.input.virtual.delete(code); };
   window.__hold = (code, on) => { if (on) g.input.virtual.add(code); else g.input.virtual.delete(code); };

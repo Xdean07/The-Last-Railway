@@ -106,7 +106,8 @@ const E01 = {
     // optional: the window reflection shows a lit lamp where the lamp is dark (unconfirmed, quiet)
     g.addInteract({ id: 'window', parent: 'main', x: 200, y: 24, r: 10, z: 22, label: 'Window', enabled: () => !p.seated, act: (g) => g.bark('Eli', 'Trees. Just trees, and my own reflection.') });
     yield () => gotLight;
-    g.removeInteract('emerg');
+    g.removeInteract('emerg'); g.clearObjective();
+    yield () => !g.overlay.card;
   },
 };
 

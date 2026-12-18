@@ -47,11 +47,12 @@ const api = {
   eval: (js) => p.evaluate(js),
   log: (...m) => console.log(...m),
   shot: async (name) => { await p.evaluate(() => window.__step(0)); await p.screenshot({ path: `${out}/${name}.png` }); console.log('shot', name, JSON.stringify(await api.state())); },
-  async until(cond, max = 3600, chunk = 30) { for (let i = 0; i < max; i += chunk) { if (await p.evaluate(cond)) return true; await api.step(chunk); } console.log('TIMEOUT waiting for', cond.toString().slice(0, 120), JSON.stringify(await api.state())); return false; },
+  async until(cond, max = 3600, chunk = 30) { for (let i = 0; i < max; i += chunk) { if (await p.evaluate(cond)) { await api.step(0); return true; } await p.evaluate((n) => window.__stepNR(n), chunk); } console.log('TIMEOUT waiting for', cond.toString().slice(0, 120), JSON.stringify(await api.state())); return false; },
   async walk(points, max = 2400) {
     for (const pt of points) {
       let ok = false;
-      for (let i = 0; i < max; i += 6) { ok = await p.evaluate((pt) => window.__walkStep(pt), pt); if (ok) break; await p.evaluate(() => window.__step(6)); }
+      for (let i = 0; i < max; i += 6) { ok = await p.evaluate((pt) => { for (let k = 0; k < 8; k++) { if (window.__walkStep(pt)) return true; window.__stepNR(6); } return false; }, pt); if (ok) break; }
+      await p.evaluate(() => window.__step(0));
       await p.evaluate(() => { for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) window.__game.input.virtual.delete(k); });
       if (!ok) { console.log('WALK FAILED to', JSON.stringify(pt), JSON.stringify(await api.state())); return false; }
     }

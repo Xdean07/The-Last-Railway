@@ -10,7 +10,7 @@ export default async (api) => {
   await api.press('KeyE');
   await api.until(() => window.__game.sceneId === 'E02', 600);
   await api.step(200); await api.shot('e02_00_dark');
-  await api.until(() => !!window.__game.objective, 600);
+  await api.until(() => window.__game.objective?.text === 'Restore power to the door', 900);
   await api.walk([{ parent: 'main', x: 276, y: 34 }]);
   await api.eval(() => { window.__game.player.dir = 'up'; });
   await api.step(4); await api.shot('e02_01_panel_prompt');
@@ -27,7 +27,7 @@ export default async (api) => {
   await api.shot('e03_00_start');
   await api.walk([{ parent: 'main', x: 330, y: 36 }, { parent: 'main', x: 600, y: 36 }, { parent: 'main', x: 700, y: 36 }, { parent: 'main', x: 730, y: 36 }]);
   await api.until(() => window.__game.objective?.text === 'Stop the train', 900);
-  await api.walk([{ parent: 'main', x: 784, y: 28 }]);
+  await api.walk([{ parent: 'main', x: 784, y: 36 }, { parent: 'main', x: 784, y: 31 }]);
   await api.eval(() => { window.__game.player.dir = 'up'; });
   await api.step(4); await api.shot('e03_01_cab');
   await api.press('KeyE'); await api.step(4); await api.shot('e03_02_desk');
@@ -40,7 +40,7 @@ export default async (api) => {
   await api.step(500); await api.shot('e03_04_approach');
   await api.until(() => window.__game.facts.has('ashfield_stopped'), 3000);
   await api.step(60); await api.shot('e03_05_stopped');
-  await api.walk([{ parent: 'main', x: 784, y: 28 }]);
+  await api.walk([{ parent: 'main', x: 784, y: 36 }, { parent: 'main', x: 784, y: 31 }]);
   await api.eval(() => { window.__game.player.dir = 'up'; });
   await api.press('KeyE'); await api.press('ArrowRight'); await api.press('ArrowRight'); await api.press('KeyE');
   await api.step(120); await api.shot('e03_06_doors');

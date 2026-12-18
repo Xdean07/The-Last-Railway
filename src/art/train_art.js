@@ -74,12 +74,18 @@ export function coachFloor(len, seed, variant = 'A') {
 }
 
 export function metalFloor(w, h, seed) {
+  // studded rubber flooring with brushed-steel threshold strips (matte so lamps don't glare)
   const sp = new Sprite(w, h);
+  const rub = ['#121110', '#1a1817', '#211f1d', '#2a2724', '#34302c'];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    let c = ramp(PAL.metal, 0.22 + fbm(x * 0.1, y * 0.1, seed) * 0.1);
-    if ((x + y * 2) % 6 === 0 || (x - y * 2 + 60) % 6 === 0) c = shade(c, 1.15); // tread plate
-    if (x === 0 || y === 0) c = shade(c, 0.7);
-    sp.set(x, y, c, 0, MAT.METAL, 0, 0);
+    const edge = x < 2 || x >= w - 2;
+    if (edge) { sp.set(x, y, ramp(PAL.metal, x === 0 || x === w - 1 ? 0.2 : 0.45), 0, MAT.METAL, 0, 0); continue; }
+    let c = ramp(rub, 0.35 + fbm(x * 0.12, y * 0.12, seed) * 0.25);
+    const sx = (x + (Math.floor(y / 4) % 2) * 2) % 4, sy = y % 4;
+    if (sx === 1 && sy === 1) c = ramp(rub, 0.85);          // stud highlight
+    else if (sx === 2 && sy === 2) c = ramp(rub, 0.05);     // stud shadow
+    if (hash2(x, y, seed) > 0.985) c = shade(c, 1.3);      // grit
+    sp.set(x, y, c, 0, MAT.MATTE, 0, 0);
   }
   return sp;
 }

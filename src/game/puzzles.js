@@ -47,7 +47,7 @@ export class Panel {
   }
   footer(ov, F, keys) {
     const u = ov.u;
-    if (this.status) { const lines = wrap(this.status, Math.floor((F.w - u * 16) / u)); let yy = F.y + F.h - u * 16 - (lines.length - 1) * (LINE_H + 2) * u; for (const l of lines) { ov.text(l, F.x + u * 8, yy, this.statusCol); yy += (LINE_H + 2) * u; } }
+    if (this.status) { const lines = wrap(this.status, Math.floor((F.w - u * 16) / u)); let yy = F.y + u * 86; for (const l of lines) { ov.text(l, F.x + u * 8, yy, this.statusCol); yy += (LINE_H + 2) * u; } }
     ov.text(keys, F.x + F.w - ov.tw(keys) - u * 6, F.y + F.h - u * 4 - LINE_H * u + u, '#6e6656');
   }
   // a selectable control slot with label & value
@@ -99,7 +99,7 @@ export class PowerPanel extends Panel {
   draw(ov, g) {
     const u = ov.u, cs = this.controls;
     const sw = u * 52, gap = u * 4;
-    const w = cs.length * sw + (cs.length - 1) * gap + u * 16, h = u * 104;
+    const w = Math.max(cs.length * sw + (cs.length - 1) * gap + u * 16, u * 200), h = u * 128;
     const F = this.frame(ov, w, h);
     if (this.o.legend) { let yy = F.y + u * 18; for (const l of this.o.legend) { ov.text(l, F.x + u * 8, yy, '#c8b890', u); yy += (LINE_H + 1) * u; } }
     const y0 = F.y + u * 40;
@@ -141,7 +141,7 @@ export class CabPanel extends Panel {
   }
   draw(ov, g) {
     const u = ov.u, cs = this.controls, sw = u * 60, gap = u * 6;
-    const w = cs.length * sw + (cs.length - 1) * gap + u * 16 + u * 70, h = u * 104;
+    const w = cs.length * sw + (cs.length - 1) * gap + u * 16 + u * 70, h = u * 128;
     const F = this.frame(ov, w, h);
     const y0 = F.y + u * 40;
     cs.forEach((c, i) => this.slot(ov, F.x + u * 8 + i * (sw + gap), y0, sw, u * 40, i === this.cursor, c.label, c.value, c.lamp, c.disabled));
@@ -156,4 +156,99 @@ export class CabPanel extends Panel {
     ov.text(this.o.ahead || 'LINE AHEAD: —', gx + u * 4, gy + u * 44, '#9ad0ff');
     this.footer(ov, F, '[←→] select  [E] operate  [ESC] step back');
   }
+}
+
+// ------------------------------------------------------------------ Route diagrams (Ashfield)
+// Geometry in a 240x110 box: platform at left, points A and B, three ends (yard / siding / loop).
+const RD = {
+  plat: [[6, 70], [60, 70]], a: [90, 70],
+  aN: [[90, 70], [160, 70], [190, 82], [232, 100]],   // loop (curves away south-east and back)
+  aR: [[90, 70], [140, 38]],                            // up toward B
+  b: [140, 38],
+  bN: [[140, 38], [180, 18], [232, 8]],                 // yard (north-east)
+  bR: [[140, 38], [206, 38]],                           // siding to buffer stop
+};
+export function routeOf(A, B) { return !A ? 'loop' : B ? 'siding' : 'yard'; }
+export function drawRouteDiagram(ov, x, y, w, h, st, opts = {}) {
+  const ctx = ov.ctx, sx = w / 240, sy = h / 110, u = ov.u;
+  const P = ([px, py]) => [Math.round(x + px * sx), Math.round(y + py * sy)];
+  const line = (pts, col, wd) => { ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.lineCap = 'square'; ctx.beginPath(); pts.forEach((p, i) => { const [a, b] = P(p); i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.stroke(); };
+  const dim = '#4a443a', lit = '#ffd890', base = '#8a826e';
+  const route = routeOf(st.A, st.B);
+  const legs = { plat: RD.plat, aN: RD.aN, aR: RD.aR, bN: RD.bN, bR: RD.bR };
+  for (const k in legs) line(legs[k], dim, u * 2);
+  // set path (points blades) in base colour, lit progressively when the signal clears
+  const path = route === 'loop' ? ['plat', 'aN'] : route === 'yard' ? ['plat', 'aR', 'bN'] : ['plat', 'aR', 'bR'];
+  path.forEach((k, i) => line(legs[k], opts.progress != null && opts.progress * path.length > i ? lit : base, u * 2));
+  // points markers
+  for (const [k, p] of [['A', RD.a], ['B', RD.b]]) { const [a, b] = P(p); ctx.fillStyle = '#e8dcc0'; ctx.fillRect(a - u, b - u, u * 2, u * 2); ov.text(opts.leverLabels ? (k === 'A' ? '2' : '4') : k, a - u * 2, b + u * 3, '#c8b890'); }
+  // buffer stop
+  { const [a, b] = P([206, 38]); ctx.fillStyle = '#c8b890'; ctx.fillRect(a, b - u * 3, u, u * 6); }
+  // signal at the platform end
+  { const [a, b] = P([60, 70]); drawLamp(ov, a, b - u * 6, st.signal ? 'green' : 'red', u * 2); }
+  if (opts.labels) {
+    const t = (txt, px, py, col = '#e8dcc0') => { const [a, b] = P([px, py]); ov.text(txt, a, b, col); };
+    t('ASHFIELD', 4, 76); t('✱ NORTH YARD', 168, 0); t('then LISTENING POST', 168, 9, '#9a927e'); t('⊥ SIDING', 196, 44); t('LOOP (back to Ashfield)', 120, 96);
+  }
+}
+
+export class DiagramPanel extends Panel {
+  constructor(o = {}) { super(o.title || 'ROUTE DIAGRAM  ASHFIELD JUNCTION', o); this.say(o.note || 'Painted on a weathered board. The points are lettered A and B.'); }
+  draw(ov, g) { const u = ov.u; const F = this.frame(ov, u * 270, u * 150); ov.box(F.x + u * 8, F.y + u * 18, F.w - u * 16, u * 96, '#e4dac4', '#8a7650'); drawRouteDiagram(ov, F.x + u * 14, F.y + u * 24, F.w - u * 40, u * 80, { A: true, B: false, signal: false }, { labels: true }); this.footer(ov, F, '[ESC] close'); }
+  update(g, dt) { super.update(g, dt); if (g.input.consume('interact')) this.close(g); }
+}
+
+export class LeverPanel extends Panel {
+  constructor(o) {
+    super('LEVER FRAME  ASHFIELD', o);
+    this.o = o; this.lv = { 1: false, 2: false, 3: false, 4: false }; this.solved = false; this.prog = null; this.cursor = 1;
+    this.say(o.powered ? 'Plates: 1 SIGNAL  2 POINTS  3 (padlocked)  4 POINTS. The track ends have worn blank.' : 'The levers will not move. The interlock has no power.');
+  }
+  get controls() {
+    const names = { 1: 'SIGNAL', 2: 'POINTS', 3: 'SPARE', 4: 'POINTS' };
+    return [1, 2, 3, 4].map(n => ({ label: `${n} ${names[n]}`, value: this.lv[n] ? 'REVERSE' : 'NORMAL', lamp: n === 1 ? (this.lv[1] ? 'green' : 'red') : this.lv[n] ? 'white' : 'off', act: (g) => this.pull(g, n) }));
+  }
+  pull(g, n) {
+    if (this.solved) return;
+    if (!this.o.powered) { g.audio?.sfx('door_locked'); this.say('Locked solid. The signal cabinet needs power first.', '#e0b070'); return; }
+    if (n === 3) { g.audio?.sfx('door_locked'); this.say('Lever 3 is padlocked. Out of use.', '#e0b070'); return; }
+    if (n !== 1 && this.lv[1]) { g.audio?.sfx('door_locked'); this.say('Points are locked while the signal is off. Put lever 1 back first.', '#e0b070'); return; }
+    if (n === 1 && this.lv[1]) { this.lv[1] = false; g.audio?.sfx('lever'); this.say('Signal back to danger.'); return; }
+    g.audio?.sfx('lever');
+    if (n !== 1) { this.lv[n] = !this.lv[n]; g.audio?.sfx('points_turn'); this.say(`Points ${n === 2 ? 'A' : 'B'} thrown ${this.lv[n] ? 'REVERSE' : 'NORMAL'}.`); return; }
+    const r = routeOf(this.lv[2], this.lv[4]);
+    if (r === 'siding') { g.audio?.sfx('door_locked'); this.wrong++; this.say('Lever 1 will not come over: no signal into a dead end.', '#e0b070'); this.o.onWrong && this.o.onWrong(g, r, this.wrong); return; }
+    this.lv[1] = true; this.prog = 0;
+    if (r === 'loop') { this.wrong++; this.say('Signal clears. The lit line bends away south and back on itself.', '#e0b070'); this.o.onWrong && this.o.onWrong(g, r, this.wrong); return; }
+    this.solved = true; g.audio?.sfx('signal_chime'); this.say('Signal clears. The route lights up toward the north-east.', '#9ae0a8');
+    this.wait(2.2, (g) => { this.close(g, true); this.o.onSolve && this.o.onSolve(g); });
+  }
+  tick(g, dt) { if (this.prog != null) this.prog = Math.min(1, this.prog + dt * 0.8); }
+  update(g, dt) { super.update(g, dt); if (this.busy) this.tick(g, dt); }
+  draw(ov, g) {
+    const u = ov.u, cs = this.controls, sw = u * 52, gap = u * 4;
+    const w = cs.length * sw + (cs.length - 1) * gap + u * 16, h = u * 196;
+    const F = this.frame(ov, w, h);
+    ov.box(F.x + u * 8, F.y + u * 18, F.w - u * 16, u * 70, '#141312', '#3e3628');
+    drawRouteDiagram(ov, F.x + u * 14, F.y + u * 22, F.w - u * 28, u * 62, { A: this.lv[2], B: this.lv[4], signal: this.lv[1] }, { leverLabels: true, progress: this.lv[1] ? this.prog : null });
+    const y0 = F.y + u * 96;
+    cs.forEach((c, i) => this.slot(ov, F.x + u * 8 + i * (sw + gap), y0, sw, u * 40, i === this.cursor, c.label, c.value, c.lamp));
+    const save = F.h; F.h = save; this.statusY = 0;
+    if (this.status) { const lines = wrap(this.status, Math.floor((F.w - u * 16) / u)); let yy = y0 + u * 46; for (const l of lines) { ov.text(l, F.x + u * 8, yy, this.statusCol); yy += (LINE_H + 2) * u; } }
+    const keys = '[←→] select  [E] pull  [ESC] step back';
+    ov.text(keys, F.x + F.w - ov.tw(keys) - u * 6, F.y + F.h - u * 4 - LINE_H * u + u, '#6e6656');
+  }
+}
+
+// ------------------------------------------------------------------ Departure (doors, brake, throttle)
+export class DepartPanel extends Panel {
+  constructor(g, o) { super('DRIVING DESK', o); this.o = o; this.g = g; this.doors = false; this.brk = 1; this.thr = 0; this.say(o.intro || 'Posted card: TO DEPART — 1. DOORS CLOSE.  2. Brake RELEASE.  3. Throttle to NOTCH 1.'); }
+  get controls() {
+    return [
+      { label: 'DOORS', value: this.doors ? 'CLOSED' : 'OPEN', lamp: this.doors ? 'green' : 'amber', act: (g) => { if (this.doors) return; const why = this.o.canClose ? this.o.canClose(g) : null; if (why) { g.audio?.sfx('door_locked'); this.say(why, '#e0b070'); return; } this.doors = true; g.setDoorsS(false); g.audio?.sfx('door_close'); this.say('Doors closed and locked.'); } },
+      { label: 'BRAKE', value: this.brk ? 'HOLD' : 'RELEASE', lamp: this.brk ? 'white' : 'green', act: (g) => { if (!this.doors) { g.audio?.sfx('door_locked'); this.say('Brake will not release with doors open.', '#e0b070'); return; } this.brk = 0; g.audio?.sfx('lever'); this.say('Brake released.'); } },
+      { label: 'THROTTLE', value: this.thr ? 'NOTCH 1' : 'OFF', lamp: this.thr ? 'amber' : 'off', act: (g) => { if (this.brk) { g.audio?.sfx('door_locked'); this.say('Throttle is interlocked while the brake holds.', '#e0b070'); return; } this.thr = 1; g.audio?.sfx('lever'); this.say('Notch 1. The train eases forward.', '#9ae0a8'); this.wait(1.0, (g) => { this.close(g, true); this.o.onDepart && this.o.onDepart(g); }); } },
+    ];
+  }
+  draw(ov, g) { const u = ov.u, cs = this.controls, sw = u * 60, gap = u * 6; const w = cs.length * sw + (cs.length - 1) * gap + u * 16, h = u * 128; const F = this.frame(ov, w, h); cs.forEach((c, i) => this.slot(ov, F.x + u * 8 + i * (sw + gap), F.y + u * 40, sw, u * 40, i === this.cursor, c.label, c.value, c.lamp)); this.footer(ov, F, '[←→] select  [E] operate  [ESC] step back'); }
 }
