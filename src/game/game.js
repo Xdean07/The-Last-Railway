@@ -182,7 +182,11 @@ export class Game {
       return t.colliders;
     }
     const out = [];
-    for (const loc of this.world.locations) if (a.x > loc.x0 - 80 && a.x < loc.x1 + 80) for (const c of loc.colliders) if (!c.when || c.when(this.world)) out.push(c);
+    for (const loc of this.world.locations) if (a.x > loc.x0 - 80 && a.x < loc.x1 + 80) for (const c of loc.colliders) {
+      if (c.when && !c.when(this.world)) continue;
+      if (c.edge) { out.push(...this._edgePieces(c)); continue; }
+      out.push(c);
+    }
     for (const id in this.world.trains) {
       const t = this.world.trains[id]; if (!t.visible) continue;
       const tx = t.x, ty = t.y0;
@@ -199,6 +203,21 @@ export class Game {
     const ci = Math.floor(a.x / 256);
     for (let c = ci - 1; c <= ci + 1; c++) { const ch = this.world.chunk(c); for (const o of ch.occ) if (o.round || o.top >= 30) out.push({ x: o.x + 2, y: o.y + 1, w: o.w - 4, h: o.h - 2, round: o.round }); }
     if (this.extraColliders) for (const c of this.extraColliders) out.push(c);
+    return out;
+  }
+  // platform edge guard with openings only where a stopped train has an open door
+  _edgePieces(c) {
+    const gaps = [];
+    for (const id in this.world.trains) {
+      const t = this.world.trains[id];
+      if (!t.visible || t.speed !== 0 || Math.abs(t.trackY - 0) > 1) continue;
+      for (const d of DOORS) if (d.side === 'S' && t.doors[d.id].open > 0.9) gaps.push([t.x + d.x, t.x + d.x + d.w]);
+    }
+    if (!gaps.length) return [c];
+    gaps.sort((p, q) => p[0] - q[0]);
+    const out = []; let x = c.x;
+    for (const [g0, g1] of gaps) { if (g1 <= x || g0 >= c.x + c.w) continue; if (g0 > x) out.push({ ...c, x, w: g0 - x }); x = Math.max(x, g1); }
+    if (x < c.x + c.w) out.push({ ...c, x, w: c.x + c.w - x });
     return out;
   }
   _moveActor(a, dx, dy) {
