@@ -291,3 +291,126 @@ export class InstallPanel extends Panel {
   }
   draw(ov, g) { const u = ov.u, cs = this.controls, sw = u * 56, gap = u * 6; const w = cs.length * sw + (cs.length - 1) * gap + u * 16; const F = this.frame(ov, Math.max(w, u * 210), u * 128); cs.forEach((c, i) => this.slot(ov, F.x + u * 8 + i * (sw + gap), F.y + u * 40, sw, u * 40, i === this.cursor, c.label, c.value, c.lamp)); this.footer(ov, F, '[←→] select  [E] operate  [ESC] step back'); }
 }
+
+// ------------------------------------------------------------------ Listening Post receiver (L02)
+// Eight coarse detents. Each has a signal strength (shown as bars, so sound is never the only cue) and
+// either static or a recorded clip whose transcript is printed in the panel. MATCH logs the tuned channel
+// against this train's route; the right channel is found by correlating the terminals (icon -> channel),
+// the wall map (icon -> route) and the ticket (route).
+export class ReceiverPanel extends Panel {
+  constructor(o) {
+    super('RECEIVER  STATION 7', o);
+    this.o = o; this.ch = o.start ?? 1; this.heard = new Set(); this.solved = false; this.playing = 0;
+    this.say(o.intro || 'Tune the dial. Strong carriers show on the meter. MATCH logs the tuned channel to this train\'s route.');
+  }
+  chan(n = this.ch) { return this.o.channels.find(c => c.ch === n) || { ch: n, strength: 0.1 }; }
+  get controls() {
+    return [
+      { label: '◀ TUNE', value: 'CH ' + this.ch, lamp: null, act: (g) => this.tune(g, -1) },
+      { label: 'TUNE ▶', value: 'CH ' + this.ch, lamp: null, act: (g) => this.tune(g, +1) },
+      { label: 'LISTEN', value: this.chan().text ? (this.heard.has(this.ch) ? 'AGAIN' : 'PLAY') : 'PLAY', lamp: this.chan().strength > 0.5 ? 'green' : 'off', act: (g) => this.listen(g) },
+      { label: 'MATCH', value: this.solved ? 'LOGGED' : 'ROUTE', lamp: this.solved ? 'green' : 'off', act: (g) => this.match(g) },
+    ];
+  }
+  tune(g, d) {
+    if (this.solved) return;
+    const n = this.o.channels.length ? 8 : 8;
+    this.ch = ((this.ch - 1 + d + n) % n) + 1;
+    g.audio?.sfx('switch', { volume: 0.5 });
+    const c = this.chan();
+    this.say(c.text ? `CH ${this.ch}: carrier. Signal ${Math.round(c.strength * 5)}/5.` : `CH ${this.ch}: static.`, c.text ? '#9ae0a8' : COL.dim);
+    this.o.onTune && this.o.onTune(g, this.ch, c);
+  }
+  listen(g, then) {
+    const c = this.chan();
+    if (!c.text) { this.say(`CH ${this.ch}: only static. No carrier on this channel.`); g.audio?.sfx('fault'); then && then(g); return; }
+    const dur = Math.max(2.2, c.text.length / 16);
+    this.playing = dur; this.say(`Playing CH ${this.ch}...`, COL.dim);
+    g.audio?.phoneVoice(true, 'radio');
+    this.wait(dur, (g) => {
+      g.audio?.phoneVoice(false); this.playing = 0; this.heard.add(this.ch);
+      this.say(`${c.tag}   “${c.text}”`, c.color || COL.radio);
+      this.o.onListen && this.o.onListen(g, this.ch, c);
+      then && then(g);
+    });
+  }
+  match(g) {
+    if (this.solved) { this.close(g, true); return; }
+    const c = this.chan();
+    g.audio?.sfx('relay');
+    if (!c.text) { this.say('MATCH refused: no carrier to log.', '#e0b070'); this.wrong++; return; }
+    if (this.ch !== this.o.correct) {
+      this.wrong++;
+      this.say((c.wrong || 'MATCH refused: that recording belongs to another route.') + (this.wrong >= 2 && this.o.hint ? '  ' + this.o.hint : ''), '#e0b070');
+      g.audio?.sfx('fault'); this.o.onWrong && this.o.onWrong(g, this.ch, this.wrong);
+      return;
+    }
+    const finish = (g) => {
+      this.solved = true; g.audio?.sfx('power_up');
+      this.say((this.o.success || 'MATCHED. Log unlocked.') + '   ' + `${c.tag}   “${c.text}”`, '#9ae0a8');
+      this.wait(3.2, (g) => { this.close(g, true); this.o.onSolve && this.o.onSolve(g); });
+    };
+    if (!this.heard.has(this.ch)) this.listen(g, finish); else finish(g);
+  }
+  tick(g, dt) { g.radioStatic = this.playing ? 0.15 : Math.max(0.05, 0.7 - this.chan().strength * 0.7); }
+  close(g, solved) { g.radioStatic = 0; g.audio?.phoneVoice(false); super.close(g, solved); }
+  draw(ov, g) {
+    const u = ov.u, ctx = ov.ctx, cs = this.controls, sw = u * 50, gap = u * 4;
+    const w = Math.max(cs.length * sw + (cs.length - 1) * gap + u * 16, u * 230), h = u * 150;
+    const F = this.frame(ov, w, h);
+    // dial strip: 8 detents with a signal meter under each
+    const cw = Math.floor((w - u * 16) / 8), y0 = F.y + u * 16;
+    for (let i = 1; i <= 8; i++) {
+      const x = F.x + u * 8 + (i - 1) * cw, c = this.chan(i), sel = i === this.ch;
+      ctx.fillStyle = sel ? '#3a3226' : '#141312'; ctx.fillRect(x + u, y0, cw - u * 2, u * 22);
+      if (sel) { ctx.fillStyle = COL.warm; ctx.fillRect(x + u, y0, cw - u * 2, u); }
+      const lab = String(i); ov.text(lab, Math.round(x + (cw - ov.tw(lab)) / 2), y0 + u * 2, sel ? COL.warm : COL.dim);
+      const bars = Math.round((c.strength || 0) * 5);
+      for (let b = 0; b < 5; b++) {
+        const bh = u * (2 + b * 1.5), bx = x + Math.round(cw / 2) - u * 5 + b * u * 2;
+        ctx.fillStyle = b < bars ? (bars >= 4 ? '#8af0a0' : bars >= 2 ? '#f2c46a' : '#6e6656') : '#2a2622';
+        ctx.fillRect(bx, y0 + u * 20 - bh, u, bh);
+      }
+    }
+    const yC = F.y + u * 42;
+    cs.forEach((c, i) => this.slot(ov, F.x + u * 8 + i * (sw + gap), yC, sw, u * 40, i === this.cursor, c.label, c.value, c.lamp));
+    if (this.playing) { const k = (this.t * 6) % 1; ctx.fillStyle = '#9fe0c8'; for (let i = 0; i < 12; i++) { const hh = u * (1 + Math.abs(Math.sin(this.t * 9 + i * 1.7)) * 5); ctx.fillRect(F.x + w - u * 40 + i * u * 2, F.y + u * 9 - hh / 2 + k, u, hh); } }
+    this.footer(ov, F, '[←→] select  [E] operate  [ESC] step back');
+  }
+}
+
+// ------------------------------------------------------------------ Route setting at the driving desk (L04)
+// LINE and DESTINATION selectors plus SET. Feedback names exactly why a combination is refused.
+export class RoutePanel extends Panel {
+  constructor(o) {
+    super(o.title || 'ROUTE SETTING', o);
+    this.o = o; this.li = 0; this.di = 0; this.solved = false;
+    this.say(o.intro || 'Select the line this train runs on and where it should go, then SET.');
+  }
+  get controls() {
+    const o = this.o, L = o.lines[this.li], D = o.dests[this.di];
+    return [
+      { label: 'LINE', value: L.label, lamp: 'white', act: (g) => { if (this.solved) return; this.li = (this.li + 1) % o.lines.length; g.audio?.sfx('switch'); this.say(`Line ${o.lines[this.li].label} selected.`); } },
+      { label: 'DESTINATION', value: D.label, lamp: 'white', act: (g) => { if (this.solved) return; this.di = (this.di + 1) % o.dests.length; g.audio?.sfx('switch'); this.say(`Destination ${o.dests[this.di].label} selected.`); } },
+      { label: 'SET', value: this.solved ? 'SET' : 'PRESS', lamp: this.solved ? 'green' : 'off', act: (g) => this.set(g) },
+    ];
+  }
+  set(g) {
+    if (this.solved) { this.close(g, true); return; }
+    const o = this.o, L = o.lines[this.li], D = o.dests[this.di];
+    g.audio?.sfx('relay');
+    const why = o.check(L, D);
+    if (why) { this.wrong++; this.say(why + (this.wrong >= 2 && o.hint ? '  ' + o.hint : ''), '#e0b070'); g.audio?.sfx('fault'); o.onWrong && o.onWrong(g, L, D, this.wrong); return; }
+    this.solved = true; g.audio?.sfx('power_up');
+    this.say(o.success || 'Route set.', '#9ae0a8');
+    this.wait(1.8, (g) => { this.close(g, true); o.onSolve && o.onSolve(g, L, D); });
+  }
+  draw(ov, g) {
+    const u = ov.u, cs = this.controls, sw = u * 66, gap = u * 6;
+    const w = Math.max(cs.length * sw + (cs.length - 1) * gap + u * 16, u * 230), h = u * 128;
+    const F = this.frame(ov, w, h);
+    if (this.o.legend) { let yy = F.y + u * 18; for (const l of this.o.legend) { ov.text(l, F.x + u * 8, yy, '#c8b890', u); yy += (LINE_H + 1) * u; } }
+    cs.forEach((c, i) => this.slot(ov, F.x + u * 8 + i * (sw + gap), F.y + u * 40, sw, u * 40, i === this.cursor, c.label, c.value, c.lamp));
+    this.footer(ov, F, '[←→] select  [E] operate  [ESC] step back');
+  }
+}

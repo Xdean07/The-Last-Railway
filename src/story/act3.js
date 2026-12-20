@@ -57,6 +57,15 @@ function warmSources(g, loc) {
   ];
 }
 
+// the optional brass lamp from North Yard, set down by the coach B galley (persists as a choice)
+export function placeBrassLamp(g) {
+  const t = g.world.trains.main;
+  if (g.flags.lampPlaced) return;
+  g.flags.lampPlaced = true; g.choices.lampPlaced = true;
+  t.extraProps.push({ id: 'lampUp', key: 'lampUpgrade', x: UNITS[2].x + 258, y: 52, emis: 1.4 });
+  t.extraLights = (t.extraLights || []).concat([{ x: UNITS[2].x + 262, y: 50, z: 12, r: 70, c: [1.0, 0.7, 0.35], i: 1.6, haze: 0.08 }]);
+}
+
 // ------------------------------------------------------------------ C01 Weather and heat failure
 const C01 = {
   setup(g) {
@@ -228,7 +237,7 @@ const C03 = {
       if (!echo.visible) return;
       const wx = echo.x + 112, gy = echo.y0 + BODY_D + 4;
       const k = Math.abs(wx - p.x) < 220 ? 1 : 0;
-      if (k) dl.put('ch.eli.sit.side', Math.round(wx), gy - 12, cam, { ax: 8, ay: 12, fw: 16, ch: 13, sort: gy + 0.5, tint: [0.06, 0.06, 0.08], alpha: 0.95 });
+      if (k) dl.put('ch.eli.sit.side', Math.round(wx), gy - 21, cam, { ax: 8, ay: 12, fw: 16, ch: 11, sort: gy + 0.5, tint: [0.05, 0.045, 0.06], alpha: 0.92 });
     };
     yield () => echo.x > p.x + 700;
     g.extraDraw = null; echo.visible = false;
@@ -302,9 +311,8 @@ const C04 = {
       g.unlock('d');
     })()) });
     if (g.has('lamp')) g.addInteract({ id: 'placeLamp', parent: 'main', x: ANCHORS['coach.B.galley'].x - 4, y: 44, r: 16, z: 16, label: 'Set the brass lamp down', enabled: () => !g.flags.lampPlaced, act: (g) => {
-      g.flags.lampPlaced = true; g.inv.delete('lamp'); g.audio?.sfx('item_insert');
-      t.extraProps.push({ id: 'lampUp', key: 'lampUpgrade', x: UNITS[2].x + 258, y: 52, emis: 1.4 });
-      t.extraLights = (t.extraLights || []).concat([{ x: UNITS[2].x + 262, y: 50, z: 12, r: 70, c: [1.0, 0.7, 0.35], i: 1.6, haze: 0.08 }]);
+      g.inv.delete('lamp'); g.audio?.sfx('item_insert');
+      placeBrassLamp(g);
       g.bark('Mara', 'Oh, that is much better.');
     } });
     yield () => talked;

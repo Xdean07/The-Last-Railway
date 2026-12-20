@@ -26,6 +26,8 @@ export const ENVS = {
   final: { ambSky: [0.18, 0.22, 0.34], ambGround: [0.1, 0.12, 0.18], fogCol: [0.04, 0.05, 0.08], fog: 0.2, hazeMul: 1.1, wetRefl: 1, emiStr: 0.9, hazeH: 12, sceneryLights: 0.8, weather: { rain: 0.6, windX: -12 }, grade: g({ exposure: 1.08, sat: 0.75, gain: [0.94, 0.98, 1.06], vig: 0.42 }), fxBase: [0.04, 0.05, 0.07] },
 };
 ENVS.lab = ENVS.ordinaryRide;
+// the warm repaired coach running on into rain and fog (Act 4)
+ENVS.warmRain = { ...ENVS.restored, fog: 0.24, weather: { rain: 0.55, windX: -12 } };
 
 const lerp = (a, b, t) => a + (b - a) * t;
 function blendVal(a, b, t) {

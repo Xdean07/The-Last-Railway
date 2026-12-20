@@ -123,7 +123,7 @@ export class Game {
     } else this.skipHold = 0;
     this.overlay.skipHold = this.director.directed > 0 && this.skipHold > 0.08 && !this.director.skipping ? this.skipHold : 0;
     // cards / choices / panels
-    if (this.overlay.card) { if (this.input.pressed.interact || this.input.pressed.back) { const cb = this.overlay.card.onClose; this.overlay.card = null; this.audio?.sfx('ui_back'); cb && cb(); } }
+    if (this.overlay.card) { if (this.input.pressed.interact || this.input.pressed.back) { const cb = this.overlay.card.onClose; this.overlay.card = null; this.input.pressed.interact = false; this.input.pressed.back = false; this.audio?.sfx('ui_back'); cb && cb(); } }
     else if (this.overlay.choice) this._updateChoice();
     else if (this.overlay.panel) this.overlay.panel.update(this, dt);
     this._updateCaption(dt);
