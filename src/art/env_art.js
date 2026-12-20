@@ -397,6 +397,38 @@ export function bush(seed, snow = false) {
   return sp;
 }
 
+// Low fern: five or six arching fronds from one crown. Each frond is a thin dark rachis with bright leaflets on
+// alternate sides, so it reads as feathery rather than a blob; lit from the upper left. 16x10, anchor (8, 10).
+export function fern(seed) {
+  const W = 16, H = 10, sp = new Sprite(W, H);
+  const R = rng(seed * 17 + 11);
+  const G = EP.grass;
+  const n = 5 + (seed % 2);
+  const fronds = [];
+  for (let i = 0; i < n; i++) fronds.push(-1.35 + (i + 0.5) / n * 2.7 + (R() - 0.5) * 0.3);
+  fronds.sort((p, q) => Math.abs(q) - Math.abs(p));                 // outer, lower fronds first
+  for (const a of fronds) {
+    const len = 8.5 - Math.abs(a) * 1.4 + R() * 1.5;
+    let x = W / 2 - 0.5, y = H - 1, dir = a;
+    for (let t = 0; t < len; t += 0.6) {
+      const f = t / len;
+      dir = a + Math.sign(a || 1) * f * f * 1.1;                     // tips arch over and droop
+      x += Math.sin(dir) * 0.6; y -= Math.cos(dir) * 0.6;
+      const lit = (a < 0 ? 0.62 : 0.44) - f * 0.08 + (hash2(Math.round(x), Math.round(y), seed) - 0.5) * 0.12;
+      sp.set(x, y, ramp(G, Math.max(0.1, lit - 0.28)), H - y, MAT.FOLIAGE, Math.sin(dir) * 0.5, 0.1 + f * 0.4);
+      const step = Math.round(t / 0.6);
+      if (f > 0.12 && f < 0.92 && step % 2 === 0) {
+        const s = (step % 4 === 0 ? 1 : -1), px = Math.cos(dir) * s * (1.4 - f * 0.6), py = Math.sin(dir) * s * (1.4 - f * 0.6);
+        const up = py < 0 || (py === 0 && s < 0);
+        sp.set(x + px, y + py, ramp(G, Math.min(1, lit + (up ? 0.18 : 0.02))), H - y, MAT.FOLIAGE, -s * 0.4, up ? -0.1 : 0.5);
+      }
+    }
+  }
+  for (let x = W / 2 - 2; x < W / 2 + 1; x++) sp.set(x, H - 1, ramp(G, 0.05), 0.5, MAT.FOLIAGE, 0, 0.6);
+  sp.anchor = { x: W / 2, y: H };
+  return sp;
+}
+
 // Faceted boulder: lit top plane, shaded front, a crack, moss or a snow cap. 12x9, anchor (6, 9).
 export function rock(seed, snow = false) {
   const sp = new Sprite(12, 9);
@@ -792,17 +824,31 @@ export function barrel() {
   sp.anchor = { x: 0, y: 16 };
   return sp;
 }
+// Lattice radio mast: two tapering legs with K-bracing, a dipole crossarm, a small dish, a whip and a red
+// obstruction light on top, standing on a concrete pad. 20 x (h+2), anchor (10, h+1).
 export function mast(h = 60) {
   const sp = new Sprite(20, h + 2);
-  for (let y = 0; y < h; y++) {
-    const half = 2 + (y / h) * 7;
-    for (let x = Math.floor(10 - half); x <= Math.ceil(10 + half); x++) {
-      const edge = Math.abs(x - 10) >= half - 1;
-      const cross = (y + Math.abs(x - 10) * 2) % 8 === 0;
-      if (edge || cross) sp.set(x, y, ramp(PAL.metal, 0.35 + (x < 10 ? 0.1 : 0)), h - y, MAT.METAL);
-    }
+  const M = (t) => ramp(PAL.metal, t);
+  const half = (y) => 1.5 + (y / h) * 7.5;
+  for (let y = 4; y < h; y++) {
+    const hw = half(y), z = h - y;
+    const L = Math.round(10 - hw), R = Math.round(9 + hw);
+    sp.set(L, y, M(0.62), z, MAT.METAL, -0.5, 0.6); sp.set(R, y, M(0.3), z, MAT.METAL, 0.5, 0.6);
+    // K-bracing: panels every 7 rows, diagonals from each leg to the centre
+    const p = (y - 4) % 7, f = p / 7;
+    if (p === 0) for (let x = L; x <= R; x++) sp.set(x, y, M(0.45), z, MAT.METAL, 0, 0.7);
+    const dl = Math.round(L + (10 - L) * f), dr = Math.round(R - (R - 9) * f);
+    sp.set(dl, y, M(0.5), z, MAT.METAL, -0.2, 0.7); sp.set(dr, y, M(0.26), z, MAT.METAL, 0.2, 0.7);
   }
+  // crossarm with dipoles, a dish on the left, a whip on top
+  for (let x = 3; x < 17; x++) sp.set(x, 7, M(x < 10 ? 0.6 : 0.35), h - 7, MAT.METAL, 0, 0.5);
+  for (const x of [3, 6, 13, 16]) for (let y = 4; y < 11; y++) sp.set(x, y, M(0.5), h - y, MAT.METAL);
+  for (let y = 15; y < 22; y++) for (let x = 3; x < 8; x++) { const r = Math.hypot(x - 5, (y - 18) * 0.8); if (r < 2.6) sp.set(x, y, r < 1 ? M(0.3) : ramp(['#8a8e90', '#a8acae', '#c8ccce'], 0.8 - r * 0.25), h - y, MAT.METAL, -0.6, 0.3); }
+  for (let y = 1; y < 4; y++) sp.set(10, y, M(0.5), h - y, MAT.METAL);
   sp.set(10, 0, C('#ff3a2a'), h, MAT.UNLIT); sp.glow(10, 0, '#ff3a2a', 1.5);
+  sp.set(9, 1, C('#7a1a14'), h - 1, MAT.UNLIT); sp.set(11, 1, C('#7a1a14'), h - 1, MAT.UNLIT);
+  // concrete pad
+  for (let y = h - 2; y < h + 2; y++) for (let x = 0; x < 20; x++) sp.set(x, y, ramp(EP.stone, y === h - 2 ? 0.62 : 0.4 - (x / 20) * 0.15), h + 1 - y, MAT.WET, 0, y === h - 2 ? 0 : 0.9);
   sp.anchor = { x: 10, y: h + 1 };
   return sp;
 }

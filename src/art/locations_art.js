@@ -1,6 +1,7 @@
 // Location-specific architecture sprites (station buildings, signs, boards).
 import { Sprite, MAT, C, ramp, shade, mix, hash2, fbm } from './painter.js';
 import * as E from './env_art.js';
+import { EP } from './env_art.js';
 import { PAL } from './train_art.js';
 import { paintText, measure } from '../ui/font.js';
 
@@ -40,31 +41,38 @@ export function buildLocationArt(at) {
   at.add('ny.wagon', wagon());
   at.add('sign.northyard', E.sign('NORTH YARD', { bg: '#2a3440', fg: '#dce4ec', z: 34 }));
   // Listening Post: blue-green concrete facility with antenna.
-  at.add('lp.building', E.building(180, 70, 56, { wall: ['#101a1c', '#162426', '#1e3032', '#283e40', '#324c4e'], roof: ['#1a2224', '#243032', '#2e3c3e'], seed: 17, wallKind: 'concrete', roofKind: 'flat',
-    windows: [{ x: 20, z: 24, w: 10, h: 18, lit: false }, { x: 150, z: 24, w: 10, h: 18, lit: true, col: '#ffcf8a' }], doors: [{ x: 76, w: 28, h: 30, open: true }], sign: 'SIGNAL STATION 7', signCol: '#a8d0c8' }));
-  at.add('lp.desk', boxSpr(48, 14, 14, (u, v) => (u > 6 && u < 20 && v > 2 && v < 10 ? C('#d8d0b8') : ramp(['#1a2a2c', '#243638', '#2e4446'], 0.6)), (u, v) => ramp(['#141e20', '#1a2a2c', '#243638'], 0.5 + (v < 2 ? 0.4 : 0)), MAT.METAL));
-  at.add('lp.receiver', receiver());
-  at.add('lp.terminal', boxSpr(16, 8, 20, (u, v) => ramp(PAL.metal, 0.3), (u, v) => (v > 2 && v < 12 && u > 2 && u < 13 ? C('#0e2a22') : ramp(PAL.metal, 0.35)), MAT.METAL));
-  at.add('lp.cabinet', boxSpr(14, 10, 30, (u, v) => ramp(PAL.metal, 0.3), (u, v) => ((v % 5 === 2 && u > 2 && u < 11) ? C('#2a3a3a') : ramp(['#1a2a2c', '#243638', '#2e4446'], 0.5)), MAT.METAL));
-  at.add('lp.map', wallMap());
+  at.add('lp.building', listeningBuilding());
+  at.add('lp.desk', lpDesk());
+  at.add('lp.receiver', lpReceiver());
+  at.add('lp.terminal', lpTerminal());
+  at.add('lp.cabinet', lpCabinet());
+  at.add('lp.map', lpMap());
   at.add('sign.listening', E.sign('SIGNAL STATION 7', { bg: '#163032', fg: '#bfe6dc', z: 34 }));
   // Concourse: grand terminal, columns, route boards.
-  at.add('cc.column', column());
-  at.add('cc.board', bigBoard());
-  at.add('cc.arch', archWall());
-  at.add('cc.bench', E.bench());
+  at.add('cc.column', ccColumn());
+  at.add('cc.board', ccBoard());
+  at.add('cc.arch', ccArch());
+  at.add('cc.bench', ccBench());
+  at.add('cc.lamp', ccLamp());
+  at.add('cc.clock', ccClock());
   at.add('sign.concourse', E.sign('CONCOURSE', { bg: '#3a2c18', fg: '#ffe6b0', z: 40, lit: true }));
   at.add('sign.plat4', E.sign('4  L17  LINDEN', { bg: '#20262e', fg: '#f2c46a', z: 34, lit: true }));
   at.add('sign.plat5', E.sign('5  H06  HALEWOOD', { bg: '#20262e', fg: '#9ad0ff', z: 34, lit: true }));
   at.add('sign.plat3', E.sign('3  L17  LINDEN', { bg: '#20262e', fg: '#f2c46a', z: 34, lit: true }));
   // Linden (apparent reality)
-  at.add('ld.house', E.building(220, 40, 44, { brick: true, wall: ['#2c1a14', '#40241a', '#552e20', '#6a3a28', '#7e4632'], trim: PAL.cream, seed: 21, roofKind: 'tile', chimney: true,
-    windows: [{ x: 14, z: 14, w: 14, h: 18, lit: true }, { x: 38, z: 14, w: 14, h: 18, lit: true }, { x: 150, z: 14, w: 14, h: 18, lit: true }, { x: 174, z: 14, w: 14, h: 18, lit: true }, { x: 198, z: 14, w: 14, h: 18, lit: true }],
-    doors: [{ x: 84, w: 52, h: 26, lit: true }], sign: 'LINDEN' }));
+  at.add('ld.house', lindenHouse());
+  at.add('ld.notice', ldNotice());
+  at.add('ld.planter', ldPlanter());
+  at.add('ld.bike', ldBike());
   at.add('sign.linden', E.sign('LINDEN', { bg: '#1d3a5a', z: 34, lit: true }));
   at.add('tunnel.wall', tunnelWall());
   at.add('tunnel.lamp', tunnelLamp());
   at.add('house.suburb', E.building(70, 40, 34, { brick: true, wall: ['#2a1e1a', '#3a2a22', '#4a362a'], seed: 31, roofKind: 'tile', chimney: true, windows: [{ x: 10, z: 12, w: 12, h: 12, lit: true }, { x: 46, z: 12, w: 12, h: 12, lit: false }] }));
+  // Act 5 "remembered" biome and dense-forest undergrowth
+  for (let i = 0; i < 3; i++) at.add('fern.' + i, E.fern(i * 7 + 3));
+  at.add('fig.waiting', waitingFigure());
+  at.add('mem.facade', memFacade());
+  at.add('mem.timetable', memTimetable());
   at.add('house.suburb2', E.building(60, 36, 30, { wall: ['#2a2e34', '#363c44', '#444a54'], seed: 33, roofKind: 'slate', windows: [{ x: 8, z: 10, w: 10, h: 12, lit: false }, { x: 40, z: 10, w: 10, h: 12, lit: true, col: '#bcd8ff' }] }));
 }
 
@@ -140,67 +148,10 @@ function wagon() {
   return sp;
 }
 
-function receiver() {
-  const sp = new Sprite(34, 24);
-  sp.box(0, 0, 34, 8, 16, (u, v) => ramp(PAL.metal, 0.35), (u, v) => {
-    if (v > 2 && v < 10 && u > 2 && u < 14) return C('#122018');                     // scope
-    if (v > 3 && v < 9 && u > 18 && u < 30) return ((u - 24) ** 2 + (v - 6) ** 2 < 9) ? ramp(PAL.metal, 0.75) : ramp(PAL.metal, 0.3); // dial
-    return ramp(['#2a2418', '#3a3220', '#4a402a'], 0.5);
-  }, MAT.METAL);
-  for (let u = 4; u < 13; u++) { sp.set(u, 8 + 6, C('#6aff9a'), 10, MAT.UNLIT); sp.glow(u, 14, '#5aff8a', 0.7); }
-  return sp;
-}
 
-function wallMap() {
-  const w = 40, h = 26;
-  const sp = new Sprite(w, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) sp.set(x, y, (x === 0 || y === 0 || x === w - 1 || y === h - 1) ? ramp(PAL.wood, 0.3) : C('#c8c0a4'), 30 - y * 0.3, MAT.MATTE, 0, 0.95);
-  const pts = [[4, 20], [12, 16], [20, 17], [27, 10], [35, 5]];
-  for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let t = 0; t <= n; t++) sp.set(Math.round(x0 + (x1 - x0) * t / n), Math.round(y0 + (y1 - y0) * t / n), C('#3a3a3a'), 30, MAT.MATTE); }
-  for (const [x, y] of pts) sp.set(x, y, C('#b02a20'), 30, MAT.MATTE);
-  sp.anchor = { x: 0, y: h };
-  return sp;
-}
 
-function column() {
-  const h = 70;
-  const sp = new Sprite(14, h + 10);
-  sp.box(0, 0, 14, 10, h, (u, v) => ramp(['#3a3024', '#4a3e2e', '#5c4e3a'], 0.6), (u, v) => {
-    let c = ramp(['#2a241c', '#3a3024', '#4a3e2e', '#5c4e3a', '#706048'], 0.4 + (u < 3 ? -0.2 : u > 10 ? -0.1 : 0.1));
-    if (v < 4 || v > h - 6) c = ramp(['#4a3e2e', '#5c4e3a', '#706048', '#8a7858'], 0.6);
-    if (u % 4 === 1 && v > 4 && v < h - 6) c = shade(c, 0.85);
-    return c;
-  }, MAT.MATTE);
-  sp.anchor = { x: 0, y: h + 10 };
-  return sp;
-}
 
-function bigBoard() {
-  const w = 120, h = 46;
-  const sp = new Sprite(w, h + 2);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) sp.set(x, y, (y < 2 || x < 2 || x > w - 3 || y > h - 3) ? ramp(['#3a3024', '#5c4e3a', '#8a7858'], 0.5) : C('#07080b'), 50, MAT.UNLIT, 0, 0.95);
-  paintSmall(sp, 'DEPARTURES', 4, 4, '#e8d8b0', 50);
-  const rows = [['20:16', 'L17 LINDEN', '4'], ['20:16', 'L17 LINDEN', '3'], ['18:05', 'H06 HALEWOOD', '5'], ['--:--', 'NO SERVICE', '-']];
-  rows.forEach((r, i) => { const y = 12 + i * 8; paintSmall(sp, r[0], 4, y, '#f2b84a', 50); paintSmall(sp, r[1], 28, y, '#e8e0c8', 50); paintSmall(sp, r[2], 108, y, '#f2b84a', 50); });
-  sp.anchor = { x: 0, y: h + 2 };
-  return sp;
-}
 
-function archWall() {
-  const w = 128, d = 12, H = 80;
-  const sp = new Sprite(w, d + H);
-  sp.box(0, 0, w, d, H, (u, v) => ramp(['#2a241c', '#3a3024', '#4a3e2e'], 0.5), (u, v) => {
-    const z = H - v;
-    const ax = (u - w / 2) / (w / 2 - 14);
-    const archTop = 30 + Math.sqrt(Math.max(0, 1 - ax * ax)) * 26;
-    if (Math.abs(ax) < 1 && z < archTop) return null; // opening
-    let c = ramp(['#2a241c', '#3a3024', '#4a3e2e', '#5c4e3a'], 0.45 + fbm(u * 0.05, z * 0.05, 7) * 0.25);
-    if (Math.abs(ax) < 1.12 && Math.abs(z - archTop) < 3) c = ramp(['#5c4e3a', '#706048', '#8a7858'], 0.5);
-    if (z % 16 === 0) c = shade(c, 0.85);
-    return c;
-  }, MAT.MATTE);
-  return sp;
-}
 
 function tunnelWall() {
   const w = 64, d = 16, H = 60;
@@ -218,5 +169,573 @@ function tunnelLamp() {
   const sp = new Sprite(6, 4);
   for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) { sp.set(x, y, y === 0 || x === 0 || x === 5 ? C('#2a2a2a') : C('#ffd890'), 30, MAT.UNLIT); if (y > 0 && x > 0 && x < 5) sp.glow(x, y, '#ffc060', 1.4); }
   sp.anchor = { x: 3, y: 4 };
+  return sp;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The remembered biome (Act 5): pieces of Eli's life standing quietly among the trees.
+
+// The waiting figure: one still adult in a long dark coat, seen from behind, facing the line. Always the same
+// sprite, so it reads as the same person every time it comes round. Near-black and unlit so it stays a clean
+// silhouette in the lamp's pool, with a thin warm rim on the lamp side (left). 12x26, anchor (6, 26), feet at row 25.
+export function waitingFigure() {
+  const rows = [
+    '....HHhh....',
+    '...Hhhhhhh..',
+    '...Hhhhhhh..',
+    '...Hhhhhhh..',
+    '...Hhhhhhh..',
+    '....hhhhh...',
+    '....kkkkk...',
+    '..CCkkkkkcc.',
+    '.CCccccccccd',
+    '.Cccccccccdd',
+    '.Ccxcccccxdd',
+    '.Ccxcccccxdd',
+    '.Ccxcccccxdd',
+    '.Ccxcccccxdd',
+    '.Ccxcccccxdd',
+    '.Ccxcccccxdd',
+    '.Ccxcccccxdd',
+    '.gCcccccccg.',
+    '..Ccccccccd.',
+    '..Ccccccccd.',
+    '..CCcccccdd.',
+    '...Pp..pp...',
+    '...Pp..pp...',
+    '...Pp..pp...',
+    '...Pp..pp...',
+    '..sss..sss..',
+  ];
+  const col = { h: '#070608', H: '#3a2a1e', k: '#0b0a0d', c: '#09080b', C: '#2e221a', d: '#050507', x: '#030304', g: '#1c1412', p: '#070609', P: '#1e1814', s: '#040404' };
+  const sp = new Sprite(12, 26);
+  rows.forEach((row, y) => { for (let x = 0; x < 12; x++) {
+    const ch = row[x]; if (ch === '.') continue;
+    const nx = ch === 'C' || ch === 'H' || ch === 'P' ? -0.7 : ch === 'd' ? 0.6 : (x - 6) / 8;
+    sp.set(x, y, C(col[ch]), Math.max(0.5, 25.5 - y), MAT.UNLIT, nx, y < 6 ? 0.2 : 0.85);
+  } });
+  sp.anchor = { x: 6, y: 26 };
+  return sp;
+}
+
+// A fragment of Graybridge station house: same brick, cream trim and sign as the real one, cut down to one bay,
+// with ivy taking back its ends and moss along the plinth. Footprint 72 x 14, facade 40. anchor (0, 54).
+export function memFacade() {
+  const d = 14, H = 40, w = 72;
+  const sp = E.building(w, d, H, { brick: true, wall: ['#2a1612', '#3e2018', '#53291e', '#683426', '#7c412e'], trim: PAL.cream, seed: 3, roofKind: 'tile',
+    windows: [{ x: 7, z: 13, w: 12, h: 16, lit: false }, { x: 53, z: 13, w: 12, h: 16, lit: true }], doors: [{ x: 28, w: 16, h: 24, lit: false }], sign: 'GRAYBRIDGE' });
+  const ivy = ['#0e1a12', '#15261a', '#1d3322', '#27422c', '#33543a'];
+  for (let y = 0; y < d + H; y++) for (let x = 0; x < w; x++) {
+    if (!sp.has(x, y)) continue;
+    const z = y < d ? H : H - (y - d);
+    const edge = Math.min(x, w - 1 - x);
+    // ivy climbs from both ends and the base, thinning upward
+    const reach = 7 + fbm(y * 0.18, x < w / 2 ? 1 : 5, 41) * 9 - (z / H) * 4;
+    const base = y >= d && z < 4 + fbm(x * 0.2, 2, 43) * 4;
+    if ((edge < reach && hash2(x, y, 44) > 0.25 + edge / reach * 0.5) || (base && hash2(x, y, 45) > 0.35)) {
+      const l = 0.45 - (x > w / 2 ? 0.12 : 0) + (hash2(x, y, 46) - 0.5) * 0.35;
+      sp.set(x, y, ramp(ivy, Math.max(0, Math.min(1, l))), z + 0.5, MAT.FOLIAGE, x < w / 2 ? -0.4 : 0.4, 0.6);
+    }
+  }
+  return sp;
+}
+
+// A Graybridge timetable case standing on its own two posts: blue header, the printed sheet behind glass, softly
+// lit from inside, the 20:16 to Linden ringed in pen. 42 x 34, anchor (0, 34).
+export function memTimetable() {
+  const w = 42, bh = 24, ph = 10, sp = new Sprite(w, bh + ph);
+  for (let y = 0; y < bh; y++) for (let x = 0; x < w; x++) {
+    const frame = x < 2 || x >= w - 2 || y < 2 || y >= bh - 2;
+    let c, m = MAT.GLASS, glow = null;
+    if (frame) { c = ramp(PAL.livery, x === 0 || y === 0 ? 0.55 : x === w - 1 || y === bh - 1 ? 0.15 : 0.35); m = MAT.METAL; }
+    else if (y < 8) { c = C('#1d3a5a'); }
+    else {
+      c = mix(C('#ece2c6'), C('#b8a888'), (y - 8) / (bh - 10) * 0.6);
+      const ruled = (y - 9) % 3 === 0 && y < bh - 3;
+      if (ruled && x > 3 && x < w - 4 && !(x > 17 && x < 20) && hash2(x >> 1, y, 51) > 0.18) c = C('#4a4640');
+      glow = '#3a3020';
+    }
+    sp.set(x, y, c, 30 - y * 0.2, m, 0, 0.95);
+    if (glow) sp.glow(x, y, glow, 0.5);
+  }
+  paintSmall(sp, 'TIMETABLE', 4, 2, '#ecebe2', 30, false);
+  // the ringed departure
+  const ry = 15;
+  for (let y = ry - 2; y <= ry + 2; y++) for (let x = 3; x < 24; x++) sp.set(x, y, C('#e4d8ba'), 26, MAT.GLASS);
+  paintSmall(sp, '20:16', 4, ry - 2, '#2a2420', 26, false);
+  for (let x = 2; x < 25; x++) { sp.set(x, ry - 3, C('#a8302a'), 26, MAT.MATTE); sp.set(x, ry + 3, C('#a8302a'), 26, MAT.MATTE); }
+  for (let y = ry - 3; y <= ry + 3; y++) { sp.set(2, y, C('#a8302a'), 26, MAT.MATTE); sp.set(24, y, C('#a8302a'), 26, MAT.MATTE); }
+  // glass glint and a small roof cap
+  for (let t = 0; t < 7; t++) sp.set(30 + t, 9 + t, C('#fff4dc'), 30, MAT.GLASS);
+  for (let x = 0; x < w; x++) sp.set(x, 0, ramp(PAL.livery, 0.7), 31, MAT.METAL, 0, -0.3);
+  // posts
+  for (let y = bh; y < bh + ph; y++) for (const px of [6, w - 8]) { sp.set(px, y, ramp(PAL.metal, 0.5), bh + ph - y, MAT.METAL, -0.4, 0.6); sp.set(px + 1, y, ramp(PAL.metal, 0.2), bh + ph - y, MAT.METAL, 0.4, 0.6); }
+  sp.anchor = { x: 0, y: bh + ph };
+  return sp;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Listening Post (Signal Station 7): a weathered blue-green concrete station with roof plant, a cable run
+// out to the mast, a stencilled 7 and a caged lamp over the door. Same 180x70 footprint and 56 facade.
+const STEEL = ['#0e1416', '#162022', '#1e2c2e', '#283a3c', '#344a4c', '#43595a', '#566c6c'];
+const LP_WALL = ['#101a1c', '#162426', '#1e3032', '#283e40', '#324c4e'];
+function px(sp, x, y, c, z, m, nx = 0, ny = 0.95) { sp.set(x, y, typeof c === 'string' ? C(c) : c, z, m, nx, ny); }
+// small raised box drawn onto a roof (top face rows y0..y0+dd-1, front face below), at roof height z0
+function roofBox(sp, x0, y0, w, dd, hh, z0, top, front, m = MAT.METAL) {
+  for (let v = 0; v < dd; v++) for (let u = 0; u < w; u++) { const c = top(u, v); if (c) px(sp, x0 + u, y0 + v, c, z0 + hh, m, 0, 0); }
+  for (let v = 0; v < hh; v++) for (let u = 0; u < w; u++) { const c = front(u, v); if (c) px(sp, x0 + u, y0 + dd + v, c, z0 + hh - v - 0.5, m, u === 0 ? -0.4 : u === w - 1 ? 0.4 : 0, 0.9); }
+}
+export function listeningBuilding() {
+  const w = 180, d = 70, H = 56;
+  const sp = E.building(w, d, H, { wall: LP_WALL, roof: ['#141c1e', '#1a2426', '#222e30', '#2c3a3c', '#364648'], seed: 17, wallKind: 'concrete', roofKind: 'flat',
+    windows: [{ x: 20, z: 24, w: 10, h: 18, lit: false }, { x: 44, z: 24, w: 10, h: 18, lit: false }, { x: 150, z: 24, w: 10, h: 18, lit: true, col: '#ffcf8a' }],
+    doors: [{ x: 76, w: 28, h: 30, open: true }], sign: 'SIGNAL STATION 7', signCol: '#a8d0c8' });
+  const S = (t) => ramp(STEEL, t);
+  // --- roof: ponded rainwater in the low spots, tar-patched seams, a hatch, two plant units, cable tray to the mast
+  for (let y = 3; y < d - 3; y++) for (let x = 3; x < w - 3; x++) {
+    const n = fbm(x * 0.045, y * 0.07, 71);
+    if (n > 0.64) px(sp, x, y, mix(C('#0b1416'), C('#1c2c30'), (n - 0.64) * 2.5 + (hash2(x, y, 72) > 0.96 ? 0.6 : 0)), H + 0.2, MAT.WATER, 0, 0);
+    else if ((x % 36 === 17 || y % 23 === 11) && hash2(x, y, 73) > 0.2) px(sp, x, y, '#0d1213', H + 0.1, MAT.WET, 0, 0);
+  }
+  roofBox(sp, 22, 12, 14, 10, 3, H, (u, v) => (u === 0 || v === 0 ? S(0.7) : u === 13 || v === 9 ? S(0.25) : (u + v) % 5 === 0 ? S(0.35) : S(0.5)), (u) => S(u < 2 ? 0.45 : 0.28));
+  for (const [ux, uy] of [[112, 10], [140, 10]]) {
+    roofBox(sp, ux, uy, 22, 14, 5, H, (u, v) => {
+      const r = Math.hypot(u - 10.5, v - 6.5);
+      if (r < 5.5) { const a = Math.atan2(v - 6.5, u - 10.5); return r < 1.2 ? S(0.6) : (Math.floor((a + Math.PI) / (Math.PI / 3)) % 2 ? C('#0a0e0f') : S(0.2)); }
+      return u === 0 || v === 0 ? S(0.75) : u === 21 || v === 13 ? S(0.25) : r < 6.5 ? S(0.3) : S(0.55);
+    }, (u, v) => (v === 0 ? S(0.6) : u % 3 === 1 ? S(0.18) : S(0.38)));
+  }
+  for (let x = 134; x < w - 1; x++) for (let k = 0; k < 3; k++) px(sp, x, 34 + k, k === 1 ? (x % 4 === 0 ? S(0.6) : C('#121212')) : S(k === 0 ? 0.55 : 0.25), H + 1.5, MAT.METAL, 0, k === 0 ? -0.3 : 0.3);
+  for (let y = 24; y < 34; y++) for (let k = 0; k < 3; k++) px(sp, 134 + k, y, k === 1 ? C('#121212') : S(k === 0 ? 0.55 : 0.25), H + 1.5, MAT.METAL);
+  for (const [x, y] of [[30, 48], [86, 26], [70, 56]]) for (let k = -2; k <= 2; k++) { px(sp, x + k, y, S(0.4), H + 0.5, MAT.METAL); px(sp, x, y + k, S(0.4), H + 0.5, MAT.METAL); } // drains
+  // --- facade
+  const F = (x, z) => [x, d + (H - 1 - z)];                               // facade pixel at height z
+  const fset = (x, z, c, m = MAT.MATTE, nx = 0, ny = 0.95) => { const [fx, fy] = F(x, z); px(sp, fx, fy, c, z + 0.5, m, nx, ny); };
+  // stencilled "7", sun-faded paint, right of the door
+  for (let z = 6; z < 36; z++) for (let x = 112; x < 134; x++) {
+    const top = z >= 30 && x >= 113, off = x - (128 - (30 - z) * 0.55), diag = z < 30 && off >= 0 && off < 5;
+    const gap = top && x === 123;                                        // stencil bridge
+    if ((top || diag) && !gap && hash2(x, z, 74) > 0.14) fset(x, z, mix(C('#a8bab0'), C('#566a66'), 0.2 + hash2(x, z, 75) * 0.5));
+  }
+  // hazard stripes on the door jambs and a caged bulkhead lamp above the door
+  for (let z = 1; z < 30; z++) for (const x of [74, 75, 104, 105]) fset(x, z, ((z + (x > 100 ? 2 : 0)) >> 1) % 2 ? '#c8a024' : '#141414', MAT.METAL);
+  for (let x = 86; x < 95; x++) for (let z = 31; z < 36; z++) {
+    const cage = x === 86 || x === 94 || z === 35 || x === 90;
+    fset(x, z, cage ? S(0.5) : '#ffe2a8', cage ? MAT.METAL : MAT.UNLIT);
+    if (!cage) { const [fx, fy] = F(x, z); sp.glow(fx, fy, '#ffc070', 1.2); }
+  }
+  // louvred vent, conduit to a junction box, small warning plate
+  for (let x = 58; x < 70; x++) for (let z = 36; z < 46; z++) fset(x, z, (x === 58 || x === 69 || z === 36 || z === 45) ? S(0.55) : (z % 2 ? S(0.15) : S(0.42)), MAT.METAL, 0, z % 2 ? 0.95 : 0.4);
+  for (let z = 6; z < 52; z++) { fset(166, z, S(0.55), MAT.METAL, -0.4); fset(167, z, S(0.22), MAT.METAL, 0.4); }
+  for (let x = 162; x < 172; x++) for (let z = 10; z < 22; z++) fset(x, z, (x === 162 || z === 21) ? S(0.65) : (x === 171 || z === 10) ? S(0.2) : S(0.4), MAT.METAL);
+  for (let x = 164; x < 170; x++) for (let z = 13; z < 18; z++) fset(x, z, (x + z) % 2 ? '#c8a024' : '#1a1a1a', MAT.METAL);
+  return sp;
+}
+
+export function lpDesk() {
+  const sp = new Sprite(48, 28), S = (t) => ramp(STEEL, t);
+  // desktop, as placed in Signal Station 7: the logbook centred near u 24 (the logbook interaction point),
+  // a green-shaded desk lamp at u 28 behind it (the location's warm desk light), mug, pencil, headset, a loose sheet
+  sp.box(0, 0, 48, 14, 14, (u, v) => {
+    if (u >= 25 && u < 32 && v < 3) return v === 0 ? C('#1e4a2a') : u === 25 || u === 31 ? C('#123018') : C('#2a6a3a');                 // lamp shade
+    if (u >= 17 && u < 33 && v >= 4 && v < 12) { if (u === 25) return C('#8a826c'); return (v - 5) % 2 === 0 && (u - 17) % 8 > 0 && (u - 17) % 8 < 7 && v < 11 ? C('#7a7466') : C(u > 25 ? '#efe4c6' : '#e4d8b8'); } // logbook
+    if (Math.hypot(u - 9.5, v - 5.5) < 2) return Math.hypot(u - 9.5, v - 5.5) < 1 ? C('#2a1a10') : C('#c8c2b4');                          // mug
+    if (v === 10 && u > 4 && u < 12) return C('#d8b040');                                                                                 // pencil
+    if (Math.abs(Math.hypot(u - 40, v - 9) - 3.5) < 0.7 && v < 11) return C('#1a1a1a');                                                // headset band
+    if ((u === 37 || u === 43) && v >= 9 && v < 12) return C('#262626');
+    if (u >= 35 && u < 46 && v >= 1 && v < 4) return C('#cfc8b0');                                                                       // loose sheet
+    const pool = Math.max(0, 1 - Math.hypot(u - 28, (v - 3) * 1.6) / 9);                                                                 // lamp light on the steel
+    return mix(S(u === 0 || v === 0 ? 0.62 : 0.48 + (hash2(u, v, 81) - 0.5) * 0.06), C('#8a7a52'), pool * 0.5);
+  }, (u, v) => {
+    if (v < 2) return S(v === 0 ? 0.55 : 0.2);                                                                                                  // top edge
+    if (u >= 15 && u < 33) return v < 4 ? S(0.3) : C('#07090a');                                                                             // kneehole
+    const lu = u < 15 ? u : u - 33;
+    if (lu === 0 || lu === 14) return S(0.2);
+    if ((v - 2) % 4 === 0) return S(0.18);                                                                                                       // drawer gaps
+    if ((v - 2) % 4 === 2 && lu >= 5 && lu <= 9) return S(0.75);                                                                                // handles
+    return S(0.4 - (lu > 10 ? 0.05 : 0));
+  }, MAT.METAL);
+  for (let u = 26; u < 31; u++) sp.glow(u, 3, '#ffcf80', 0.9);                                                                     // lit underside of the shade
+  sp.outline(C('#060808'));
+  sp.anchor = { x: 0, y: 28 };
+  return sp;
+}
+
+// Receiver console: a big backlit tuning dial with a red needle, a glowing signal-bar meter, knobs, speaker grille.
+export function lpReceiver() {
+  const sp = new Sprite(34, 24), S = (t) => ramp(STEEL, t);
+  sp.box(0, 0, 34, 8, 16, (u, v) => (u === 0 || v === 0 ? S(0.65) : v > 1 && v < 6 && u > 22 && u < 31 && u % 2 ? S(0.2) : S(0.48)), (u, v) => {
+    if (u === 0 || u === 33 || v === 15) return S(0.22);
+    if (v === 0) return S(0.62);
+    return mix(C('#3a3224'), C('#2a2418'), v / 16);
+  }, MAT.METAL);
+  const fy = 8;
+  // tuning dial: cream backlit face, tick marks, red needle
+  const cx = 9.5, cy = fy + 7.5;
+  for (let y = fy + 1; y < fy + 15; y++) for (let x = 2; x < 18; x++) {
+    const r = Math.hypot(x + 0.5 - cx - 0.5, y + 0.5 - cy);
+    if (r > 6.8) continue;
+    if (r > 5.8) { px(sp, x, y, ramp(PAL.metal, x < cx ? 0.75 : 0.35), 10, MAT.METAL, (x - cx) / 7, (y - cy) / 7); continue; }
+    const a = Math.atan2(y + 0.5 - cy, x + 0.5 - cx);
+    let c = mix(C('#f6e0a8'), C('#d8a860'), r / 6);
+    if (r > 4.2 && Math.round((a + Math.PI) / (Math.PI / 8)) % 1 === 0 && Math.abs(((a + Math.PI) / (Math.PI / 8)) % 1 - 0.5) > 0.38) c = C('#3a2a1a');
+    px(sp, x, y, c, 10, MAT.UNLIT); sp.glow(x, y, '#ffb850', 0.75);
+  }
+  const na = -2.3;
+  for (let t = 0; t < 5.2; t += 0.5) { const x = Math.round(cx + Math.cos(na) * t), y = Math.round(cy + Math.sin(na) * t); px(sp, x, y, '#c8281e', 10, MAT.UNLIT); sp.glow(x, y, '#ff3a20', 0.5); }
+  px(sp, Math.round(cx), Math.round(cy), '#1a1a1a', 10, MAT.METAL);
+  // signal-bar meter (8 bars rising, 5 lit)
+  for (let b = 0; b < 8; b++) for (let k = 0; k <= 1 + Math.floor(b * 0.6); k++) {
+    const x = 20 + b, y = fy + 6 - k, lit = b < 5, col = b < 3 ? '#6aff9a' : '#d8ff6a';
+    px(sp, x, y, lit ? col : '#1e2a1e', 10, lit ? MAT.UNLIT : MAT.GLASS); if (lit) sp.glow(x, y, col, 0.9);
+  }
+  for (let x = 19; x < 29; x++) { px(sp, x, fy + 1, '#0a0e0a', 10, MAT.GLASS); px(sp, x, fy + 7, S(0.6), 10, MAT.METAL); }
+  for (let x = 29; x < 32; x++) for (let y = fy + 2; y < fy + 7; y++) px(sp, x, y, (x + y) % 2 ? '#e8d8a0' : '#2a2418', 10, MAT.MATTE); // channel card
+  // knobs and speaker grille
+  for (const kx of [21, 25, 29]) { px(sp, kx, fy + 9, S(0.8), 10, MAT.METAL, -0.5, 0.4); px(sp, kx + 1, fy + 9, S(0.4), 10, MAT.METAL, 0.5, 0.4); px(sp, kx, fy + 10, S(0.35), 10, MAT.METAL); px(sp, kx + 1, fy + 10, S(0.2), 10, MAT.METAL); }
+  for (let x = 20; x < 32; x++) for (let y = fy + 12; y < fy + 15; y++) px(sp, x, y, (x + y) % 2 ? '#141210' : '#3a3428', 10, MAT.FABRIC);
+  sp.outline(C('#060808'));
+  sp.anchor = { x: 0, y: 24 };
+  return sp;
+}
+
+// CRT terminal: glowing green screen with lines of text, keyboard plinth.
+export function lpTerminal() {
+  const sp = new Sprite(16, 28), S = (t) => ramp(['#2a2a26', '#3a3a34', '#4c4c44', '#605f55', '#76746a'], t);
+  sp.box(0, 0, 16, 8, 20, (u, v) => (v < 2 ? S(0.3) : u === 0 || v === 2 ? S(0.8) : S(0.55)), (u, v) => {
+    if (v >= 14) return v === 14 ? S(0.8) : (v < 18 && u > 1 && u < 14 && (u + v) % 2 === 0) ? S(0.25) : S(0.5);  // keyboard
+    if (u === 0 || u === 15 || v === 0 || v === 13) return S(u === 0 || v === 0 ? 0.75 : 0.3);
+    if (u === 1 || u === 14 || v === 1 || v === 12) return S(0.15);
+    return null;
+  }, MAT.MATTE);
+  for (let y = 10; y < 20; y++) for (let x = 2; x < 14; x++) {
+    const ln = y - 11, text = ln >= 0 && ln % 2 === 0 && ln < 8 && x > 2 && x < 13 - (ln * 7 % 5) && hash2(x, y, 91) > 0.25;
+    const edge = x === 2 || x === 13 || y === 10 || y === 19;
+    const c = text ? C('#9affc0') : mix(C('#0e3a26'), C('#06180f'), edge ? 0.7 : (Math.hypot(x - 7.5, y - 14.5) / 8));
+    px(sp, x, y, c, 16, MAT.UNLIT); sp.glow(x, y, text ? '#5aff9a' : '#0a4a2a', text ? 0.9 : 0.6);
+  }
+  px(sp, 4, 18, '#d0ffe0', 16, MAT.UNLIT); sp.glow(4, 18, '#9affc0', 1.2);                                                                   // cursor
+  sp.outline(C('#060808'));
+  sp.anchor = { x: 0, y: 28 };
+  return sp;
+}
+
+// Equipment rack: tape reels, rows of status LEDs, vent slots.
+export function lpCabinet() {
+  const sp = new Sprite(14, 40), S = (t) => ramp(STEEL, t);
+  sp.box(0, 0, 14, 10, 30, (u, v) => (u === 0 || v === 0 ? S(0.65) : (v % 3 === 1 && u > 2 && u < 11) ? S(0.2) : S(0.45)), (u, v) => {
+    if (u === 0 || u === 13) return S(u === 0 ? 0.5 : 0.2);
+    if (v === 0) return S(0.62);
+    if (v >= 2 && v < 11) {                                                                                     // two tape reels behind glass
+      const r1 = Math.hypot(u - 4, v - 6), r2 = Math.hypot(u - 9.5, v - 6);
+      const r = Math.min(r1, r2);
+      if (r < 1) return S(0.7); if (r < 2.5) return C('#2a1e16'); if (r < 3) return S(0.6);
+      return C('#0c1214');
+    }
+    if (v === 11 || v === 18 || v === 25) return S(0.15);
+    if (v > 26) return (u % 2 && v === 28) ? S(0.1) : S(0.35);
+    return S(0.38);
+  }, MAT.METAL);
+  const leds = ['#5aff7a', '#5aff7a', '#ffb02a', '#5aff7a', '#ff3a2a', '#5aff7a'];
+  for (let r = 0; r < 2; r++) for (let k = 0; k < 5; k++) {
+    const x = 2 + k * 2, y = 10 + 13 + r * 7, col = leds[(k + r * 3) % 6], on = hash2(k, r, 93) > 0.25;
+    px(sp, x, y, on ? col : '#1a1a1a', 14, on ? MAT.UNLIT : MAT.GLASS); if (on) sp.glow(x, y, col, 1.0);
+  }
+  for (let r = 0; r < 2; r++) for (let x = 2; x < 12; x++) px(sp, x, 10 + 15 + r * 7, x % 2 ? S(0.12) : S(0.3), 14, MAT.METAL);
+  sp.outline(C('#060808'));
+  sp.anchor = { x: 0, y: 40 };
+  return sp;
+}
+
+// Wall map: survey sheet with contour lines, the river, the line through the cutting, a red pin at Station 7.
+export function lpMap() {
+  const w = 40, h = 26, sp = new Sprite(w, h);
+  const rail = (x) => 20 - x * 0.28 + Math.sin(x * 0.2) * 2;
+  const river = (x) => 6 + x * 0.12 + Math.sin(x * 0.35) * 2.2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let c, m = MAT.MATTE;
+    if (x === 0 || y === 0 || x === w - 1 || y === h - 1) c = ramp(PAL.wood, x === 0 || y === 0 ? 0.5 : 0.2), m = MAT.WOOD;
+    else {
+      const e = fbm(x * 0.07, y * 0.09, 95) * 1.4 + (y / h) * 0.3;
+      const band = (e * 9) % 1;
+      c = mix(C('#d4ccae'), C('#b4c09a'), Math.min(1, Math.max(0, e - 0.5)));
+      if (band < 0.13) c = mix(c, C('#8a6a44'), 0.55);                       // contour
+      if (Math.abs(y - river(x)) < 0.8) c = C('#4a7aa8');
+      if (Math.abs(y - rail(x)) < 0.6) c = x % 3 === 0 ? C('#e8e2d0') : C('#1a1a1a');
+      if (x > 2 && x < 9 && y > 2 && y < 6) c = (y === 3 && x < 8) || (y === 5 && x < 6) ? C('#4a4438') : c;   // legend
+    }
+    px(sp, x, y, c, 30 - y * 0.3, m);
+  }
+  const pinX = 27, pinY = Math.round(rail(27)) - 2;
+  for (const [x, y, c] of [[pinX, pinY, '#e0302a'], [pinX + 1, pinY, '#a01a18'], [pinX, pinY - 1, '#ff6a5a'], [pinX, pinY + 1, '#5a1a18']]) px(sp, x, y, c, 30, MAT.MATTE);
+  for (const [x, y] of [[13, 15], [33, 9]]) px(sp, x, y, '#1a1a1a', 30, MAT.MATTE);                         // stations
+  sp.anchor = { x: 0, y: h };
+  return sp;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Concourse: the finale's vast, luminous terminal. Warm marble, gilt metal, split-flap boards. Grand but quiet.
+const MARBLE = ['#3a3026', '#4e4234', '#665846', '#806e58', '#9c886c', '#b8a282', '#d2bc98'];
+const GILT = ['#3a2810', '#5a4018', '#7e5c22', '#a47c30', '#c89c44', '#e8c068'];
+const Mb = (t) => ramp(MARBLE, t), Gt = (t) => ramp(GILT, t);
+
+// Fluted marble column with a gilt capital and base. 14x80, footprint 14x10, h 70, anchor (0, 80).
+export function ccColumn() {
+  const h = 70, sp = new Sprite(14, h + 10);
+  sp.box(0, 0, 14, 10, h, (u, v) => {
+    if (u === 0 || v === 0) return Gt(0.85);
+    if (u === 13 || v === 9) return Gt(0.35);
+    return Gt(0.55 + (hash2(u, v, 61) - 0.5) * 0.1);
+  }, (u, v) => {
+    const shadeU = 0.18 - u * 0.03;                                       // round shaft lit from the left
+    if (v < 3) return Gt(v === 0 ? 0.9 : v === 1 ? 0.6 : 0.3);            // abacus
+    if (v < 8) { if (v === 5 && u % 3 === 1) return Gt(0.2); return Gt(0.7 + shadeU - (v - 3) * 0.04); } // echinus with egg-and-dart dots
+    if (v === 8) return Gt(0.25);
+    if (v >= h - 7) { const bv = v - (h - 7); return bv === 0 || bv === 4 ? Gt(0.85 + shadeU) : bv === 6 ? Mb(0.2) : Gt(0.5 + shadeU); } // gilt base rings
+    const flute = u % 3;
+    let t = 0.56 + shadeU + (flute === 0 ? 0.1 : flute === 2 ? -0.14 : 0) + (fbm(u * 0.3, v * 0.05, 62) - 0.5) * 0.12;
+    if (u === 0) t -= 0.05; if (u === 13) t = 0.2;
+    if (Math.abs(Math.sin(v * 0.21 + u * 0.4) + fbm(u * 0.5, v * 0.1, 63) - 1.2) < 0.06) t -= 0.12;      // veining
+    return Mb(t);
+  }, MAT.MATTE);
+  // gilt parts get metal response
+  for (let y = 0; y < h + 10; y++) for (let x = 0; x < 14; x++) {
+    const v = y - 10; if (y < 10 || v < 9 || v >= h - 7) { if (sp.has(x, y)) { const i = (y * 14 + x) * 4; sp.dat[i + 1] = MAT.METAL; } }
+  }
+  sp.anchor = { x: 0, y: h + 10 };
+  return sp;
+}
+
+// Large departures board: gilt frame with corner rosettes, a header, and the departures on split-flap cells.
+// Rows are unchanged from the original board. 120x48, anchor (0, 48).
+export function ccBoard() {
+  const w = 120, h = 46, sp = new Sprite(w, h + 2);
+  for (let y = 0; y < h + 2; y++) for (let x = 0; x < w; x++) {
+    let c, m = MAT.UNLIT, glow = null;
+    const fr = Math.min(x, y, w - 1 - x, h - 1 - y);
+    if (y >= h) { if (x > 8 && x < w - 8) { c = Gt(y === h ? 0.4 : 0.2); m = MAT.METAL; } else continue; }  // bottom moulding
+    else if (fr < 3) {
+      m = MAT.METAL;
+      c = fr === 0 ? Gt(0.3) : fr === 1 ? Gt(((x + y) % 3 === 0) ? 0.95 : 0.7) : Gt(0.4);           // beaded gilt frame
+      const cx = x < w / 2 ? 2 : w - 3, cy = y < h / 2 ? 2 : h - 3;
+      if (Math.hypot(x - cx, y - cy) < 2.2) c = Gt(Math.hypot(x - cx, y - cy) < 1 ? 1 : 0.55);           // rosettes
+    } else if (y < 11) { c = mix(C('#1a1408'), C('#0c0a06'), (y - 3) / 8); if (y === 10) c = Gt(0.5), m = MAT.METAL; }
+    else c = C('#07080b');
+    px(sp, x, y, c, 50, m);
+    if (glow) sp.glow(x, y, glow, 0.5);
+  }
+  // split-flap cells for every character position (time 5, destination 12, platform 1)
+  const fields = [[4, 5], [28, 12], [108, 1]];
+  const rows = [['20:16', 'L17 LINDEN', '4'], ['20:16', 'L17 LINDEN', '3'], ['18:05', 'H06 HALEWOOD', '5'], ['--:--', 'NO SERVICE', '-']];
+  rows.forEach((r, i) => {
+    const y = 12 + i * 8;
+    for (const [fx, n] of fields) for (let k = 0; k < n; k++) for (let yy = y - 1; yy < y + 6; yy++) for (let xx = fx + k * 4 - 1; xx < fx + k * 4 + 3; xx++) {
+      const split = yy === y + 2;
+      px(sp, xx, yy, xx === fx + k * 4 - 1 ? C('#050607') : split ? C('#0a0b0e') : C(yy < y + 2 ? '#1c1e24' : '#16181d'), 50, MAT.UNLIT);
+    }
+    paintSmall(sp, r[0], 4, y, '#f2b84a', 50); paintSmall(sp, r[1], 28, y, '#e8e0c8', 50); paintSmall(sp, r[2], 108, y, '#f2b84a', 50);
+    for (const [fx, n] of fields) for (let xx = fx; xx < fx + n * 4; xx++) { const i = ((y + 2) * w + xx) * 4; if (sp.emi[i + 3]) { sp.alb[i] *= 0.7; sp.alb[i + 1] *= 0.7; sp.alb[i + 2] *= 0.7; } }
+  });
+  paintSmall(sp, 'DEPARTURES', 4, 4, '#e8d8b0', 50);
+  // a small gilt clock face set into the header's right end
+  for (let y = 3; y < 10; y++) for (let x = 107; x < 116; x++) { const r = Math.hypot(x - 111, (y - 6.3) * 1.2); if (r < 4) { px(sp, x, y, r > 3.2 ? Gt(0.7) : C('#f0e4c4'), 50, r > 3.2 ? MAT.METAL : MAT.UNLIT); if (r <= 3.2) sp.glow(x, y, '#c8b080', 0.5); } }
+  px(sp, 111, 4, '#1a1410', 50, MAT.UNLIT); px(sp, 111, 5, '#1a1410', 50, MAT.UNLIT); px(sp, 112, 6, '#1a1410', 50, MAT.UNLIT);
+  sp.anchor = { x: 0, y: h + 2 };
+  return sp;
+}
+
+// Archway: rusticated marble wall with gilt pilasters, voussoirs and a carved keystone around the same opening,
+// dentilled cornice, and a lit clock over the keystone. 128x92 (footprint 128x12, facade 80), anchor (0, 92).
+export function ccArch(hh = 20, mm = 16) {
+  const w = 128, d = 12, H = 80, sp = new Sprite(w, d + H);
+  const archTopAt = (u) => { const ax = (u - w / 2) / (w / 2 - 14); return Math.abs(ax) < 1 ? 30 + Math.sqrt(Math.max(0, 1 - ax * ax)) * 26 : -1; };
+  sp.box(0, 0, w, d, H, (u, v) => (v === 0 ? Gt(0.6) : v === d - 1 ? Mb(0.35) : Mb(0.5 + (hash2(u >> 3, v, 64) - 0.5) * 0.08)), (u, v) => {
+    const z = H - v - 0.5, at = archTopAt(u);
+    if (at > 0 && z < at) return null;                                     // opening (unchanged)
+    // cornice with dentils
+    if (z > H - 3) return Gt(z > H - 1 ? 0.85 : 0.45);
+    if (z > H - 6) return (u % 4 < 2) ? Mb(0.7) : Mb(0.25);
+    if (z > H - 7) return Mb(0.2);
+    // pilasters with gilt capitals
+    if (u < 10 || u >= w - 10) {
+      const pu = u < 10 ? u : u - (w - 10);
+      if (z > H - 13) return Gt(pu === 0 || pu === 9 ? 0.4 : 0.75 - (z > H - 9 ? 0.2 : 0));
+      if (z < 6) return Gt(z < 2 ? 0.35 : 0.6);
+      return Mb(pu === 0 ? 0.42 : pu === 9 ? 0.22 : (pu % 3 === 1 ? 0.62 : 0.5));
+    }
+    // voussoirs: a 7px ring of wedge stones following the arch, keystone at the crown
+    const ax = (u - w / 2) / (w / 2 - 14), ring = Math.sqrt(Math.max(0, 1 - Math.min(1, ax * ax)));
+    const top = 30 + ring * 26;
+    if (Math.abs(ax) < 1.18 && z >= top - 0.5 && z < top + 7) {
+      if (Math.abs(u - w / 2) < 5 && z < top + 9) return Mb(0.8 - (Math.abs(u - w / 2) > 3 ? 0.25 : 0) + (z > top + 5 ? 0.05 : 0)); // keystone
+      const a = Math.atan2(z - 30, (u - w / 2) * 0.55), seg = Math.floor(a / 0.16);
+      if (Math.abs(a / 0.16 - Math.round(a / 0.16)) < 0.12) return Mb(0.18);                                         // joints
+      return Mb(0.62 + (hash2(seg, 1, 65) - 0.5) * 0.12 - (z - top) * 0.015);
+    }
+    if (Math.abs(u - w / 2) < 5 && z >= top && z < top + 9) return Mb(0.75);
+    if (Math.abs(ax) < 1.25 && z >= top - 1.5 && z < top - 0.5) return Gt(0.7);                                     // gilt inner edge
+    // rusticated courses
+    const row = Math.floor(z / 8), off = row % 2 ? 12 : 0;
+    let t = 0.46 + (hash2(Math.floor((u + off) / 24), row, 66) - 0.5) * 0.1 + (fbm(u * 0.06, z * 0.06, 67) - 0.5) * 0.12;
+    if (Math.floor(z) % 8 === 0 || (u + off) % 24 === 0) t = 0.24; else if (Math.floor(z) % 8 === 7) t += 0.08;
+    return Mb(t);
+  }, MAT.MATTE);
+  // clock in the spandrel above the keystone
+  const cy = d + (H - 1 - 70), cx = w / 2;
+  for (let y = cy - 7; y <= cy + 7; y++) for (let x = cx - 8; x <= cx + 7; x++) {
+    const r = Math.hypot(x - cx + 0.5, y - cy);
+    if (r > 7.2) continue;
+    if (r > 6) { px(sp, x, y, Gt(x < cx ? 0.85 : 0.45), 72, MAT.METAL, (x - cx) / 8, (y - cy) / 8); continue; }
+    px(sp, x, y, mix(C('#f6ecd0'), C('#d8c8a0'), r / 6), 72, MAT.UNLIT); sp.glow(x, y, '#e8d0a0', 0.6);
+  }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; px(sp, Math.round(cx - 0.5 + Math.sin(a) * 4.8), Math.round(cy - Math.cos(a) * 4.8), '#4a3a28', 72, MAT.UNLIT); }
+  const hand = (a, len) => { for (let t = 0; t <= len; t += 0.5) px(sp, Math.round(cx - 0.5 + Math.sin(a) * t), Math.round(cy - Math.cos(a) * t), '#18120c', 72, MAT.UNLIT); };
+  hand(((hh % 12) + mm / 60) / 12 * Math.PI * 2, 3.2); hand(mm / 60 * Math.PI * 2, 5);
+  sp.anchor = { x: 0, y: d + H };
+  return sp;
+}
+
+// Grand bench: polished dark wood slats between cast brass ends. 26x14, anchor (0, 14).
+export function ccBench() {
+  const sp = new Sprite(26, 14);
+  const W = (t) => ramp(['#1e0e08', '#2e160c', '#421f10', '#5a2c16', '#74391c', '#904a26'], t);
+  sp.box(0, 4, 26, 6, 4, (u, v) => (u < 2 || u > 23 ? Gt(u === 0 ? 0.8 : 0.45) : v % 2 ? W(0.7 - (u > 20 ? 0.1 : 0)) : W(0.25)), (u, v) => (u < 2 || u > 23 ? Gt(0.4) : v === 0 ? W(0.55) : (u % 12 < 2 ? Gt(0.3) : null)), MAT.WOOD);
+  for (let u = 0; u < 26; u++) for (let v = 0; v < 4; v++) {
+    const brass = u < 2 || u > 23;
+    const c = brass ? Gt(v === 0 ? 0.95 : u === 0 || u === 24 ? 0.7 : 0.4) : v === 0 ? W(0.85) : v === 2 ? W(0.15) : W(0.55);
+    px(sp, u, v, c, 12 - v, brass ? MAT.METAL : MAT.WOOD, 0, v === 0 ? 0.3 : 0.9);
+  }
+  sp.anchor = { x: 0, y: 14 };
+  return sp;
+}
+
+// New: brass standard lamp with three opal globes. 14x58, anchor (7, 58). Suggested light z 52, r 120.
+export function ccLamp() {
+  const sp = new Sprite(14, 58);
+  for (let y = 12; y < 58; y++) {
+    const z = 57 - y, base = y > 52, w2 = base ? 3 + (y - 52) * 0.6 : (y % 12 === 0 ? 2 : 1);
+    for (let x = Math.round(7 - w2); x < Math.round(7 + w2); x++) px(sp, x, y, Gt(x < 7 ? 0.8 : 0.35), z, MAT.METAL, (x - 7) / 4, 0.7);
+  }
+  for (let x = 2; x < 12; x++) px(sp, x, 11, Gt(x < 7 ? 0.8 : 0.4), 46, MAT.METAL, 0, 0.4);                           // crossbar
+  for (const [gx, gy] of [[2.5, 7.5], [7, 3], [11.5, 7.5]]) {
+    for (let y = Math.floor(gy - 3); y <= gy + 3; y++) for (let x = Math.floor(gx - 3); x <= gx + 3; x++) {
+      const r = Math.hypot(x + 0.5 - gx, y + 0.5 - gy); if (r > 2.4) continue;
+      px(sp, x, y, mix(C('#fff2d8'), C('#d8a868'), Math.min(1, r / 2.4 + (x + 0.5 > gx ? 0.25 : 0))), 50 - (y - gy), MAT.UNLIT); sp.glow(x, y, '#ffd890', 1.0 - r * 0.2);
+    }
+    px(sp, Math.floor(gx), Math.floor(gy + 2.6), Gt(0.6), 48, MAT.METAL);
+  }
+  sp.anchor = { x: 7, y: 58 };
+  return sp;
+}
+
+// New: hanging two-faced station clock in a gilt case. 20x34, anchor (10, 34) at the floor point under it
+// (the rods take it up out of reach). Suggested: hang over the main walkway.
+export function ccClock(hh = 20, mm = 16) {
+  const sp = new Sprite(20, 34);
+  for (let y = 0; y < 14; y++) { px(sp, 9, y, Gt(0.7), 63, MAT.METAL); px(sp, 10, y, Gt(0.3), 63, MAT.METAL); }
+  const cx = 10, cy = 23;
+  for (let y = 14; y < 33; y++) for (let x = 0; x < 20; x++) {
+    const r = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+    if (r > 9.3) continue;
+    if (r > 7.6) { px(sp, x, y, Gt(x < cx ? 0.9 : 0.45) , 60, MAT.METAL, (x - cx) / 10, (y - cy) / 10); continue; }
+    px(sp, x, y, mix(C('#faf2dc'), C('#e0d0a8'), r / 7.6), 60, MAT.UNLIT); sp.glow(x, y, '#f0d8a8', 0.7);
+  }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; px(sp, Math.round(cx - 0.5 + Math.sin(a) * 6.2), Math.round(cy - 0.5 - Math.cos(a) * 6.2), '#2a2218', 60, MAT.UNLIT); }
+  const hand = (a, len, col) => { for (let t = 0; t <= len; t += 0.5) px(sp, Math.round(cx - 0.5 + Math.sin(a) * t), Math.round(cy - 0.5 - Math.cos(a) * t), col, 60, MAT.UNLIT); };
+  hand(((hh % 12) + mm / 60) / 12 * Math.PI * 2, 3.8, '#140e08'); hand(mm / 60 * Math.PI * 2, 6.2, '#140e08');
+  sp.anchor = { x: 10, y: 34 };
+  return sp;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Linden: an ordinary small-town station at 20:17, just after rain. Warm windows, a clock, lit notices,
+// wet sheen along the plinth and down the brick.
+export function lindenHouse() {
+  const w = 220, d = 40, H = 44;
+  const sp = E.building(w, d, H, { brick: true, wall: ['#2c1a14', '#40241a', '#552e20', '#6a3a28', '#7e4632'], trim: PAL.cream, seed: 21, roofKind: 'tile', chimney: true,
+    windows: [{ x: 14, z: 14, w: 14, h: 18, lit: true }, { x: 38, z: 14, w: 14, h: 18, lit: true }, { x: 150, z: 14, w: 14, h: 18, lit: true }, { x: 174, z: 14, w: 14, h: 18, lit: true }, { x: 198, z: 14, w: 14, h: 18, lit: true }],
+    doors: [{ x: 84, w: 52, h: 26, lit: true }], sign: 'LINDEN' });
+  const F = (x, z) => [x, d + (H - 1 - z)];
+  const fset = (x, z, c, m = MAT.MATTE, nx = 0, ny = 0.95) => { const [fx, fy] = F(x, z); px(sp, fx, fy, c, z + 0.5, m, nx, ny); return [fx, fy]; };
+  // rain: darker wet brick near the ground and under the eaves drip line, with a few bright run-off streaks
+  for (let z = 3; z < H - 5; z++) for (let x = 3; x < w - 3; x++) {
+    const [fx, fy] = F(x, z); const i = (fy * w + fx) * 4; if (!sp.alb[i + 3] || sp.emi[i + 3]) continue;
+    const m = sp.dat[i + 1]; if (m !== MAT.MATTE) continue;
+    const wet = z < 8 ? (8 - z) / 8 * 0.3 : 0;
+    const run = hash2(x, 5, 22) > 0.93 && z < 20 + hash2(x, 6, 22) * 18;
+    if (wet > 0 || run) { const k = run ? 1.12 : 1 - wet; sp.alb[i] *= k; sp.alb[i + 1] *= k; sp.alb[i + 2] *= Math.min(1.2, k * 1.04); sp.dat[i + 1] = MAT.WET; }
+  }
+  // station clock on a bracket, between the left windows and the entrance, showing 20:17
+  const ck = E.clockFace(20, 17);
+  for (let y = 0; y < ck.h; y++) for (let x = 0; x < ck.w; x++) if (ck.has(x, y)) {
+    const [fx, fy] = F(61 + x, 33 - y); const j = (y * ck.w + x) * 4;
+    px(sp, fx, fy, [ck.alb[j], ck.alb[j + 1], ck.alb[j + 2]], 34, ck.dat[j + 1]);
+    if (ck.emi[j + 3]) sp.glow(fx, fy, [ck.emi[j], ck.emi[j + 1], ck.emi[j + 2]], 1);
+  }
+  for (let x = 66; x < 72; x++) fset(x, 34, ramp(PAL.metal, 0.5), MAT.METAL);
+  // lit notice cases either side of the entrance
+  for (const nx0 of [138, 70]) {
+    const top = nx0 === 70 ? 16 : 22;
+    for (let x = nx0; x < nx0 + 10; x++) for (let z = top - 12; z < top; z++) {
+      const frame = x === nx0 || x === nx0 + 9 || z === top - 12 || z === top - 1;
+      const line = !frame && (top - 1 - z) % 2 === 0 && z < top - 3 && x > nx0 + 1 && x < nx0 + 8 - ((z * 3) % 3);
+      const c = frame ? ramp(PAL.livery, 0.35) : (z >= top - 3 ? C('#2a4a7a') : line ? C('#6a6458') : C('#f0e6c8'));
+      const [fx, fy] = fset(x, z, c, frame ? MAT.METAL : MAT.UNLIT);
+      if (!frame) sp.glow(fx, fy, z >= top - 3 ? '#3a5a8a' : '#a89870', 0.55);
+    }
+  }
+  // flower boxes under the end windows
+  for (const wx of [14, 198]) for (let x = wx - 1; x < wx + 15; x++) for (let z = 10; z < 13; z++) {
+    const leaf = z === 12 && hash2(x, z, 23) > 0.3, flower = leaf && hash2(x, z, 24) > 0.7;
+    fset(x, z, flower ? (hash2(x, 1, 25) > 0.5 ? '#d84a3a' : '#e8c048') : leaf ? ramp(EP.grass, 0.5 + hash2(x, z, 26) * 0.3) : ramp(PAL.wood, z === 11 ? 0.5 : 0.3), leaf ? MAT.FOLIAGE : MAT.WOOD);
+  }
+  return sp;
+}
+
+// New: free-standing lit poster case for the forecourt. 14x30, anchor (7, 30).
+export function ldNotice() {
+  const sp = new Sprite(14, 30);
+  for (let y = 0; y < 22; y++) for (let x = 0; x < 14; x++) {
+    const frame = x === 0 || x === 13 || y === 0 || y === 21;
+    if (frame) { px(sp, x, y, ramp(PAL.livery, x === 0 || y === 0 ? 0.55 : 0.2), 30 - y * 0.2, MAT.METAL); continue; }
+    let c = mix(C('#f2e8cc'), C('#d8c8a0'), y / 22);
+    if (y > 2 && y < 9 && x > 1 && x < 12) c = mix(C('#3a6a8a'), C('#c8a050'), (y - 3) / 6);              // a poster: dusk over a lake
+    if (y === 6 && x > 3 && x < 10) c = C('#f0d090');
+    if (y > 10 && y < 19 && (y % 2 === 0) && x > 1 && x < 12 - (y % 4)) c = C('#5a5448');
+    px(sp, x, y, c, 30 - y * 0.2, MAT.UNLIT); sp.glow(x, y, '#b8a478', 0.6);
+  }
+  for (let y = 22; y < 30; y++) { px(sp, 6, y, ramp(PAL.metal, 0.5), 30 - y, MAT.METAL, -0.4); px(sp, 7, y, ramp(PAL.metal, 0.2), 30 - y, MAT.METAL, 0.4); }
+  for (let x = 4; x < 10; x++) px(sp, x, 29, ramp(PAL.metal, 0.35), 0.5, MAT.METAL);
+  sp.anchor = { x: 7, y: 30 };
+  return sp;
+}
+
+// New: wooden planter with wet flowers. 18x14 (footprint 18x6, h 6), anchor (0, 14).
+export function ldPlanter() {
+  const sp = new Sprite(18, 14);
+  sp.box(0, 2, 18, 6, 6, (u, v) => (u === 0 || u === 17 || v === 0 || v === 5 ? ramp(PAL.wood, 0.55) : ramp(EP.soil, 0.4)), (u, v) => ramp(PAL.wood, v % 3 === 2 ? 0.2 : u === 0 ? 0.55 : 0.4), MAT.WOOD);
+  for (let i = 0; i < 26; i++) {
+    const x = 1 + Math.floor(hash2(i, 1, 27) * 16), y = 1 + Math.floor(hash2(i, 2, 27) * 6), f = hash2(i, 3, 27);
+    px(sp, x, y, f > 0.72 ? (f > 0.86 ? '#e04a3a' : '#f0d050') : ramp(EP.grass, 0.4 + f * 0.6), 8, f > 0.72 ? MAT.MATTE : MAT.FOLIAGE, 0, 0.3);
+  }
+  sp.anchor = { x: 0, y: 14 };
+  return sp;
+}
+
+// New: a bicycle left leaning on its stand, side-on. 22x13, anchor (11, 13).
+export function ldBike() {
+  const sp = new Sprite(22, 13);
+  const frame = '#2a4a6a', M = (t) => ramp(PAL.metal, t);
+  for (const cx of [4.5, 17.5]) for (let y = 4; y < 13; y++) for (let x = 0; x < 22; x++) {
+    const r = Math.hypot(x + 0.5 - cx, y + 0.5 - 8.5);
+    if (r > 3.6 && r < 4.6) px(sp, x, y, C('#141414'), 9 - y * 0.5, MAT.MATTE);
+    else if (r < 3.6 && (Math.round(Math.atan2(y + 0.5 - 8.5, x + 0.5 - cx) * 2.5) % 2 === 0) && r > 0.8) px(sp, x, y, M(0.55), 9 - y * 0.5, MAT.METAL);
+  }
+  const line = (x0, y0, x1, y1, c, m = MAT.METAL) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let t = 0; t <= n; t++) px(sp, Math.round(x0 + (x1 - x0) * t / n), Math.round(y0 + (y1 - y0) * t / n), c, 9, m); };
+  line(4, 8, 9, 8, frame); line(9, 8, 7, 3, frame); line(7, 3, 15, 4, frame); line(15, 4, 9, 8, frame); line(15, 4, 17, 8, frame);
+  line(6, 2, 9, 2, '#1a1410', MAT.FABRIC); line(14, 2, 16, 1, M(0.7)); line(15, 1, 15, 4, M(0.6));
+  px(sp, 9, 9, M(0.8), 9, MAT.METAL); line(9, 10, 11, 12, M(0.4));
+  for (let x = 3; x < 7; x++) px(sp, x, 5, '#3a3a3a', 9, MAT.METAL);                                                // rear mudguard
+  sp.anchor = { x: 11, y: 13 };
   return sp;
 }
