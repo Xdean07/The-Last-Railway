@@ -10,7 +10,8 @@ const goRow = async (api, name) => {
 export default async (api) => {
   await api.step(60);
   await api.eval(`localStorage.removeItem('last-railway-settings-v1'); 1`);
-  // title > Controls > Rebind controls
+  // title (press a key past the prompt) > Controls > Rebind controls
+  await api.press('KeyE'); await api.step(4);
   await api.eval(`window.__game.overlay.menu.items.find(i => i.label === 'Controls').act(); 1`);
   await api.step(2); await api.shot('rebind_00_controls');
   await api.press('KeyE'); await api.step(2);
