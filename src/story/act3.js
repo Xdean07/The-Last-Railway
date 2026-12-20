@@ -286,12 +286,19 @@ const C04 = {
     g.release();
     // optional: the drawing; optional: the brass lamp on its anchor
     let asked = false, talked = false;
-    g.addInteract({ id: 'askDrawing', parent: 'main', x: m.x, y: m.y, r: 18, z: 26, anyParent: false, label: 'Ask about the drawing', enabled: () => !asked, act: (g) => g.director.run('drawing', (function* () {
-      asked = true; g.lock('d');
-      yield* eli(g, "The drawing. Can I see it properly?");
-      yield* g.cardWait("MARA'S DRAWING", ['Two figures under a bus-stop sign. The small one is holding the tall one\'s hand.', 'The sun is enormous. It is raining anyway.', '', 'MUM + ME'], { paper: true });
-      yield* mara(g, "She says the bus stop is the best place in the world, because something good always comes.");
-      yield* mara(g, "Even when it's late.");
+    g.setObjective('Talk to Mara when you are ready to go on', ['Mara is by the heater in coach B.']);
+    g.addInteract({ id: 'talkMara', parent: 'main', x: m.x, y: m.y, r: 18, z: 26, label: 'Talk to Mara', act: (g) => g.director.run('talkMara', (function* () {
+      g.lock('d');
+      const opts = asked ? ["Let's get going."] : ['Can I see the drawing properly?', "Let's get going."];
+      const c = yield* g.choose(opts);
+      if (!asked && c === 0) {
+        asked = true;
+        yield* eli(g, "The drawing. Can I see it properly?");
+        yield* g.cardWait("MARA'S DRAWING", ['Two figures under a bus-stop sign. The small one is holding the tall one\'s hand.', 'The sun is enormous. It is raining anyway.', '', 'MUM + ME'], { paper: true });
+        yield* mara(g, "She says the bus stop is the best place in the world, because something good always comes.");
+        yield* mara(g, "Even when it's late.");
+        g.choices.drawingTalk = true;
+      } else talked = true;
       g.unlock('d');
     })()) });
     if (g.has('lamp')) g.addInteract({ id: 'placeLamp', parent: 'main', x: ANCHORS['coach.B.galley'].x - 4, y: 44, r: 16, z: 16, label: 'Set the brass lamp down', enabled: () => !g.flags.lampPlaced, act: (g) => {
@@ -300,10 +307,8 @@ const C04 = {
       t.extraLights = (t.extraLights || []).concat([{ x: UNITS[2].x + 262, y: 50, z: 12, r: 70, c: [1.0, 0.7, 0.35], i: 1.6, haze: 0.08 }]);
       g.bark('Mara', 'Oh, that is much better.');
     } });
-    g.setObjective('Head on: talk to Mara when you are ready', ['Mara will take the desk this time.']);
-    g.addInteract({ id: 'ready', parent: 'main', x: m.x + 6, y: m.y + 2, r: 16, z: 26, label: "Let's go", priority: -2, act: () => { talked = true; } });
     yield () => talked;
-    g.removeInteract('ready'); g.removeInteract('askDrawing'); g.clearObjective();
+    g.removeInteract('talkMara'); g.clearObjective();
     yield* mara(g, "I'll drive. You showed me how. Doors, brake, throttle, yes?");
     m.brain = pathBrain([{ parent: 'main', x: m.x, y: 36 }, { parent: 'main', x: ANCHORS['cab.controls'].x - 2, y: 32, dir: 'up', do: (a) => { a.pose = 'operate'; } }], { speed: 46 });
     yield () => m.pose === 'operate';
