@@ -1,0 +1,17 @@
+The Last Railway
+Copyright (c) 2026 Xander. All rights reserved.
+
+This repository contains the source code, procedurally generated art, music, sound, pixel font, text and story of
+"The Last Railway" (the "Game"). No licence is granted to copy, modify, distribute, sublicense or sell the Game or any
+part of it, in source or compiled form, except with the prior written permission of the copyright holder.
+
+You may download and play official releases of the Game for personal, non-commercial use.
+
+Third-party components are not covered by this notice. They remain under their own licences, which are listed in
+THIRD_PARTY_NOTICES.md. The Windows release bundles Electron and Chromium, and their licence texts ship alongside the
+executable as LICENSE and LICENSES.chromium.html.
+
+THE GAME IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE GAME OR ITS
+USE.

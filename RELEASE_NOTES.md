@@ -1,0 +1,54 @@
+# The Last Railway: release notes
+
+## v1.0
+
+> Draft written ahead of release. Before tagging, the lead confirms the "Known limitations" list against the final
+> build and the hardware it was actually tested on.
+
+**The Last Railway** is a quiet, story-driven, top-down pixel-art adventure. Eli takes the evening train to visit
+Grandpa, and the journey doesn't go quite the way the timetable says. There is
+no combat and no way to fail. Take your time.
+
+### What's in it
+
+- **Seven chapters:** a complete story, from the first platform to the last stop.
+- **A train to call home:** a lovingly detailed coach to walk around, with a cab, stations and yards along the line.
+- **Small, hands-on puzzles:** power, signals, routes and repairs, each solved with what's in front of you. Optional
+  hints help if you get stuck.
+- **Atmospheric lighting:** dynamic lights, rain, fog and lamplight from a custom WebGL2 renderer that lights the
+  pixel art from height and normal data.
+- **Original sound:** music, ambience and sound effects synthesised live, with no recordings.
+- **Saves:** automatic checkpoints, **Continue** from the title screen, and replay of any chapter you've reached.
+- **Keyboard and gamepad:** both are supported, and on-screen prompts switch to match the device you're using.
+- **Fully offline:** no accounts, no telemetry, no network access.
+
+### Accessibility and comfort
+
+- **Text size:** four steps (Small, Normal, Large, Huge) for captions, menus and prompts.
+- **Captions:** every line of dialogue is captioned. Auto-advance is optional, so you can read at your own pace.
+- **Hold to skip:** you can skip any directed scene by holding the interact button.
+- **Hints:** optional, progressive hints, offered when you seem stuck or on request with H or Select.
+- **Reduce flashing:** tones down glow and bright flashes.
+- **Camera shake:** can be turned off.
+- **Volume:** separate sliders for master, music, effects and ambience.
+- **Graphics quality:** Low, Normal or High, for older or integrated GPUs.
+- **Fullscreen or windowed:** switch with F11 or Alt+Enter, or from Settings.
+
+### Known limitations
+
+- **SmartScreen warning:** the Windows executable is **not code-signed**, so Windows SmartScreen may warn on first
+  launch. Choose **More info** and then **Run anyway**. Hashes of the zip and the exe are in `SHA256SUMS.txt`.
+- **Not yet tested on real Windows hardware:** the Windows build has been built and checked on Linux, and its desktop
+  shell has been run under Linux. Treat Windows as untested until this note is updated.
+- **Windows only:** the desktop build is Windows 10 and 11, 64-bit only. The browser build is tested in
+  Chromium-based browsers only.
+- **No key rebinding screen:** controls can't be remapped in game yet. The keyboard has several bindings for each
+  action.
+- **Gamepads:** standard-mapping (XInput-style) gamepads are expected. Other controllers may have different button
+  labels.
+- **English only.**
+- **WebGL2 required:** very old GPUs or drivers without WebGL2 support can't run the game.
+
+### Where your saves are
+
+`%APPDATA%\The Last Railway\saves\`. Deleting this folder while the game is closed resets your progress and settings.
