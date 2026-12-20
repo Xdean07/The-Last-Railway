@@ -2,6 +2,7 @@
 import { COL } from './overlay.js';
 import { LINE_H } from './font.js';
 import { REBINDABLE, KEY_SLOTS, PAD_SLOTS, keyName, padName } from '../core/input.js';
+import { Credits } from './credits.js';
 
 export class Menu {
   constructor(title, items, opts = {}) { this.title = title; this.items = items; this.index = 0; this.opts = opts; this.t = 0; }
@@ -178,4 +179,55 @@ export class RebindMenu {
     ov.center(help, y, COL.dim);
     if (this.msg && this.msgT > 0) { ctx.globalAlpha = Math.min(1, this.msgT); ov.center(this.msg, y + lh, this.warn ? '#e8806a' : COL.cold); ctx.globalAlpha = 1; }
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Title screen pieces. The logo itself is drawn by main.js behind whichever of these is showing.
+
+// First stage of the title: nothing but a quiet prompt under the logo. Any key, button or click opens the menu.
+export class TitlePrompt {
+  constructor(onContinue, opts = {}) { this.onContinue = onContinue; this.t = 0; this.isTitle = true; this.delay = opts.delay ?? 3.2; this.footer = opts.footer; }
+  update(g, dt) {
+    this.t += dt;
+    const inp = g.input;
+    const any = (inp.rawPressed && inp.rawPressed.size > 0) || Object.values(inp.pressed).some(Boolean) || g._titleClick;
+    g._titleClick = false;
+    if (any && this.t > 0.4) { for (const k in inp.pressed) inp.pressed[k] = false; g.audio?.sfx('ui_select'); this.onContinue(); }
+  }
+  draw(ov, g) {
+    const a = Math.max(0, Math.min(1, (this.t - this.delay) / 1.5));
+    if (a <= 0) return;
+    const pulse = 0.55 + 0.45 * Math.sin((this.t - this.delay) * 1.6);
+    const txt = g.input.lastDevice === 'gamepad' ? 'Press any button' : 'Press any key';
+    ov.ctx.globalAlpha = a * pulse; ov.center(txt, Math.round(ov.H * 0.52), COL.ink); ov.ctx.globalAlpha = 1;
+    if (this.footer) { ov.ctx.globalAlpha = a * 0.8; ov.center(this.footer, ov.H - ov.u * 20, COL.dim); ov.ctx.globalAlpha = 1; }
+  }
+}
+
+// Chapter select: every chapter is listed in order. Reached chapters show their title and can be played;
+// the rest are greyed and unnamed until reached. `unlockAll` (debug) opens everything.
+export function chapterMenu(chapters, isReached, onPick, back, unlockAll = false) {
+  const items = chapters.map((c, i) => {
+    const open = unlockAll || isReached(c.id);
+    return { label: open ? `${i + 1}. ${c.title}` : `${i + 1}. · · ·`, disabled: !open, act: () => onPick(c.id) };
+  });
+  items.push({ label: 'Back', act: back });
+  const m = new Menu('Chapters', items, { onBack: back, top: 0.2 });
+  const firstOpen = items.findIndex(i => !i.disabled);
+  m.index = firstOpen;
+  return m;
+}
+
+// End credits run from the title (after the game has been finished): the Credits roll on black. Holding
+// interact speeds it up; Back, or the end of the roll, returns to the title.
+export class CreditsRoll {
+  constructor(onEnd) { this.onEnd = onEnd; this.credits = new Credits({ fadeIn: 1.2 }); this.ended = false; }
+  end(g) { if (this.ended) return; this.ended = true; this.onEnd(g); }
+  update(g, dt) {
+    const inp = g.input;
+    if (inp.pressed.back || (inp.rawPressed && inp.rawPressed.has('Escape'))) { inp.pressed.back = false; g.audio?.sfx('ui_back'); return this.end(g); }
+    this.credits.update(g, dt);
+    if (this.credits.done) this.end(g);
+  }
+  draw(ov, g) { this.credits.draw(ov, g); }
 }

@@ -3,7 +3,8 @@ import { Renderer } from './render/renderer.js';
 import { buildAtlas } from './art/index.js';
 import { Game } from './game/game.js';
 import { AudioEngine, SFX_IDS } from './audio/audio.js';
-import { Menu, settingsMenu, controlsMenu } from './ui/menus.js';
+import { Menu, settingsMenu, controlsMenu, TitlePrompt, chapterMenu as chapterList, CreditsRoll } from './ui/menus.js';
+import { ENVS } from './game/envs.js';
 import { COL } from './ui/overlay.js';
 import { drawText, measure } from './ui/font.js';
 import { startScene, resetForScene, installSaving, CHAPTERS, SCENES, ORDER, markProgress } from './story/campaign.js';
@@ -78,14 +79,8 @@ async function boot() {
   ], { onBack: () => g.closeMenu(), top: 0.28 });
   g.makePauseMenu = pauseMenu;
 
-  const chapterMenu = (back) => {
-    const far = g.progress.furthest ?? -1;
-    const items = CHAPTERS.map((c, i) => ({ label: `${i + 1}. ${c.title}`, disabled: ORDER.indexOf(c.id) > far && !g.allowDebug, act: () => { g.overlay.menu = null; newRun(c.id); } }));
-    items.push({ label: 'Back', act: back });
-    const m = new Menu('Chapters', items, { onBack: back, top: 0.2 });
-    m.index = items.findIndex(i => !i.disabled);
-    return m;
-  };
+  // all seven chapters, named and playable once reached (furthest scene reached counts)
+  const chapterMenu = (back) => chapterList(CHAPTERS, (id) => ORDER.indexOf(id) <= (g.progress.furthest ?? -1), (id) => { g.overlay.menu = null; newRun(id); }, back, g.allowDebug);
   const debugMenu = () => {
     const back = () => g.closeMenu();
     const views = [null, 'albedo', 'gbuf', 'emissive', 'light', 'haze', 'occ', 'hdr'];
@@ -104,41 +99,74 @@ async function boot() {
     g.fade = 1;
     startScene(g, id);
   }
+  // ---------------------------------------------------------------- title
+  // The title is composed over Graybridge: the train's nose and headlamp beam in the rain, the dark field above
+  // it for the logo, the camera drifting slowly along the platform end. Once the game has been finished the
+  // station clock has moved on a minute and keeps going, and the rain has eased: nothing more than that.
+  const TITLE_CAM = { x: 1000, y: -86 };
+  const TITLE_FOOTER = 'A free, offline game. Headphones recommended.';
   async function toTitle() {
     resetForScene(g);
     g.mode = 'title'; g.sceneId = null;
     graybridgeWorld(g);
     g.world.trains.main.doors['door.v1.S'].target = 0;
-    g.focusOn({ x: 600, y: 30 }); g.snapCamera();
-    g.setEnv('station', 0.01); g.fade = 1; g.setFade(0, 2.5);
+    g.progress = (await readProgress()) || {};
+    const done = !!g.progress.completed;
+    g.titleState = { t0: g.simTime, done };
+    g.world.clockText = done ? '19:42' : '19:41'; g.world.clockSec = done ? 0 : 12;
+    g.focusOn({ x: TITLE_CAM.x, y: TITLE_CAM.y }, { speed: 1.2 }); g.snapCamera();
+    const st = ENVS.station;
+    g.setEnv(done ? { ...st, weather: { rain: 0.4, windX: -8 }, grade: { ...st.grade, exposure: 1.24, gain: [1.07, 1.0, 0.94] } } : 'station', 0.01);
+    g.fade = 1; g.setFade(0, 3.5);
+    g._titleT = g.simTime;
     audio.music('warm_theme', 3);
     const save = await readSave();
-    g.progress = (await readProgress()) || {};
     const items = [];
     if (save) items.push({ label: 'Continue', act: () => { g.overlay.menu = null; g.mode = 'play'; startScene(g, save.scene, { choices: save.choices }); } });
     items.push({ label: 'New journey', act: () => newRun('P01') });
     if ((g.progress.furthest ?? -1) >= 0 || g.allowDebug) items.push({ label: 'Chapters', act: () => { g.overlay.menu = chapterMenu(() => toTitleMenu(items)); } });
     items.push({ label: 'Settings', act: () => { g.overlay.menu = settingsMenu(g, () => toTitleMenu(items)); } });
     items.push({ label: 'Controls', act: () => { g.overlay.menu = controlsMenu(g, () => toTitleMenu(items)); } });
+    if (done) items.push({ label: 'Credits', act: () => playCredits(items) });
     if (platform.desktop) items.push({ label: 'Quit', act: () => platform.quit() });
-    toTitleMenu(items);
+    g.overlay.menu = new TitlePrompt(() => toTitleMenu(items), { footer: TITLE_FOOTER });
   }
   function toTitleMenu(items) {
-    const m = new Menu('THE LAST RAILWAY', items, { top: 0.56, dimA: 0.0, footer: 'A free, offline game. Headphones recommended.' });
+    const m = new Menu('THE LAST RAILWAY', items, { top: 0.47, dimA: 0.0, footer: TITLE_FOOTER });
     m.title = null; m.isTitle = true;
     g.overlay.menu = m;
   }
-  // title logo drawn behind the title menu
+  function playCredits(items) {
+    audio.music('still_dreaming', 2.5);
+    g.overlay.menu = new CreditsRoll(() => { audio.music('warm_theme', 3); g.fade = 1; g.setFade(0, 2); toTitleMenu(items); });
+  }
+  addEventListener('pointerdown', () => { if (g.mode === 'title') g._titleClick = true; });
+  // logo, drawn behind the title prompt and the title menu
   const baseDraw = g.overlay.draw.bind(g.overlay);
   g.overlay.draw = (gg, dt) => {
+    const ov = g.overlay, ctx = ov.ctx;
+    const titleUp = g.mode === 'title' && g.overlay.menu?.isTitle;
+    if (titleUp) {
+      // soft darkening behind the logo and the menu so the text reads over the lit platform
+      const gr = ctx.createLinearGradient(0, 0, 0, ov.H);
+      gr.addColorStop(0, 'rgba(2,3,6,0.5)'); gr.addColorStop(0.5, 'rgba(2,3,6,0.12)'); gr.addColorStop(0.75, 'rgba(2,3,6,0.0)'); gr.addColorStop(1, 'rgba(2,3,6,0.55)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, ov.W, ov.H);
+    }
     baseDraw(gg, dt);
-    if (g.mode === 'title' && g.overlay.menu?.isTitle) {
-      const ov = g.overlay, u = ov.u * 3;
-      const t = 'THE LAST RAILWAY';
-      const a = Math.min(1, (g.simTime - (g._titleT || 0)) / 2);
-      ov.ctx.globalAlpha = a;
-      ov.text(t, Math.round((ov.W - ov.tw(t, u)) / 2), Math.round(ov.H * 0.3), COL.warm, u);
-      ov.ctx.globalAlpha = 1;
+    if (titleUp) {
+      const u = ov.u * 3, t = 'THE LAST RAILWAY';
+      const a = Math.max(0, Math.min(1, (g.simTime - (g._titleT || 0) - 1.0) / 2.5));
+      const w = ov.tw(t, u), x = Math.round((ov.W - w) / 2), y = Math.round(ov.H * 0.27);
+      ctx.globalAlpha = a;
+      ov.text(t, x, y, COL.warm, u);
+      // a short length of track under the name: two rails and sleepers
+      const ry = y + u * 12, s = ov.u;
+      ctx.fillStyle = 'rgba(242,196,106,0.35)';
+      for (let k = 0; k < w; k += s * 6) ctx.fillRect(x + k, ry - s, s * 2, s * 4);
+      ctx.fillStyle = 'rgba(242,196,106,0.75)'; ctx.fillRect(x, ry, w, s); ctx.fillRect(x, ry + s * 2, w, s);
+      // the station clock's time, small, under the rails (19:41 until the game has been finished)
+      ctx.globalAlpha = a * 0.75; ov.center(g.world.clockText || '19:41', ry + s * 7, COL.dim);
+      ctx.globalAlpha = 1;
     }
   };
 
@@ -149,6 +177,14 @@ async function boot() {
     if (g.mode === 'title') {
       g.input.poll();
       g.simTime += STEP; g.world.time = g.simTime;
+      const ts = g.titleState;
+      if (ts && g.cam.shot) {
+        const t = g.simTime - ts.t0;
+        g.cam.shot.x = TITLE_CAM.x + Math.sin(t * 0.045) * 130;          // slow drift along the platform end
+        g.cam.shot.y = TITLE_CAM.y + Math.sin(t * 0.031) * 8;
+        if (ts.done) { const m = 42 + Math.floor(t / 60); g.world.clockText = `19:${String(Math.min(59, m)).padStart(2, '0')}`; g.world.clockSec = Math.floor(t) % 60; }
+        else g.world.clockSec = Math.min(57, 12 + Math.floor(t * 0.5));   // held just short of departure, as in the game
+      }
       if (g.envTo) { g.envT = Math.min(1, g.envT + STEP / g.envDur); }
       if (g.fade !== g.fadeTarget) g.fade = Math.max(g.fadeTarget, g.fade - STEP * g.fadeSpeed);
       g._updateCamera(STEP);
@@ -179,7 +215,6 @@ async function boot() {
 
   if (params.get('scene')) { g.mode = 'play'; startScene(g, params.get('scene')); }
   else await toTitle();
-  g._titleT = g.simTime;
   requestAnimationFrame(frame);
 }
 boot().catch((e) => { console.error(e); loading('Something went wrong while starting. ' + (e.message || '')); });
