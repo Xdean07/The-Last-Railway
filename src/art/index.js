@@ -45,6 +45,8 @@ export function buildAtlas() {
   at.add('locker', boxSprite(20, 16, 26, (u, v) => ramp(T.PAL.metal, 0.3), (u, v) => (u === 10 ? ramp(T.PAL.metal, 0.15) : (v === 12 && (u === 7 || u === 13)) ? ramp(T.PAL.metal, 0.75) : ramp(T.PAL.olive, 0.45 + (v % 6 === 0 ? -0.1 : 0))), MAT.METAL));
   at.add('bench.in', boxSprite(40, 12, 14, (u, v) => (v < 4 ? ramp(T.PAL.burg, 0.5) : ramp(T.PAL.burg, 0.6)), (u, v) => (v < 3 ? ramp(T.PAL.burg, 0.4) : ramp(T.PAL.wood, 0.3)), MAT.FABRIC));
   at.add('lampUpgrade', lampUpgrade());
+  at.add('prop.lantern', handLantern());
+  listeningInterior(at);
   // ---- characters ----
   for (const name in CAST) buildCharacter(at, name, CAST[name]);
   // ---- environment ----
@@ -91,4 +93,53 @@ function lampUpgrade() {
   }
   sp.anchor = { x: 4, y: 14 };
   return sp;
+}
+
+// small carried storm lantern (held at hand height): wire handle, cap, glowing glass, base
+function handLantern() {
+  const sp = new Sprite(7, 11);
+  for (let y = 0; y < 11; y++) for (let x = 0; x < 7; x++) {
+    const z = 20 - y;
+    if (y === 0 && x >= 2 && x <= 4) sp.set(x, y, C('#4a3a24'), z, MAT.METAL);
+    else if (y === 1 && (x === 1 || x === 5)) sp.set(x, y, C('#4a3a24'), z, MAT.METAL);
+    else if (y === 2 && x >= 1 && x <= 5) sp.set(x, y, ramp(T.PAL.brass, 0.4), z, MAT.METAL);
+    else if (y >= 3 && y <= 7 && x >= 1 && x <= 5) {
+      const edge = x === 1 || x === 5;
+      if (edge) sp.set(x, y, ramp(T.PAL.brass, 0.25), z, MAT.METAL);
+      else { const hot = x === 3 && y >= 4 && y <= 6; sp.set(x, y, hot ? C('#fff2c0') : C('#ffc878'), z, MAT.UNLIT); sp.glow(x, y, '#ffb860', hot ? 1.6 : 1.0); }
+    } else if (y >= 8 && y <= 9 && x >= 1 && x <= 5) sp.set(x, y, ramp(T.PAL.brass, y === 8 ? 0.5 : 0.3), z, MAT.METAL);
+  }
+  sp.anchor = { x: 3, y: 11 };
+  return sp;
+}
+
+// Signal Station 7 interior shell, shown instead of the building while Eli is inside (cutaway):
+// the north wall's inner face at full height, low cut walls elsewhere so the room reads from above.
+function listeningInterior(at) {
+  const conc = (u, v) => ramp(['#1a2426', '#223032', '#2a3a3c'], 0.5 + (hash2(u, v, 3) - 0.5) * 0.3);
+  const nw = new Sprite(180, 6 + 52);
+  nw.box(0, 0, 180, 6, 52, conc, (u, v) => {
+    const fromB = 52 - v;
+    if (v === 0) return C('#3a4a48');
+    if (fromB <= 2) return C('#141c1c');                                             // skirting
+    if (fromB <= 20) return ramp(['#1c3430', '#24403a', '#2c4a44'], 0.5 + (u % 24 === 0 ? -0.3 : 0) + (hash2(u, v, 9) - 0.5) * 0.15); // dado
+    if (fromB === 21 || fromB === 22) return C('#6a7a70');                           // rail
+    // plaster with faint water stains
+    const st = fbm(u * 0.08, v * 0.12, 21, 3);
+    return ramp(['#3a4642', '#46524c', '#525e56', '#5e6a60'], 0.35 + st * 0.35 + (hash2(u, v, 5) - 0.5) * 0.08);
+  }, MAT.MATTE);
+  // a wall clock with no hands, above the receiver
+  const cx = 92, cy = 6 + 14;
+  for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) {
+    const d = Math.hypot(x, y);
+    if (d <= 6.2) nw.set(cx + x, cy + y, d > 5.2 ? C('#1a1a18') : C('#d8d2bc'), 40 - y, MAT.MATTE, 0, 0.9);
+  }
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; nw.set(Math.round(cx + Math.cos(a) * 4.2), Math.round(cy + Math.sin(a) * 4.2), C('#3a3830'), 40, MAT.MATTE, 0, 0.9); }
+  // notice sheets pinned near the door end
+  for (const [nx, ny, w, h] of [[150, 14, 8, 10], [160, 16, 7, 9]]) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) nw.set(nx + x, ny + y, (y % 2 === 1 && x > 0 && x < w - 1) ? C('#9a9480') : C('#c8c0a8'), 40 - y, MAT.MATTE, 0, 0.9);
+  nw.outline(C('#0a0e0e'));
+  at.add('lp.in.nwall', nw);
+  const low = (w, d, h) => { const sp = new Sprite(w, d + h); sp.box(0, 0, w, d, h, (u, v) => ramp(['#2a3a3c', '#344648'], 0.5 + (v === 0 ? 0.4 : 0)), (u, v) => ramp(['#1a2426', '#223032'], 0.5 + (v === 0 ? 0.3 : 0)), MAT.MATTE); sp.outline(C('#0a0e0e')); return sp; };
+  at.add('lp.in.swall', low(76, 8, 10));
+  at.add('lp.in.side', low(8, 62, 10));
 }

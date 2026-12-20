@@ -183,30 +183,76 @@ export function buildNorthYard(x0) {
   return L;
 }
 
-// ---------------------------------------------------------------- Listening Post
+// ---------------------------------------------------------------- Listening Post (Signal Station 7)
+// A concrete signal station south of a fog-bound platform. The building is a cutaway: while Eli is inside,
+// its shell turns translucent around him and the lit service room shows through. Front door faces south
+// (camera side), reached by a path round the east end; a side service door (east wall) opens later.
 export function buildListening(x0) {
   const L = new Loc('listening', x0 - 100, x0 + 1400, { y0: -500, y1: 600 });
   L.trainRear = x0 + 200;
   L.region(x0 - 100, 36, 1500, 80, 't.concrete');
-  L.region(x0 - 100, 116, 1500, 400, 't.forest');
-  L.region(x0 + 420, 116, 320, 200, 't.concrete');
+  L.region(x0 - 100, 116, 1500, 480, 't.forest');
   L.trainHere = (w) => { const t = w.trains.main; return t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1200; };
   L.block(x0 - 100, 26, 1500, 10, 0, { edge: true });
   for (let x = x0 - 100; x < x0 + 1400; x += 32) L.decal('t.pedge', x, 36);
-  const bx = x0 + 480, by = 260;
-  L.prop('lp.building', bx, by + 70);
-  // building walls (hollow interior reachable through door; roof fades around player)
-  L.block(bx, by, 76, 10, 56); L.block(bx + 104, by, 76, 10, 56);
-  L.block(bx, by, 8, 70, 56); L.block(bx + 172, by, 8, 70, 56); L.block(bx, by + 62, 180, 8, 56);
-  L.occlude(bx, by, 180, 70, 60, { lo: 0, hi: 52, vol: true });
-  L.roof(bx, by, 180, 70);
-  L.building = { x: bx, y: by, w: 180, h: 70 };
-  L.prop('mast', x0 + 760, 200); L.block(x0 + 754, 196, 12, 6, 70);
-  L.light(x0 + 760, 132, 70, 60, [1, 0.2, 0.15], 0.8, { haze: 0.3 });
-  L.light(bx + 90, by - 8, 26, 130, [1.0, 0.7, 0.4], 1.2, { haze: 0.3 });   // door lamp
-  L.prop('sign.listening', bx + 50, by - 6, { ay: 11 + 30 });
-  for (const lx of [x0 + 200, x0 + 1000]) { L.prop('lamp.cold', lx, 110); L.light(lx, 111, 40, 140, [0.6, 0.9, 0.85], 0.9, { haze: 0.3 }); }
-  L.surface = () => 'stone';
+  const bx = x0 + 560, by = 160, BW = 180, BD = 70;
+  L.building = { x: bx, y: by, w: BW, h: BD };
+  // paths: platform -> east side -> front apron; west path for the back door shortcut
+  L.region(bx + BW, 116, 50, BD + 70, 't.concrete');
+  L.region(bx - 20, by + BD, BW + 70, 40, 't.concrete');
+  L.region(bx + 8, by + 8, BW - 16, BD - 14, 't.floorboard');
+    L.inside = false;
+  const inRoom = (p) => p.parent === 'world' && p.x > bx + 4 && p.x < bx + BW - 4 && p.y > by + 4 && p.y < by + BD;
+  L.update = (g) => { L.inside = inRoom(g.player); };
+  L.prop('lp.building', bx, by + BD, { visible: () => !L.inside });
+  // cutaway interior shell (only while inside)
+  const shown = () => L.inside;
+  L.prop('lp.in.nwall', bx, by + 6, { visible: shown, sort: by + 6 });
+  L.prop('lp.in.side', bx, by + BD, { visible: shown });
+  L.prop('lp.in.side', bx + BW - 8, by + BD, { visible: shown });
+  L.prop('lp.in.swall', bx, by + BD, { visible: shown });
+  L.prop('lp.in.swall', bx + 104, by + BD, { visible: shown });
+  // shell: north wall with a bolted service door (gap x+142..x+168), side walls, front wall with the main door
+  L.block(bx, by, BW, 8, 56);
+  L.block(bx, by, 8, BD, 56);
+  L.block(bx + BW - 8, by, 8, 20, 56); L.block(bx + BW - 8, by + 44, 8, BD - 44, 56);
+  L.block(bx + BW - 8, by + 20, 8, 24, 0, { when: (w) => !w.flags.lpBackDoor, id: 'lpBackDoor' });
+  L.block(bx, by + BD - 8, 76, 8, 56); L.block(bx + 104, by + BD - 8, 76, 8, 56);
+  L.occlude(bx, by, BW, BD, 60, { lo: 0, hi: 52, vol: true });
+  L.roof(bx, by, BW, BD);
+  L.doorAt = { x: bx + 90, y: by + BD + 6 };
+  L.backDoor = { x: bx + BW - 4, y: by + 32 };
+  // interior, against the north wall (facing the camera): breaker cabinet, route map, receiver, three terminals
+  const iy = by + 8;
+  L.prop('lp.cabinet', bx + 12, iy + 10); L.block(bx + 12, iy, 14, 10, 30);
+  L.cabinet = { x: bx + 19, y: iy + 18 };
+  L.prop('lp.map', bx + 32, iy + 1, { sort: iy + 0.5 });
+  L.mapAt = { x: bx + 52, y: iy + 16 };
+  L.prop('lp.receiver', bx + 74, iy + 8); L.block(bx + 74, iy, 34, 8, 16);
+  L.receiver = { x: bx + 91, y: iy + 16 };
+  L.terminals = [];
+  for (let i = 0; i < 3; i++) {
+    const tx = bx + 112 + i * 18;
+    L.prop('lp.terminal', tx, iy + 8); L.block(tx, iy, 16, 8, 20);
+    L.terminals.push({ x: tx + 8, y: iy + 16 });
+  }
+  L.prop('lp.desk', bx + 12, by + BD - 9); L.block(bx + 12, by + BD - 23, 48, 14, 14);
+  L.logbook = { x: bx + 36, y: by + BD - 28 };
+  // interior light: a cold strip (needs power) and a small warm desk lamp that is always on
+  L.light(bx + 100, by + 34, 46, 150, [0.72, 0.96, 0.9], 1.0, { k: (w) => (w.flags.lpPower ? 1.7 : 0.12), haze: 0.12 });
+  L.light(bx + 40, by + 46, 22, 70, [1.0, 0.7, 0.4], 1.1, { haze: 0.1 });
+  L.light(bx + 91, iy + 14, 16, 34, [0.5, 1.0, 0.7], 0.0, { k: (w) => (w.flags.lpTuned ? 1.4 : w.flags.lpPower ? 0.6 : 0) });
+  // outside: door lamp, mast with its red light, platform lamps, sign, a few pines around the clearing
+  L.light(bx + 90, by + BD + 8, 26, 130, [1.0, 0.7, 0.4], 1.25, { haze: 0.35 });
+  L.prop('mast', x0 + 960, 236); L.block(x0 + 954, 232, 12, 6, 70);
+  L.mast = { x: x0 + 960, y: 236 };
+  L.light(x0 + 960, 170, 70, 70, [1, 0.2, 0.15], 0.9, { haze: 0.35 });
+  L.prop('sign.listening', x0 + 420, 112, { ay: 11 + 30 });
+  for (const lx of [x0 + 120, x0 + 520, x0 + 860, x0 + 1240]) { L.prop('lamp.cold', lx, 110); L.block(lx - 2, 106, 4, 4, 30); L.light(lx, 111, 40, 140, [0.6, 0.9, 0.85], 0.9, { haze: 0.35 }); }
+  const pines = [[x0 - 40, 200], [x0 + 60, 290], [x0 + 180, 220], [x0 + 300, 330], [x0 + 410, 250], [x0 + 470, 380], [x0 + 470, 300], [x0 + 780, 350], [x0 + 1020, 330], [x0 + 1100, 210], [x0 + 1200, 300], [x0 + 1320, 230], [x0 + 520, 470], [x0 + 900, 440], [x0 + 200, 430],
+    [x0 - 60, -200], [x0 + 140, -160], [x0 + 380, -240], [x0 + 620, -180], [x0 + 860, -220], [x0 + 1080, -170], [x0 + 1300, -230]];
+  pines.forEach(([x, y], i) => { L.prop('pine.' + (i % 6), x, y); L.occlude(x - 7, y - 5, 14, 10, 44, { round: true }); });
+  L.surface = (x, y) => (x > bx + 8 && x < bx + BW - 8 && y > by + 8 && y < by + BD ? 'wood' : 'stone');
   return L;
 }
 

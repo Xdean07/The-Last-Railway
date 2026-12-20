@@ -207,4 +207,10 @@ export function collectActor(dl, world, a, cam) {
     const ang = { right: 0, left: Math.PI, up: -Math.PI / 2, down: Math.PI / 2 }[a.dir] ?? 0;
     dl.light({ x: wx + Math.cos(ang) * 4, y: wy + Math.sin(ang) * 2, z: 12, r: 150, c: [0.95, 0.95, 0.85], i: a.flashlight.k ?? 1.2, cone: { dir: ang, outer: 0.5, inner: 0.22 }, haze: 0.14 }, cam);
   }
+  // carried lantern: a warm omni pool at hand height, with a gentle flame flicker
+  if (a.lantern && a.lantern.on !== false) {
+    const side = a.dir === 'left' ? -5 : 5, fl = 1 + Math.sin(world.time * 11 + a.x * 0.1) * 0.04 + Math.sin(world.time * 23) * 0.03;
+    dl.light({ x: wx + side, y: wy + 1, z: 10, r: a.lantern.r ?? 110, c: a.lantern.c ?? [1.0, 0.68, 0.36], i: (a.lantern.i ?? 1.5) * fl, haze: 0.4 }, cam);
+    dl.put('prop.lantern', Math.round(wx + side), Math.round(wy + 1), cam, { sort: wy + 0.6, emis: 1.6, ay: 19 });
+  }
 }
