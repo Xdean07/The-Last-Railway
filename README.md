@@ -24,7 +24,16 @@ pixel font. See [PROVENANCE.md](PROVENANCE.md).
 | Pause | Esc or P | Start |
 | Fullscreen (desktop build) | F11 or Alt+Enter | |
 
-The **Controls** screen in the pause menu shows the same list.
+These are the defaults. **Controls** (on the title screen and in the pause menu) shows your current bindings, and
+**Controls > Rebind controls** remaps them:
+
+- Each action has up to three keys and two gamepad buttons. Switch between them on the **Device** row.
+- Choose a slot and press the new key or button. **Esc** cancels and **Delete** clears the slot.
+- If the key already belongs to another action, the two actions swap.
+- Move, Interact, Back and Pause always keep at least one key.
+- **Reset to defaults** restores this table.
+- Your bindings are saved with your settings, and on-screen prompts use them.
+- On the rebind screen, the arrow keys, Enter and Esc always work, whatever you've bound.
 
 ### Settings
 
