@@ -228,7 +228,7 @@ const C03 = {
       if (!echo.visible) return;
       const wx = echo.x + 112, gy = echo.y0 + BODY_D + 4;
       const k = Math.abs(wx - p.x) < 220 ? 1 : 0;
-      if (k) dl.put('ch.eli.sit.side', Math.round(wx), gy - 12, cam, { ax: 8, ay: 12, fw: 16, ch: 13, sort: gy + 0.5, tint: [0.06, 0.06, 0.08], alpha: 0.95 });
+      if (k) dl.put('ch.eli.sit.side', Math.round(wx), gy - 21, cam, { ax: 8, ay: 12, fw: 16, ch: 11, sort: gy + 0.5, tint: [0.05, 0.045, 0.06], alpha: 0.92 });
     };
     yield () => echo.x > p.x + 700;
     g.extraDraw = null; echo.visible = false;
