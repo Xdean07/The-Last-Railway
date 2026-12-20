@@ -3,7 +3,7 @@ import { Renderer } from './render/renderer.js';
 import { buildAtlas } from './art/index.js';
 import { Game } from './game/game.js';
 import { AudioEngine, SFX_IDS } from './audio/audio.js';
-import { Menu, settingsMenu } from './ui/menus.js';
+import { Menu, settingsMenu, controlsMenu } from './ui/menus.js';
 import { COL } from './ui/overlay.js';
 import { drawText, measure } from './ui/font.js';
 import { startScene, resetForScene, installSaving, CHAPTERS, SCENES, ORDER, markProgress } from './story/campaign.js';
@@ -60,6 +60,7 @@ async function boot() {
   window.__game = g;
   g.allowDebug = params.has('debug') || !!settings.debug;
   g.saveSettings = () => writeSettings(g.settings);
+  g.input.loadBindings(g.settings.controls);   // rebound keys and buttons (Controls > Rebind)
   installSaving(g);
   g.progress = (await readProgress()) || {};
   const unlockAudio = () => { audio.unlock(); g.applySettings(); };
@@ -71,19 +72,11 @@ async function boot() {
     { label: 'Resume', act: () => g.closeMenu() },
     { label: 'Restart from last checkpoint', act: async () => { const s = await readSave(); g.closeMenu(); startScene(g, s?.scene || g.lastCheckpoint || g.sceneId || 'P01', { choices: s?.choices }); } },
     { label: 'Settings', act: () => { g.overlay.menu = settingsMenu(g, () => { g.overlay.menu = pauseMenu(); }); } },
-    { label: 'Controls', act: () => { g.overlay.menu = controlsMenu(() => { g.overlay.menu = pauseMenu(); }); } },
+    { label: 'Controls', act: () => { g.overlay.menu = controlsMenu(g, () => { g.overlay.menu = pauseMenu(); }); } },
     { label: 'Quit to title', act: () => { g.closeMenu(); toTitle(); } },
     ...(platform.desktop ? [{ label: 'Quit game', act: () => platform.quit() }] : []),
   ], { onBack: () => g.closeMenu(), top: 0.28 });
   g.makePauseMenu = pauseMenu;
-  const controlsMenu = (back) => new Menu('Controls', [
-    { label: 'Move  WASD / arrows / left stick', disabled: true }, { label: 'Interact, advance  E / Space / Enter / A', disabled: true },
-    { label: 'Hold to skip a directed scene  E / Space / A', disabled: true }, { label: 'Walk faster  Shift / RB', disabled: true },
-    { label: 'Flashlight  F / X', disabled: true }, { label: 'Phone, objective  Tab / Q / Y', disabled: true }, { label: 'Hint  H / Select', disabled: true },
-    { label: 'Pause  Esc / P / Start', disabled: true }, { label: 'Back', act: back },
-  ].map((x, i, a) => (i === a.length - 1 ? x : x)), { onBack: back, top: 0.16 });
-  // make the controls list selectable only on Back
-  const fixControls = (m) => { m.index = m.items.length - 1; return m; };
 
   const chapterMenu = (back) => {
     const far = g.progress.furthest ?? -1;
@@ -126,7 +119,7 @@ async function boot() {
     items.push({ label: 'New journey', act: () => newRun('P01') });
     if ((g.progress.furthest ?? -1) >= 0 || g.allowDebug) items.push({ label: 'Chapters', act: () => { g.overlay.menu = chapterMenu(() => toTitleMenu(items)); } });
     items.push({ label: 'Settings', act: () => { g.overlay.menu = settingsMenu(g, () => toTitleMenu(items)); } });
-    items.push({ label: 'Controls', act: () => { g.overlay.menu = fixControls(controlsMenu(() => toTitleMenu(items))); } });
+    items.push({ label: 'Controls', act: () => { g.overlay.menu = controlsMenu(g, () => toTitleMenu(items)); } });
     if (platform.desktop) items.push({ label: 'Quit', act: () => platform.quit() });
     toTitleMenu(items);
   }

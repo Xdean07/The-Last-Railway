@@ -1,6 +1,7 @@
 // Title, pause, settings and chapter menus (keyboard/gamepad navigable).
 import { COL } from './overlay.js';
 import { LINE_H } from './font.js';
+import { REBINDABLE, KEY_SLOTS, PAD_SLOTS, keyName, padName } from '../core/input.js';
 
 export class Menu {
   constructor(title, items, opts = {}) { this.title = title; this.items = items; this.index = 0; this.opts = opts; this.t = 0; }
@@ -52,4 +53,129 @@ export function settingsMenu(g, back) {
     { label: 'Back', act: back },
   ];
   return new Menu('Settings', items, { onBack: back, top: 0.16 });
+}
+
+// Controls: the current bindings (read from the input map, so they follow any rebinding) and the way into Rebind.
+export function controlsMenu(g, back) {
+  const inp = g.input;
+  const keys = (a) => inp.labels(a).join(' / ') || '—';
+  const pad = (a) => inp.labels(a, 'gamepad').join(' / ');
+  const move = ['up', 'left', 'down', 'right'].map(a => inp.labels(a)[0] || '—').join(' ');
+  const items = [
+    { label: `Move  ${move} · left stick`, disabled: true },
+    ...REBINDABLE.filter(([a]) => !['up', 'down', 'left', 'right'].includes(a)).map(([a, name]) => ({ label: `${name}  ${keys(a)}${pad(a) ? ' · ' + pad(a) : ''}`, disabled: true })),
+    { label: `Hold to skip a directed scene  ${keys('interact')}`, disabled: true },
+    { label: 'Rebind controls', act: () => { g.overlay.menu = new RebindMenu(g, () => { g.overlay.menu = controlsMenu(g, back); }); } },
+    { label: 'Back', act: back },
+  ];
+  const m = new Menu('Controls', items, { onBack: back, top: 0.14 });
+  m.index = items.length - 2;
+  return m;
+}
+
+// Rebind: one row per action with up to three keys (or two gamepad buttons). Choose a slot and press the new
+// key. A key that another action uses is swapped across; a change that would leave Move, Interact, Back or
+// Pause with nothing is refused with a warning. Arrow keys, Enter and Esc always work here as a fallback.
+export class RebindMenu {
+  constructor(g, back) {
+    this.g = g; this.back = back; this.device = 'keyboard';
+    this.row = 1; this.slot = 0; this.waiting = null; this.msg = ''; this.msgT = 0; this.warn = false; this.t = 0;
+    this.rows = [{ kind: 'device' }, ...REBINDABLE.map(([a, name]) => ({ kind: 'action', a, name })), { kind: 'reset' }, { kind: 'back' }];
+  }
+  get slots() { return this.device === 'gamepad' ? PAD_SLOTS : KEY_SLOTS; }
+  say(msg, warn = false) { this.msg = msg; this.warn = warn; this.msgT = msg ? 4 : 0; }
+  save() { const g = this.g; g.settings.controls = g.input.exportBindings(); g.saveSettings?.(); }
+  apply(value) {
+    const w = this.waiting; this.waiting = null; this.g.input.capture = null;
+    const r = this.g.input.rebind(w.a, w.slot, value, this.device);
+    if (r.ok) { this.save(); this.g.audio?.sfx('ui_select'); } else this.g.audio?.sfx('ui_back');
+    this.say(r.msg, !r.ok);
+  }
+  cancel() { this.waiting = null; this.g.input.capture = null; this.say('Cancelled'); this.g.audio?.sfx('ui_back'); }
+  startWait(a) {
+    const inp = this.g.input, pad = this.device === 'gamepad';
+    this.waiting = { a, slot: this.slot, armed: false, t: 0 };
+    this.say('');
+    // the keyboard is captured straight from the next keydown, so the key never also acts as a menu input
+    const onKey = (code) => {
+      if (!this.waiting) return;
+      const escBinds = !pad && (a === 'back' || a === 'pause');
+      if (code === 'Escape' && !escBinds) return this.cancel();
+      if (code === 'Delete') return this.apply(null);
+      if (pad) { inp.capture = onKey; return; }               // gamepad mode: keys only cancel or clear
+      this.apply(code);
+    };
+    inp.capture = onKey;
+  }
+  update(g, dt) {
+    this.t += dt; if (this.msgT > 0) this.msgT -= dt;
+    const inp = g.input, raw = inp.rawPressed || new Set();
+    if (this.waiting) {
+      const w = this.waiting; w.t += dt;
+      if (this.device === 'gamepad') {
+        const down = inp.padButtonsDown();
+        if (!down) { this.cancel(); this.say('No gamepad found', true); return; }
+        if (!w.armed) { if (!down.length) w.armed = true; }
+        else if (down.length) { this.apply(down[0]); return; }
+      }
+      if (w.t > 8) this.cancel();
+      return;
+    }
+    const n = this.rows.length;
+    const up = inp.pressed.up || raw.has('ArrowUp'), dn = inp.pressed.down || raw.has('ArrowDown');
+    const lf = inp.pressed.left || raw.has('ArrowLeft'), rt = inp.pressed.right || raw.has('ArrowRight');
+    const ok = inp.pressed.interact || raw.has('Enter'), bk = inp.pressed.back || raw.has('Escape');
+    inp.pressed.interact = false; inp.pressed.back = false;
+    if (up) { this.row = (this.row + n - 1) % n; g.audio?.sfx('ui_move'); }
+    if (dn) { this.row = (this.row + 1) % n; g.audio?.sfx('ui_move'); }
+    const r = this.rows[this.row];
+    if (r.kind === 'device' && (lf || rt || ok)) { this.device = this.device === 'keyboard' ? 'gamepad' : 'keyboard'; this.slot = Math.min(this.slot, this.slots - 1); g.audio?.sfx('ui_move'); return; }
+    if (r.kind === 'action') {
+      if (lf) { this.slot = (this.slot + this.slots - 1) % this.slots; g.audio?.sfx('ui_move'); }
+      if (rt) { this.slot = (this.slot + 1) % this.slots; g.audio?.sfx('ui_move'); }
+      if (ok) { g.audio?.sfx('ui_select'); this.startWait(r.a); return; }
+    }
+    if (r.kind === 'reset' && ok) { g.input.resetBindings(); this.save(); this.say('All controls reset to defaults'); g.audio?.sfx('ui_select'); return; }
+    if ((r.kind === 'back' && ok) || bk) { g.audio?.sfx('ui_back'); this.back(); }
+  }
+  draw(ov, g) {
+    const u = ov.u, ctx = ov.ctx, inp = g.input, pad = this.device === 'gamepad';
+    ctx.fillStyle = 'rgba(4,4,8,0.72)'; ctx.fillRect(0, 0, ov.W, ov.H);
+    // fit the whole table (title, 14 rows, help and message) on screen at any text size
+    const lh = Math.max(LINE_H * u + 2, Math.min((LINE_H + 5) * u, Math.floor(ov.H * 0.94 / 19.5))), colW = u * 62, nameW = u * 110;
+    const x0 = Math.round((ov.W - (nameW + colW * this.slots)) / 2);
+    let y = Math.round(ov.H * 0.03);
+    const title = 'Rebind controls', big = lh >= (LINE_H + 5) * u ? u * 2 : u;
+    ov.text(title, Math.round((ov.W - ov.tw(title, big)) / 2), y, COL.warm, big); y += big > u ? lh * 2 : lh * 1.4;
+    this.rows.forEach((r, i) => {
+      const sel = i === this.row;
+      if (r.kind === 'device') {
+        const t = `Device  ◀ ${pad ? 'GAMEPAD' : 'KEYBOARD'} ▶`;
+        ov.text((sel ? '▶ ' : '  ') + t, x0, y, sel ? COL.warm : COL.ink); y += lh * 1.2; return;
+      }
+      if (r.kind === 'action') {
+        ov.text((sel ? '▶ ' : '  ') + r.name, x0, y, sel ? COL.warm : COL.ink);
+        const vals = (pad ? inp.pad : inp.bindings)[r.a] || [];
+        for (let s = 0; s < this.slots; s++) {
+          const x = x0 + nameW + s * colW, here = sel && s === this.slot;
+          const waiting = this.waiting && this.waiting.a === r.a && this.waiting.slot === s;
+          const v = vals[s];
+          const label = waiting ? (Math.floor(this.t * 3) % 2 ? '...' : '. .') : pad ? (v == null ? '—' : padName(v)) : (v ? keyName(v) : '—');
+          if (here || waiting) ov.box(x - u * 3, y - u * 2, colW - u * 4, lh - u, waiting ? 'rgba(60,44,16,0.9)' : 'rgba(30,26,20,0.9)', COL.warm);
+          ov.text(label, x, y, waiting ? COL.warm : v == null || v === '' ? '#5a554c' : here ? COL.warm : COL.ink);
+        }
+        y += lh; return;
+      }
+      if (r.kind === 'reset') y += lh * 0.3;
+      const t = r.kind === 'reset' ? 'Reset to defaults' : 'Back';
+      ov.text((sel ? '▶ ' : '  ') + t, x0, y, sel ? COL.warm : COL.ink); y += lh;
+    });
+    y += lh * 0.3;
+    const w = this.waiting;
+    const help = w ? (pad ? `Press a gamepad button for ${this.rows.find(r => r.a === w.a).name}   ESC cancel   DEL clear`
+      : `Press a key for ${this.rows.find(r => r.a === w.a).name}   ${w.a === 'back' || w.a === 'pause' ? '' : 'ESC cancel   '}DEL clear`)
+      : '↑↓ choose   ←→ slot   ENTER change   ESC back';
+    ov.center(help, y, COL.dim);
+    if (this.msg && this.msgT > 0) { ctx.globalAlpha = Math.min(1, this.msgT); ov.center(this.msg, y + lh, this.warn ? '#e8806a' : COL.cold); ctx.globalAlpha = 1; }
+  }
 }

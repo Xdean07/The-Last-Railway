@@ -33,6 +33,8 @@ no combat and no way to fail. Take your time.
 - **Volume:** separate sliders for master, music, effects and ambience.
 - **Graphics quality:** Low, Normal or High, for older or integrated GPUs.
 - **Fullscreen or windowed:** switch with F11 or Alt+Enter, or from Settings.
+- **Rebindable controls:** remap any action's keys or gamepad buttons under Controls > Rebind controls. Conflicts
+  swap, and you can reset to the defaults.
 
 ### Known limitations
 
@@ -42,8 +44,6 @@ no combat and no way to fail. Take your time.
   shell has been run under Linux. Treat Windows as untested until this note is updated.
 - **Windows only:** the desktop build is Windows 10 and 11, 64-bit only. The browser build is tested in
   Chromium-based browsers only.
-- **No key rebinding screen:** controls can't be remapped in game yet. The keyboard has several bindings for each
-  action.
 - **Gamepads:** standard-mapping (XInput-style) gamepads are expected. Other controllers may have different button
   labels.
 - **English only.**
