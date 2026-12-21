@@ -212,8 +212,12 @@ const C02 = {
 function towerLookout(g, loc) {
   const w = g.world, p = g.player, yx0 = loc.x0 + 100;
   const tx = yx0 + 1000, ty = 436, fx = loc.x1 + 900, fy = 250;
-  const far = new Loc('c.farlamp', fx - 40, fx + 40, { y0: fy - 30, y1: fy + 20 });
-  far.prop('lamp.station', fx - 12, fy - 2); far.light(fx - 12, fy - 1, 40, 150, [1.0, 0.76, 0.46], 1.15, { haze: 0.1 });
+  const far = new Loc('c.farlamp', fx - 40, fx + 260, { y0: fy - 30, y1: fy + 20 });
+  far.prop('lamp.station', fx - 12, fy - 2);
+  // art: a warm amber pool with a strong halo in the falling snow (the only warm thing in the whole view), the post
+  // not shadowing its own lamp, and a single line of footprints coming in from the east to where the figure stands
+  far.light(fx - 12, fy - 1, 44, 170, [1.0, 0.58, 0.3], 1.1, { haze: 0.5, skip: 4 });
+  far.prop('c.far.prints', fx + 4, fy + 6, { layer: 'ground' });
   far.prop('fig.waiting', fx, fy); far.occlude(fx - 6, fy - 4, 12, 6, 26, { round: true });
   w.addLocation(far);
   g.addInteract({ id: 'ny.tower', x: tx, y: ty, r: 20, z: 12, label: 'Climb the water tower',

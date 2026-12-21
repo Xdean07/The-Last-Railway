@@ -1011,20 +1011,21 @@ function yardArt(at) {
   }
   // footprints (ground layer): paired boot dents from the platform to the workshop door, and Eli's trail from the
   // platform through the store's doorway to the locker lift
-  const trail = (W, H, pts) => {
+  const trail = (W, H, pts, lift = 0) => {
     const sp = new Sprite(W, H);
     let s = 0;
     for (let i = 0; i + 1 < pts.length; i++) {
       const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / L, ny = (bx - ax) / L;
       for (let d = 0; d < L; d += 7, s++) {
         const t = d / L, side = s % 2 ? 1 : -1, px = ax + (bx - ax) * t + nx * side * 2.5, py = ay + (by - ay) * t + ny * side * 2.5;
-        for (const [ox, oy, sh] of [[0, 0, 0.12], [1, 0, 0.18], [0, 1, 0.1], [1, 1, 0.16], [0, 2, 0.22]]) sp.set(Math.round(px + ox), Math.round(py + oy), ramp(SNOWC, sh), 0, MAT.SNOW, 0, 0.6);
+        for (const [ox, oy, sh] of [[0, 0, 0.12], [1, 0, 0.18], [0, 1, 0.1], [1, 1, 0.16], [0, 2, 0.22]]) sp.set(Math.round(px + ox), Math.round(py + oy), ramp(SNOWC, sh + lift), 0, MAT.SNOW, 0, 0.6);
       }
     }
     sp.anchor = { x: 0, y: H };
     return sp;
   };
   at.add('ny.prints', trail(120, 230, [[100, 4], [92, 60], [76, 120], [66, 170], [60, 226]]));
+  at.add('c.far.prints', trail(250, 24, [[246, 6], [180, 12], [120, 9], [60, 14], [4, 16]], 0.22));   // the far figure's own trail, in from the east
   at.add('ny.prints.store', trail(120, 280, [[100, 4], [90, 70], [82, 134], [80, 204], [72, 240], [65, 266]]));
   // boarded foot crossing over the main line beyond the train's front (ground layer, world x0+1142, y -64..36):
   // weathered planks laid along the rails, cut round them with a flangeway gap inside each rail, dusted with snow
