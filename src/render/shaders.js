@@ -138,7 +138,12 @@ float shadowRay(vec3 p, vec3 l, float tStart, float steps){
       bool gap = (q.z >= o.y && q.z < o.z && o.z > o.y);
       if (!gap){
         float clear = q.z - o.x;
-        s = min(s, clamp(0.5 + clear*0.35*(12.0/max(dist,6.0)), 0.0, 1.0));
+        float sv = clamp(0.5 + clear*0.35*(12.0/max(dist,6.0)), 0.0, 1.0);
+        // small occluders (people, benches, posts' feet: top below 30px) cast contact-length shadows that fade out
+        // with distance, so a low light never throws a long stair-stepped wedge from a figure; tall ones (trees,
+        // buildings, the coach) keep their full shadows
+        if (o.x < 30.0) sv = max(sv, smoothstep(4.0, 30.0, dist));
+        s = min(s, sv);
         if (s <= 0.0) return 0.0;
       }
     }

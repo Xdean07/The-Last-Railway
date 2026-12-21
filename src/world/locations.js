@@ -58,7 +58,7 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   L.prop('gb.kiosk', x0 + 1200, 170); L.block(x0 + 1200, 148, 40, 22, 24);
   L.light(x0 + 1220, 176, 14, 60, [1.0, 0.85, 0.6], 1.0, { haze: 0.1 });
   // street lamps
-  for (const lx of [x0 + 150, x0 + 640, x0 + 1000, x0 + 1380]) { L.prop('lamp.station', lx, 262); L.block(lx - 2, 258, 4, 4, 42); L.light(lx, 263, 40, 150, WARM, 1.2, { haze: 0.2 }); }
+  for (const lx of [x0 + 150, x0 + 640, x0 + 1000, x0 + 1380]) { L.prop('lamp.station', lx, 262); L.block(lx - 2, 258, 4, 4, 42); L.light(lx, 263, 46, 150, WARM, 1.2, { haze: 0.2 }); }   // light just above the post top, so the post doesn't shadow its own pool
   L.prop('sign.exit', x0 + 395, 186, { ay: 11 + 30 });
   // houses beyond the street
   for (let i = 0; i < 8; i++) { const hxx = x0 - 60 + i * 210; L.prop(i % 2 ? 'house.suburb' : 'house.suburb2', hxx, 470); L.block(hxx, 430, 70, 40, 34); L.light(hxx + 16, 476, 16, 60, WARM, 0.8, { haze: 0.05 }); }
