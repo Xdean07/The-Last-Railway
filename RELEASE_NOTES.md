@@ -1,6 +1,12 @@
 # The Last Railway: release notes
 
-## v1.0
+## v0.9.0 (milestone)
+
+Every chapter, P01 to R03, is in and playable end to end, with the ending, credits and return to the title. Each act
+passes its scripted play-through in headless Chrome. The Windows zip is built, but it **has not been run on Windows
+yet**. Next come a continuous full-length run, a performance report, a real Windows check and polish. Then v1.0.
+
+## v1.0 (planned)
 
 > Draft written ahead of release. Before tagging, the lead confirms the "Known limitations" list against the final
 > build and the hardware it was actually tested on.

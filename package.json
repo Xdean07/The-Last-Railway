@@ -1,6 +1,6 @@
 {
   "name": "the-last-railway",
-  "version": "0.1.0",
+  "version": "0.9.0",
   "description": "The Last Railway: a cinematic top-down pixel-art adventure.",
   "main": "index.js",
   "scripts": {

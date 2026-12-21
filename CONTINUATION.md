@@ -1,0 +1,135 @@
+# Continuing The Last Railway
+
+This is the hand-over for whoever picks the project up next. The README covers playing, building and packaging. This
+file covers where the game stands, how the code is put together, and what is left.
+
+## Where it stands (v0.9.0)
+
+- **The whole story is playable end to end.** All 24 scenes, P01 to R03, run in one seamless world with no loading
+  screens. The credits roll at the end, and the game then returns to the title, which changes slightly once the game
+  has been finished.
+- **Each act has a scripted play-through test** under `tests/`, and each one passes on its own with 0 page errors in
+  headless Chrome.
+- **A single continuous P01 to R03 run** is the next thing to verify. See "Next steps".
+- **The Windows x64 portable zip builds** with `tools/package-win.mjs`. Its hashes are in `SHA256SUMS.txt`, `unzip -t`
+  passes, and the bundled `game.js` is byte-identical to `build/game.js`.
+- **Windows status:** the zip has **not been run on real Windows hardware**. Until someone does, treat the desktop
+  build as untested on Windows. The desktop shell itself has been run under Electron for Linux (see
+  `docs/PACKAGING.md`).
+
+## Story anchors (do not change)
+
+- **The departure:** Eli's exact line, "Alright, Grandpa, I'll be there soon!", sets the journey going.
+  - Departure is 19:42 from Graybridge, platform 2, route L17 to Linden.
+- **The liminal railway:** he falls asleep and wakes in the liminal railway, where the clock reads 20:16.
+- **The arrival:** he seems to arrive at Linden on time, at 20:17, and meets Grandpa. Grandpa is alive and well.
+- **The final shot:** the clock goes from 20:17 back to 20:16, and the sleeping Eli is in the original seat.
+- **Never:** a jumpscare, a dead-protagonist twist, or a dead Grandpa.
+- **Mara:**
+  - Her watch reads 18:05/18:06.
+  - She carries her daughter's drawing.
+  - Her ticket is Marsh End to Halewood, route H06.
+- **Motifs:**
+  - "Your arrival has not yet occurred."
+  - "Still waiting for you."
+  - "Keep the lamp on; we're leaving now."
+  - The duplicate passing train.
+  - The log line containing "liminal space".
+  - The same seat composition at P03, E01, R01 and R03. This is `SEAT_SHOT` in `src/story/common.js`.
+
+## Scene map
+
+| Act | Scenes | File | Notes |
+| --- | --- | --- | --- |
+| Prologue | P01–P03 | `src/story/act0.js` | Graybridge, phone call, boarding, ordinary ride, falling asleep |
+| Empty Carriage | E01–E03 | `src/story/act1.js` | waking at 20:16, flashlight, emergency power, driverless cab |
+| No Scheduled Arrival | J01–J03 | `src/story/act2.js` | Ashfield, Mara, junction route puzzle |
+| The Cold Mile | C01–C04 | `src/story/act3.js` | heater failure, yard parts, duplicate train, brass lamp |
+| Between Departures | L01–L04 | `src/story/act4.js` | radio broadcast, listening post (walk-in), receiver, logbook, phone, points, transmission |
+| The Final Junction | F01–F04 | `src/story/act5.js` | remembered landscape, Concourse console, signal cut, parting, last tunnel |
+| Right on Time | R01–R03 | `src/story/act6.js` | Linden, reunion and hug, walk home, the clock goes back, credits |
+
+`src/story/scenes_data.js` holds the scene table: the facts each scene requires and guarantees, and the checkpoints.
+`src/story/campaign.js` runs scenes in order, saves checkpoints and resets state between scenes (`resetForScene`).
+
+## How the code fits together
+
+- **Rendering:**
+  - A custom WebGL2 deferred renderer (`src/render/`). Sprites carry albedo, height, normal and material data.
+  - Lights, occluders, fog, haze, weather and the grade are applied on top.
+  - Square pixels at an integer scale.
+  - The projection is `screenY = groundY - z`, and the camera looks north. Anything north of a tall object is hidden
+    behind it, so place things the player must see south of tall props, or use a cutaway.
+  - `hole: true` cuts a window around the player, and it only works on `layer: 'fwd'` sprites.
+- **World:**
+  - `src/world/world.js` streams the biomes and locations along x.
+  - Locations are built with `Loc(id, x0, x1, {y0, y1})` from `src/world/loc.js`, using:
+    - `prop`
+    - `light`
+    - `block`, with `when`, `edge` and `track`
+    - `region`
+    - `occlude`
+    - `roof`
+    - `update`
+  - A `Loc`'s bounds also clear procedural scenery inside its rectangle.
+  - Edge colliders open only at the open south doors of a stopped train whose track matches `c.track ?? 0`.
+- **Trains:**
+  - `src/world/train.js` defines the coach in train-local coordinates. `world.trains` holds `main`, `echo` and `mara`.
+  - Actors and interactables can belong to a train (`parent: 'main'`) and then move with it.
+- **Director:**
+  - Scenes are generator coroutines (`src/story/director.js`).
+  - `yield <number>` waits that many seconds, `yield () => cond` waits until `cond` is true, and `yield null` waits
+    one frame.
+  - Use `yield* g.say(...)`, `g.choose(...)` and `g.cardWait(...)` for dialogue and cards.
+  - Use `g.lock(name)` / `g.unlock(name)` for control and `g.director.directed++/--` for cutscene state.
+  - `g.bark(...)` is a non-blocking line.
+- **NPCs:**
+  - `pathBrain(points)` in `src/game/npc.js` moves an actor directly, without collisions.
+  - **Always give `parent: 'world'` or `'main'` on a point where the actor changes parent.** Otherwise the coordinates
+    are read in the actor's current frame.
+- **Panels and puzzles:**
+  - Panels live in `src/game/puzzles.js`: Lever, Cab, Depart, Receiver, Route, Platform and others.
+  - Footers show the player's bound keys through `g.input.label(...)`.
+- **Environments:** grades and lighting presets live in `src/game/envs.js` and are switched with
+  `g.setEnv(name, seconds)`.
+- **Audio:**
+  - Everything is synthesised in `src/audio/audio.js`: no recordings.
+  - Use `g.audio.sfx(id)` for effects and `g.audio.music(cue, fade)` for music.
+  - `g.radioStatic` and `g.crowd` are levels that the game loop feeds to the engine every frame.
+  - See `docs/AUDIO.md`.
+- **Hooks used by the ending:**
+  - `g.forceInside` (0..1) shows the main coach's interior when the player is outside it.
+  - `g.toTitle()` returns to the title after the credits.
+
+## Testing
+
+```sh
+npm run build
+node tools/play.mjs tests/act6.mjs --out=shots/a6 --query=scene=R01 > /tmp/a6.log 2>&1
+```
+
+- **Scripts:** `tests/prologue.mjs` and `tests/act1.mjs` to `tests/act6.mjs`, plus focused ones: `c03.mjs`,
+  `c03pass.mjs`, `e03.mjs`, `j03.mjs`, `title.mjs`, `title_flow.mjs` and `rebind.mjs`.
+- **Runner API** (`tools/play.mjs`):
+  - Stepping and input: `step`, `press`, `hold`.
+  - Screenshots: `shot`.
+  - Waiting: `until(cond, maxFrames)`.
+  - Moving the player: `walk(points)`, `tp`, `face`. `walk` reports a failure when it gets blocked.
+  - Inspecting state: `eval`, `state`.
+- **Debug:** open the page with `?debug=1`. Chapters then lists every scene, and F2 in play opens the debug menu:
+  lighting views (albedo, G-buffer, emissive, light, haze, occlusion, HDR), a performance overlay and a jump to every
+  scene. You can also start at a scene with `?scene=ID`.
+- **Long runs:** send the output to a log file. Piping through `tail` hides everything until the run ends.
+
+## Next steps
+
+1. **Continuous run.** Do one P01 to R03 run without scene jumps, and record timings and frame cost per scene. A
+   helper is writing `tests/chain.mjs` for this. Fix whatever it finds.
+2. **Real Windows check.** Unzip, run, play the first ten minutes and the ending, and check saves in `%APPDATA%`. Then
+   update the status lines in this file, the README, `RELEASE_NOTES.md` and `docs/PACKAGING.md`.
+3. **Polish candidates:**
+   - The Concourse floor still reads fairly plain.
+   - The station canopy grid is busy over the train at Graybridge and Linden. It eases to 45% when you look into the
+     train; consider an art pass.
+   - Add more incidental crowd figures at Linden. Only audio carries the crowd right now.
+4. **Length check.** The target is about 60 minutes. Measure it in the continuous run, at an unhurried pace.
