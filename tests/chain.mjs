@@ -184,15 +184,12 @@ export default async (api) => {
     // J01: once the clock moment is over, the payphone, the umbrella, the clock and the notice case
     detours.push({ scene: 'J01', ready: () => G(() => { const g = window.__game; return !g.locks.size && !!g.objective?.text?.startsWith('Look around'); }), async run() {
       const x0 = await G(() => window.__game.loc.ashfield.x0 + 100);   // buildAshfield's own x0
-      await wrap.walk([{ x: x0 + 440, y: 100 }]);
-      await visit('af.phone', { x: x0 + 432, y: 186 }, 'down');
-      await wrap.walk([{ x: x0 + 450, y: 194 }]);
+      // the payphone and the notice case face the platform: Eli stands in front of each, facing up
+      await wrap.walk([{ x: x0 + 440, y: 100 }, { x: x0 + 450, y: 190 }]);
+      await visit('af.phone', { x: x0 + 432, y: 190 }, 'up');
       await visit('af.umbrella', { x: x0 + 655, y: 197 }, 'up');
       await visit('af.clock', { x: x0 + 720, y: 186 }, 'up');
-      // from the platform side, as a player comes to it (the case is drawn over Eli there; the gap in front of
-      // it, by the fence, is too tight for walk() to get in and out of)
-      await wrap.walk([{ x: x0 + 1000, y: 194 }, { x: x0 + 1040, y: 186 }]);
-      await visit('af.notice', { x: x0 + 1060, y: 186 }, 'down');
+      await visit('af.notice', { x: x0 + 790, y: 190 }, 'up');
     } });
     // R02: before finding Grandpa, the three passengers on the platform (once they have stopped walking)
     detours.push({ scene: 'R02', ready: () => G(() => window.__game.player.parent === 'world'), async run() {

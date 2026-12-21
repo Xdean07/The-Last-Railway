@@ -47,7 +47,7 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   L.clockProp = L.prop((w) => `clock.${w.clockText || '19:41'}${w.clockSec != null ? ':' + w.clockSec : ''}`, x0 + 560, 150, { ax: 7, ay: 15 + 30 });
   L.clockAnchor = { x: x0 + 560, y: 150 };
   // signage & board
-  L.prop(opts.sign || 'sign.graybridge', x0 + 657, 140, { ay: 11 + 30 });
+  L.prop(opts.sign || 'sign.graybridge', x0 + 657, 156, { ay: 11 + 46 });   // hangs at the canopy's front edge, in front of it
   L.prop('sign.p2', x0 + 426, 150, { ay: 11 + 26 });
   L.prop(opts.board || 'gb.board', x0 + 260, 186, { ay: 37 + 24 });
   L.block(x0 + 262, 180, 70, 6, 0);
@@ -94,18 +94,18 @@ export function buildAshfield(x0) {
   L.roof(x0 + 440, 54, 576, 98);
   L.clockAnchor = { x: x0 + 720, y: 150 };
   L.prop((w) => `clock.20:16:${w.ashClockSec ?? 0}`, x0 + 720, 150, { ax: 7, ay: 45 });
-  L.prop('sign.ashfield', x0 + 520, 150, { ay: 11 + 30 });
+  L.prop('sign.ashfield', x0 + 520, 156, { ay: 11 + 36 });
   L.prop('af.board', x0 + 860, 186, { ay: 37 + 24 }); L.block(x0 + 862, 180, 70, 6, 0);
   L.boardAnchor = { x: x0 + 896, y: 190 };
   // small things on the platform: a payphone by the house, a bench with an umbrella, the notice case
-  L.prop('af.payphone', x0 + 432, 198); L.block(x0 + 427, 192, 10, 6, 30);
-  L.light(x0 + 432, 182, 10, 26, [0.5, 1.0, 0.6], 0.35, { haze: 0.02 });
-  L.payphone = { x: x0 + 432, y: 200 };
+  L.prop('af.payphone', x0 + 432, 174); L.block(x0 + 427, 168, 10, 6, 30);   // faces the platform: Eli stands in front
+  L.light(x0 + 432, 178, 10, 26, [0.5, 1.0, 0.6], 0.35, { haze: 0.02 });
+  L.payphone = { x: x0 + 432, y: 180 };
   L.prop('bench', x0 + 640, 186); L.block(x0 + 640, 176, 26, 10, 12);
   L.prop('prop.umbrella', x0 + 664, 184, { sort: 187 });
   L.umbrella = { x: x0 + 655, y: 190 };
-  L.prop('ld.notice', x0 + 1060, 198); L.block(x0 + 1056, 194, 8, 4, 30);
-  L.notice = { x: x0 + 1060, y: 202 };
+  L.prop('ld.notice', x0 + 790, 174); L.block(x0 + 786, 170, 8, 4, 30);
+  L.notice = { x: x0 + 790, y: 180 };
   // maintenance shed with warm room (south-east), open door
   const sx = x0 + 1080, sy = 300;
   L.prop('af.shed', sx, sy);
