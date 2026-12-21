@@ -45,6 +45,7 @@ export function buildAtlas() {
   at.add('locker', boxSprite(20, 16, 26, (u, v) => ramp(T.PAL.metal, 0.3), (u, v) => (u === 10 ? ramp(T.PAL.metal, 0.15) : (v === 12 && (u === 7 || u === 13)) ? ramp(T.PAL.metal, 0.75) : ramp(T.PAL.olive, 0.45 + (v % 6 === 0 ? -0.1 : 0))), MAT.METAL));
   at.add('bench.in', boxSprite(40, 12, 14, (u, v) => (v < 4 ? ramp(T.PAL.burg, 0.5) : ramp(T.PAL.burg, 0.6)), (u, v) => (v < 3 ? ramp(T.PAL.burg, 0.4) : ramp(T.PAL.wood, 0.3)), MAT.FABRIC));
   at.add('lampUpgrade', lampUpgrade());
+  at.add('prop.sketch', snowSketch());
   at.add('prop.lantern', handLantern());
   listeningInterior(at);
   at.add('ld.board', departureBoard([['20:17', 'ARR GRAYBRIDGE', '2'], ['20:40', 'MARSH END', '1'], ['21:05', 'NORTH COAST', '3']]));
@@ -90,6 +91,17 @@ function darkenWindows(sp) {
   for (let i = 0; i < sp.w * sp.h; i++) {
     if (sp.emi[i * 4 + 3]) { sp.emi[i * 4 + 3] = 0; sp.alb[i * 4] = 20; sp.alb[i * 4 + 1] = 30; sp.alb[i * 4 + 2] = 40; }
   }
+  return sp;
+}
+// a damp sheet of sketchbook paper lying in the snow: pencil lines, one corner curled
+function snowSketch() {
+  const sp = new Sprite(9, 6);
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 9; x++) {
+    if ((x === 8 && y === 0) || (x === 0 && y === 5)) continue;
+    const line = (y === 2 || y === 4) && x > 1 && x < 7 && (x + y) % 3 !== 0;
+    sp.set(x, y, line ? C('#8a8a92') : (x === 7 && y === 1 ? C('#c8c4bc') : C('#e8e4da')), 1, MAT.MATTE);
+  }
+  sp.anchor = { x: 4, y: 5 };
   return sp;
 }
 function lampUpgrade() {

@@ -1,4 +1,5 @@
 // ACT 3 — The Cold Mile: heater failure, North Yard, the passing duplicate, warmth restored.
+import { Loc } from '../world/loc.js';
 import { SEAT, SEAT_SHOT, spawn, actor, seatPlayer, standPlayer, announce } from './common.js';
 import { CRUISE, tableProps } from './act0.js';
 import { liminalRide, giveFlashlight } from './act1.js';
@@ -246,11 +247,38 @@ const C03 = {
     g.audio?.setWheelMode('liminal');
     g.release();
     yield 1.4;
-    yield* g.say('Mara', 'Did you find it?', { color: 'mara', italic: true, edge: '#4a5a6a' });
+    const radio = (text, o = {}) => g.say('Mara', text, { color: 'mara', italic: true, edge: '#4a5a6a', ...o });
+    yield* radio('Did you find it?');
     yield 1.2;
-    yield* eli(g, '...Yeah. Coming back.');
+    yield* eli(g, '...Yeah. I found it.', { gap: 0.6 });
+    yield* eli(g, 'Mara, a train just went past. On the other line.');
+    yield* radio('A train? Which way?', { gap: 0.4 });
+    yield* eli(g, 'Our way. Coach A, all lit up.', { gap: 0.4 });
+    yield* eli(g, 'Someone was asleep in my seat.', { gap: 1.2 });
+    yield* radio('...', { gap: 0.8 });
+    yield* radio("Come back and tell me where it's warm. Please.");
+    yield* eli(g, 'Coming back.');
     g.unlock('echo'); g.director.directed--;
     g.facts.add('duplicate_seen');
+    // optional: something from the passing train, lying in the snow where it went by
+    const sx = p.x + 22, sy = p.y + 6, met = g.choices.met || {};
+    let found = false;
+    const sk = new Loc('c03.sketch', sx - 6, sx + 6, { y0: sy - 4, y1: sy + 4 });
+    sk.prop('prop.sketch', sx, sy, { sort: sy - 3 });
+    const glint = sk.light(sx, sy, 6, 26, [0.85, 0.9, 1.0], 0.5, { haze: 0 });
+    w.addLocation(sk);
+    g.addInteract({ id: 'c03.sketch', x: sx, y: sy, r: 16, z: 4, label: 'Paper in the snow', enabled: () => !found && !g.locks.size, act: (g) => g.director.run('c03.sketch', (function* () {
+      found = true; g.lock('sketch'); g.audio?.sfx('pickup'); glint.i = 0;
+      w.removeLocation('c03.sketch');
+      yield* g.cardWait('A SHEET OF SKETCHBOOK PAPER', ['Soft pencil, damp at one corner. It is not even cold.', 'Coach A in the rain, every seat filled in.', 'At the third table, by the window: a boy, asleep.', '', 'In the margin, very small: still asleep at Fenwick.'], { paper: true });
+      yield* eli(g, met.p4 ? "It's from the sketchbook. The student in coach A." : 'Somebody on that train was drawing.', { gap: 0.6 });
+      yield* eli(g, "Fenwick. That's the stop before Linden.", { gap: 0.8 });
+      g.choices.sketchFound = true;
+      g.unlock('sketch');
+    })()) });
+    g.setObjective('Go back to the train', ['Back over the crossing, before the cold gets in.']);
+    yield () => p.parent !== 'world' || p.y > -30;
+    g.removeInteract('c03.sketch'); w.removeLocation('c03.sketch'); g.clearObjective();
   },
 };
 
