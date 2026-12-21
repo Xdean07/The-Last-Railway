@@ -104,7 +104,17 @@ export function buildAshfield(x0) {
   L.trainRear = x0 + 200;
   L.region(x0 - 100, 36, 1600, 170, 't.platform');
   // forest floor with mossy grass clearings in soft patches (the ground blend rounds their edges)
-  L.region(x0 - 100, 206, 1600, 360, (wx, wy) => (vnoise(wx / 150, wy / 90, 17) > 0.6 ? 't.grass.' : 't.forest.') + (((Math.floor(wx / 64) * 7 + Math.floor(wy / 64) * 13) % 4 + 4) % 4));
+  // a junction gone to seed: cinder and ballast spilled along the fence, rough grass, and dark woodland floor
+  // breaking in from the south in ragged patches (the ground blend rounds their edges)
+  L.region(x0 - 100, 206, 1600, 360, (wx, wy) => {
+    const v = ((Math.floor(wx / 64) * 7 + Math.floor(wy / 64) * 13) % 4 + 4) % 4;
+    if (wy < 226 + vnoise(wx / 40, 0, 23) * 26) return 't.ballast.' + v;
+    const n = vnoise(wx / 110, wy / 70, 17) * 0.7 + vnoise(wx / 40, wy / 30, 19) * 0.3 - (wy - 230) / 900;
+    return (n > 0.3 ? 't.grass.' : 't.forest.') + v;
+  });
+  // worn footpaths (ground-layer sprites, no colliders): the desire line along the fence, and one into the woods
+  L.prop('af.path.fence', x0 + 100, 208 + 44, { layer: 'ground' });
+  L.prop('af.path.woods', x0 + 430, 220 + 280, { layer: 'ground' });
   for (let x = x0 - 100; x < x0 + 1500; x += 32) L.decal('t.pedge', x, 36);
   L.trainHere = (w) => { const t = w.trains.main; return t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1300; };
   L.block(x0 - 100, 26, 1600, 10, 0, { edge: true });
@@ -169,6 +179,17 @@ export function buildAshfield(x0) {
     const ux = x0 - 60 + h1 * 1520, uy = 232 + h2 * 320;
     if (ux > x0 + 1020 && ux < x0 + 1200 && uy < 330) continue;
     L.prop((i % 5 === 0 ? 'rock.' : i % 3 === 0 ? 'bush.' : 'fern.') + (i % 3), Math.round(ux), Math.round(uy));
+  }
+  // seeding grass clumps: thick along the fence foot and the path margins, scattered across the rest
+  const pathPts = [[1110, 224], [900, 232], [700, 226], [500, 236], [300, 230], [120, 238], [600, 232], [570, 300], [530, 380], [480, 490]];
+  const segD = (ux, uy, [ax, ay], [bx, by]) => { const L2 = (bx - ax) ** 2 + (by - ay) ** 2, t = Math.max(0, Math.min(1, ((ux - ax) * (bx - ax) + (uy - ay) * (by - ay)) / L2)); return Math.hypot(ux - ax - t * (bx - ax), uy - ay - t * (by - ay)); };
+  const nearPath = (ux, uy) => pathPts.some((p, i) => i + 1 < pathPts.length && i !== 5 && segD(ux, uy, p, pathPts[i + 1]) < 11);
+  for (let i = 0; i < 150; i++) {
+    const h1 = Math.abs(Math.sin(i * 91.7 + 0.3) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 17.3 + 2.9) * 24634.6345) % 1;
+    const ux = -80 + h1 * 1560, uy = i < 60 ? 214 + h2 * 16 : 232 + h2 * 330;
+    if (ux > 1020 && ux < 1200 && uy < 330) continue;   // keep the shed yard and its door clear
+    if (nearPath(ux, uy)) continue;
+    L.prop('af.tuft.' + (i % 6), x0 + Math.round(ux), Math.round(uy));
   }
   L.surface = (x, y) => (y < 206 ? 'stone' : 'gravel');
   return L;

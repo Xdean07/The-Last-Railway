@@ -988,3 +988,68 @@ export function fragmentGround(w, h, kind, seed = 1) {
   sp.anchor = { x: 0, y: h };
   return sp;
 }
+
+// Worn earth footpath along a polyline (points in sprite pixels). Packed damp earth with cinder flecks, two faint
+// tread lines, ragged grassy margins, and puddles in the low spots that mirror the lamps and the dusk sky.
+// Laid on the ground layer; anchor bottom-left, so place it at (originX, originY + h).
+export function earthPath(w, h, pts, o = {}) {
+  const seed = o.seed ?? 1, W0 = o.width ?? 6, puddles = o.puddles ?? 0.3;
+  const sp = new Sprite(w, h);
+  // distance to the polyline and the along-path coordinate
+  const segs = [];
+  let acc = 0;
+  for (let i = 0; i + 1 < pts.length; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay); segs.push({ ax, ay, bx, by, L, s0: acc }); acc += L; }
+  const near = (x, y) => {
+    let best = 1e9, s = 0, side = 0;
+    for (const g of segs) {
+      const t = Math.max(0, Math.min(1, ((x - g.ax) * (g.bx - g.ax) + (y - g.ay) * (g.by - g.ay)) / (g.L * g.L)));
+      const px = g.ax + (g.bx - g.ax) * t, py = g.ay + (g.by - g.ay) * t, d = Math.hypot(x - px, y - py);
+      if (d < best) { best = d; s = g.s0 + t * g.L; side = (x - px) * -(g.by - g.ay) + (y - py) * (g.bx - g.ax) > 0 ? 1 : -1; }
+    }
+    return [best, s, side];
+  };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const [d, s, side] = near(x, y);
+    const halfW = W0 * (0.75 + vnoise(s * 0.03, 0, seed) * 0.5);
+    const edge = halfW + (vnoise(x * 0.35, y * 0.35, seed + 1) - 0.5) * 3 + (hash2(x, y, seed + 2) - 0.5) * 1.5;
+    if (d > edge) continue;
+    const k = d / Math.max(halfW, 1);
+    // puddle: low spots along the centre
+    const pv = vnoise(s * 0.06, side * 0.3, seed + 3) + (vnoise(x * 0.2, y * 0.3, seed + 4) - 0.5) * 0.35;
+    if (puddles > 0 && pv > 1 - puddles && k < 0.75) {
+      const rim = pv < 1 - puddles + 0.05;
+      sp.set(x, y, rim ? ramp(EP.soil, 0.2) : mix(C('#4a4860'), C('#7a6470'), Math.min(1, Math.max(0, (vnoise(x * 0.15, y * 0.4, seed + 14) - 0.3))) )   /* dusk sky in the water */, 0, rim ? MAT.WET : MAT.WATER, 0, 0);
+      continue;
+    }
+    let t = 0.55 + (fbm(x * 0.12, y * 0.12, seed + 6) - 0.5) * 0.3 + (hash2(x, y, seed + 7) - 0.5) * 0.12;
+    if (Math.abs(k - 0.4) < 0.1 && hash2(Math.floor(s / 3), side, seed + 8) > 0.35) t -= 0.12;   // tread lines
+    if (k > 0.8) t -= 0.12;                                                                       // margin, shaded
+    let c = mix(ramp(EP.needle, t * 0.9), ramp(EP.stone, t), 0.45);                              // packed, trodden pale
+    const f = hash2(x, y, seed + 9);
+    if (f > 0.9) c = ramp(EP.ballast, 0.2 + hash2(x, y, seed + 10) * 0.6);                        // cinders
+    else if (f < 0.04) c = ramp(EP.stone, 0.6);                                                   // pebble
+    if (k > 0.7 && hash2(x, y, seed + 11) > 0.6) c = ramp(EP.grass, 0.3 + hash2(x, y, seed + 12) * 0.4);   // grass creeping in
+    sp.set(x, y, c, 0.2, f > 0.9 ? MAT.WET : MAT.MATTE, (hash2(x, y, seed + 13) - 0.5) * 0.3, 0.15);
+  }
+  sp.anchor = { x: 0, y: h };
+  return sp;
+}
+
+// A clump of rough grass gone to seed: blades leaning with the wind, a few pale seed heads, the odd dock leaf or
+// yellow ragwort flower. ~12x12, anchor at the clump's base.
+export function seedTuft(seed = 1) {
+  const W = 13, H = 13, sp = new Sprite(W, H), R = (i) => hash2(i, seed, 77);
+  const n = 7 + Math.floor(R(0) * 5);
+  for (let k = 0; k < n; k++) {
+    const bx = 6 + Math.round((R(k + 1) - 0.5) * 8), len = 4 + Math.floor(R(k + 20) * 6), lean = (R(k + 40) - 0.35) * 0.6;
+    for (let j = 0; j < len; j++) {
+      const x = Math.round(bx + lean * j), y = H - 1 - j, t = j / len;
+      sp.set(x, y, ramp(EP.grass, 0.35 + t * 0.5 + R(k * 7 + j) * 0.08), j, MAT.FOLIAGE, lean * 0.6, 0.2);
+      if (j === len - 1 && R(k + 60) > 0.55) { sp.set(x, y - 1, C(R(k + 80) > 0.5 ? '#c8bc94' : '#b0a47c'), j + 1, MAT.FOLIAGE, 0, -0.2); sp.set(x + (lean > 0 ? 1 : -1), y - 1, C('#9a8e68'), j + 1, MAT.FOLIAGE, 0, 0); }
+    }
+  }
+  if (R(99) > 0.6) for (const [x, y] of [[4, 11], [5, 11], [4, 10], [3, 11]]) sp.set(x, y, ramp(EP.moss, 0.6), 1, MAT.FOLIAGE, -0.3, 0.3);   // dock leaf
+  if (R(98) > 0.7) { sp.set(8, 4, C('#d8b030'), 8, MAT.FOLIAGE); sp.set(9, 4, C('#e8c440'), 8, MAT.FOLIAGE); sp.set(8, 3, C('#c09a28'), 9, MAT.FOLIAGE); }   // ragwort
+  sp.anchor = { x: 6, y: H };
+  return sp;
+}
