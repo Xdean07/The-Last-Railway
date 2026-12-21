@@ -19,6 +19,16 @@ file covers where the game stands, how the code is put together, and what is lef
   build as untested on Windows. The desktop shell itself has been run under Electron for Linux (see
   `docs/PACKAGING.md`).
 
+## Since v0.9.4 (on main, not yet packaged)
+
+- **New optional content:** a sketchbook page in the snow and a radio talk about the duplicate train (C03); a
+  water-tower lookout to a far lamp with someone waiting, recalled at the F01 reveal (C02); the driver's log and cap
+  in the empty cab (E03). Tests: `tests/act3.mjs`, `tests/tower.mjs`, `tests/cablog.mjs`.
+- **Art and renderer:** station canopy valance, yard crossing, snow ripples, far-lamp glow, cab props, Concourse signs
+  between columns; a performance pass (PR 36) took up to 40% off the busiest frames with no visible change.
+- **Next:** the helper is adding the new optional items to `tests/chain.mjs --curious`. After a clean plain and curious
+  chain on main, package v0.9.5 the same way as v0.9.4.
+
 ## Story anchors (do not change)
 
 - **The departure:** Eli's exact line, "Alright, Grandpa, I'll be there soon!", sets the journey going.
