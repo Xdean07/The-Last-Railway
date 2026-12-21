@@ -485,6 +485,7 @@ function drawSide(F, c, P, pose, f) {
 
 // ---------------------------------------------------------------------------------------------
 // Shading, normals, outline, and commit to the sprite.
+const RIM = C('#b4c6e4');
 function commit(sp, ox, F, pose) {
   const seated = SEATED.has(pose);
   const sameP = (x, y, p) => { const q = F.at(x, y); return q && q.part === p.part; };
@@ -506,6 +507,15 @@ function commit(sp, ox, F, pose) {
     const ny = p.up ? 0.2 : 0.55;
     sp.set(ox + x, y, col, hgt(y), p.mat, nx, ny);
     if (p.glow) sp.glow(ox + x, y, p.glow, 0.45);
+  }
+  // Rim: a faint cool catch-light on the upper-left silhouette (head, shoulders, the lit side of the coat), so
+  // the cast reads against busy or dark ground at gameplay zoom. Emissive and subtle: it separates the figure
+  // without making it glow, and every scene's grade still sets the mood.
+  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
+    const p = F.at(x, y); if (!p || p.glow) continue;
+    const top = !F.at(x, y - 1), left = !F.at(x - 1, y);
+    if (!top && !left) continue;
+    sp.glow(ox + x, y, mix(p.ramp[Math.min(2, p.ramp.length - 1)], RIM, 0.6), top ? 0.2 : 0.13);
   }
   // 1px outline, tinted by what it surrounds (never pure black)
   for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) {
