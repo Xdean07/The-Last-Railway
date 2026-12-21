@@ -24,6 +24,9 @@ export const CAST = {
   meet1: { skin: '#e6b294', skinS: '#bd8670', hair: '#2a1a14', hairH: '#3e2a20', coat: '#7a2e40', coatS: '#5a2030', coatH: '#963c52', shirt: '#e0d6c4', pants: '#2e2a34', pantsS: '#201e26', shoe: '#1e1a1a', style: 'long', scarf: '#d8c8a0' },
   meet2: { skin: '#9a6a50', skinS: '#74503c', hair: '#141010', hairH: '#2a2220', coat: '#5a6470', coatS: '#424a54', coatH: '#727e8c', shirt: '#d8d0c0', pants: '#2a2e3a', pantsS: '#1e2129', shoe: '#1a1a1a', style: 'short', coatOpen: true },
   meet3: { skin: '#f0c4a4', skinS: '#c8987c', hair: '#b8b0a4', hairH: '#d8d2c8', coat: '#3a5a4a', coatS: '#2a4236', coatH: '#4c705e', shirt: '#e8e0d0', pants: '#4a4238', pantsS: '#36302a', shoe: '#2a2220', style: 'bun', buttons: '#c8a050' },
+  // Graybridge passers-by on the street
+  pass1: { skin: '#d8a488', skinS: '#ae7a62', hair: '#4a3020', hairH: '#644230', coat: '#2e3a52', coatS: '#222a3c', coatH: '#3e4c68', shirt: '#d0c8b8', pants: '#2a2a30', pantsS: '#1e1e22', shoe: '#1a1614', style: 'cap', cap: '#2a2a2e', capKind: 'flat' },
+  pass2: { skin: '#b88060', skinS: '#8e5e46', hair: '#1a1210', hairH: '#2e2420', coat: '#8a6a3a', coatS: '#6a502a', coatH: '#a8844a', shirt: '#e0d8c8', pants: '#3a3430', pantsS: '#2a2522', shoe: '#2a1e18', style: 'long', scarf: '#5a7a8a' },
   child: { skin: '#e8b898', skinS: '#c09070', hair: '#6a4028', hairH: '#8a5636', coat: '#d8a83a', coatS: '#b08428', coatH: '#ecc458', shirt: '#e8e0d0', pants: '#4a5a7a', pantsS: '#36425a', shoe: '#7a2a2a', style: 'long', small: true, buttons: '#8a5a18' },
 };
 
