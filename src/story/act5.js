@@ -309,11 +309,12 @@ const F03 = {
     yield 3.0;
     g.focusOn({ x: spot.x - 10, y: spot.y + 40 }, { speed: 0.6 });   // characters high in frame, above the choice
     yield 1.6;
-    const c = yield* g.choose(['Tell her to show her daughter the drawing', 'Just say goodbye']);
+    const knowsNell = (g.choices.maraTalks || []).includes('nell');
+    const c = yield* g.choose([knowsNell ? 'Tell her to show Nell the drawing' : 'Tell her to show her daughter the drawing', 'Just say goodbye']);
     faceTo(m, p.x, p.y);
     if (c === 0) {
       g.choices.parting = 'drawing';
-      yield* eli(g, 'Show her the drawing. Tell her it got you here.');
+      yield* eli(g, knowsNell ? 'Show Nell the drawing. Tell her it got you here.' : 'Show her the drawing. Tell her it got you here.');
       yield* mara(g, '...I will.', { gap: 0.8 });
     } else {
       g.choices.parting = 'goodbye';

@@ -13,6 +13,7 @@ import * as A3 from './act3.js';
 import * as A4 from './act4.js';
 import * as A5 from './act5.js';
 import * as A6 from './act6.js';
+import { maraTalk, MARA_TALK_SCENES } from './mara_talk.js';
 
 export const SCENES = Object.fromEntries(SCENE_TABLE.map(s => [s.id, s]));
 const MODS = { ...A0.SCENES, ...A1.SCENES, ...A2.SCENES, ...A3.SCENES, ...A4.SCENES, ...A5.SCENES, ...A6.SCENES };
@@ -66,6 +67,7 @@ export function startScene(g, id, opts = {}) {
 
 function runScene(g, id) {
   g.sceneId = id;
+  if (MARA_TALK_SCENES.has(id)) maraTalk(g);
   const sc = SCENES[id], mod = MODS[id];
   g.director.run('scene:' + id, mod.run(g), {
     main: true,

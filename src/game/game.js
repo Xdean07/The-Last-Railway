@@ -151,18 +151,23 @@ export class Game {
   // ---------- player ----------
   _updatePlayer(dt) {
     const p = this.player;
-    if (p.seated || p.scripted) { p.speed = 0; return; }
+    if (p.seated || p.scripted) { p.speed = 0; p.vx = p.vy = 0; return; }
     const ctl = this.controllable && this.mode === 'play';
     let ax = ctl ? this.input.axis.x : 0, ay = ctl ? this.input.axis.y : 0;
     if (p.autoMove) { const r = this._steer(p, p.autoMove.x, p.autoMove.y); ax = r.x; ay = r.y; if (r.arrived) { const cb = p.autoMove.cb; p.autoMove = null; cb && cb(); } }
     const sprint = ctl && this.input.held.sprint && !this.noSprint;
     const sp = (p.autoMove?.speed) || (sprint ? SPRINT : WALK) * (this.survival?.speedMul ?? 1);
-    const dx = ax * sp * dt, dy = ay * sp * dt;
-    if (Math.abs(ax) + Math.abs(ay) > 0.05) {
-      this._moveActor(p, dx, dy);
+    // a little weight: Eli eases into a walk (~0.1 s) and settles out of it a touch faster
+    const moving = Math.abs(ax) + Math.abs(ay) > 0.05;
+    const k = 1 - Math.exp(-(moving ? 22 : 30) * dt);
+    p.vx = (p.vx || 0) + (ax * sp - (p.vx || 0)) * k; p.vy = (p.vy || 0) + (ay * sp - (p.vy || 0)) * k;
+    if (!moving && Math.hypot(p.vx, p.vy) < 3) p.vx = p.vy = 0;
+    const v = Math.hypot(p.vx, p.vy);
+    if (v > 0) this._moveActor(p, p.vx * dt, p.vy * dt);
+    if (moving) {
       if (Math.abs(ax) > Math.abs(ay) * 0.8) p.dir = ax > 0 ? 'right' : 'left'; else p.dir = ay > 0 ? 'down' : 'up';
-      p.pose = p.carry ? 'carry' : 'walk'; p.speed = sp; this.idleT = 0;
-      this.footT += dt * sp / 13;
+      p.pose = p.carry ? 'carry' : 'walk'; p.speed = v; this.idleT = 0;
+      this.footT += dt * v / 13;
       if (this.footT >= 1) { this.footT -= 1; this.audio?.sfx('footstep', { surface: this.surfaceAt(p) }); }
     } else { if (p.pose === 'walk' || p.pose === 'carry') p.pose = p.phone ? 'phone' : 'idle'; p.speed = 0; this.idleT += dt; }
   }
@@ -343,6 +348,8 @@ export class Game {
     this.director.run(name, (function* () { yield* self.say(speaker, text, { ...opts, wait: false }); })());
   }
   *choose(options) {
+    // a passing remark gives way to a question put to the player
+    if (this._lastBark && this.director.running(this._lastBark)) { this.director.stop(this._lastBark); this.overlay.caption = null; }
     this.overlay.choice = { options, index: 0, result: null };
     this.audio?.sfx('ui_move');
     while (this.overlay.choice && this.overlay.choice.result == null) yield null;
