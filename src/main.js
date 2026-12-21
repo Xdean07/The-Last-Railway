@@ -214,9 +214,36 @@ async function boot() {
   window.__press = (code, ticks = 2) => { g.input.virtual.add(code); g.input.press(code); window.__step(ticks); g.input.virtual.delete(code); };
   window.__hold = (code, on) => { if (on) g.input.virtual.add(code); else g.input.virtual.delete(code); };
   window.__manual = params.has('manual');
+  if (params.has('perf')) installPerfProbe(g, step, Math.max(1, +params.get('perf') || 10));
 
   if (params.get('scene')) { g.mode = 'play'; startScene(g, params.get('scene')); }
   else await toTitle();
   requestAnimationFrame(frame);
 }
+// Opt-in timing for automated runs (?manual=1&perf=N, off by default). Every simulation tick is timed
+// (update); every Nth tick also renders once with dt 0 (so toasts don't advance) and is timed twice: the
+// JS side of g.render, and the same plus a 1-pixel readback that waits for the GL work to finish. Numbers
+// are kept per scene in window.__perf, with the renderer's draw-list sizes. Nothing here runs without ?perf.
+function installPerfProbe(g, step, every) {
+  const P = window.__perf = {}, gl = g.renderer.gl, px = new Uint8Array(4);
+  let played = false; // the title before a run and the title after the credits are kept apart
+  const bucket = () => { if (g.sceneId) played = true; const k = g.sceneId || (played ? g.mode + ' (after)' : g.mode); return P[k] || (P[k] = { ticks: 0, upd: [], rjs: [], rgl: [], frame: [], sprites: [], lights: [], occ: [], fx: [] }); };
+  const timedRender = (dt) => {
+    const t0 = performance.now(); g.render(dt); const t1 = performance.now();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t2 = performance.now();
+    const b = bucket(), st = g.renderer.stats;
+    b.rjs.push(t1 - t0); b.rgl.push(t2 - t0);
+    b.sprites.push(st.sprites); b.lights.push(st.lights); b.occ.push(st.occ); b.fx.push(st.fx);
+    return t2 - t0;
+  };
+  let k = 0;
+  const tick = (sample) => {
+    const t0 = performance.now(); step(); const u = performance.now() - t0;
+    const b = bucket(); b.ticks++; b.upd.push(u);
+    if (sample && ++k % every === 0) b.frame.push(u + timedRender(0));
+  };
+  window.__stepNR = (n = 1) => { for (let i = 0; i < n; i++) tick(true); };
+  window.__step = (n = 1) => { for (let i = 0; i < n; i++) tick(false); timedRender(1 / 60); };
+}
+
 boot().catch((e) => { console.error(e); loading('Something went wrong while starting. ' + (e.message || '')); });
