@@ -21,6 +21,8 @@ const ACTS = [
   ['Prologue', prologue, 'P01', 'E01'], ['Act 1', act1, 'E01', 'J01'], ['Act 2', act2, 'J01', 'C01'], ['Act 3', act3, 'C01', 'L01'],
   ['Act 4', act4, 'L01', 'F01'], ['Act 5', act5, 'F01', 'R01'], ['Act 6', act6, 'R01', 'title'],
 ];
+// --curious: also take the optional content, the way a curious player would (see DETOURS below)
+const CURIOUS = process.argv.includes('--curious');
 const SHOT_AFTER = 3; // game seconds into a scene before its screenshot is taken
 
 const argOut = process.argv.find((a) => a.startsWith('--out='));
@@ -72,11 +74,12 @@ export default async (api) => {
   // the act scripts' api: the same calls, watched
   const wrap = {
     ...api,
-    step: async (n) => { const r = await api.step(n); await check(); return r; },
-    press: async (c, t) => { const r = await api.press(c, t); await check(); return r; },
+    step: async (n) => { await gate(); const r = await api.step(n); await check(); return r; },
+    press: async (c, t) => { await gate(); const r = await api.press(c, t); await check(); return r; },
     eval: async (js) => { const r = await api.eval(js); await check(); return r; },
     // same as api.until, plus a check between chunks so the scene's screenshot lands on time in long waits
     async until(cond, max = 3600, chunk = 30) {
+      await gate();
       let ok = false;
       for (let i = 0; i < max; i += chunk) {
         if (await api.page.evaluate(cond)) { ok = true; break; }
@@ -91,6 +94,7 @@ export default async (api) => {
     // it lets go of the keys when a card or a choice opens, or when a new lock holds for 2 s (a cutscene), and
     // the act carries on from there. A walk that simply can't arrive gives up after ~80 game seconds per point.
     async walk(points, max = 2400) {
+      await gate();
       const r = await api.page.evaluate(async ({ points, max }) => {
         const g = window.__game, inp = g.input, keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
         const locks0 = new Set(g.locks); let held = 0;
@@ -120,11 +124,100 @@ export default async (api) => {
       }
       return r.ok;
     },
-    shot: async (name) => { await api.step(0); await api.page.screenshot({ path: path.join(ALL, `${name}.png`) }); scenes.get(cur).lastActShot = `all/${name}.png`; await check(); },
+    shot: async (name) => { await gate(); await api.step(0); await api.page.screenshot({ path: path.join(ALL, `${name}.png`) }); scenes.get(cur).lastActShot = `all/${name}.png`; await check(); },
     tp: async (...a) => { const r = await api.tp(...a); await check(); return r; },
     face: (d) => api.face(d),
     hold: (c, o) => api.hold(c, o),
   };
+  // ---- curious detours: run once per scene, at the first act step where the scene is ready for them
+  const detours = [], detourRuns = [];
+  let inDetour = false, detourScene = null;
+  const G = (fn, ...a) => api.page.evaluate(fn, ...a);
+  const sim = () => G(() => window.__game.simTime);
+  const free = () => G(() => { const g = window.__game; return !g.locks.size && !g.overlay.caption && !g.overlay.card && !g.overlay.choice && !g.overlay.panel; });
+  // walk to a spot, face the thing, check its prompt focuses, use it, and see the whole exchange through
+  async function visit(id, stand, face) {
+    const t0 = await sim(), note = [];
+    await wrap.walk([stand]); await api.face(face); await api.step(6);
+    let f = await G(() => window.__game.focus?.id ?? null);
+    if (f !== id) {   // a player would shuffle a step: try a few nudges before calling it a prompt that won't focus
+      for (const [dx, dy] of [[0, -4], [0, 4], [-4, 0], [4, 0], [0, -8], [0, 8]]) {
+        await wrap.walk([{ ...stand, x: stand.x + dx, y: stand.y + dy, tol: 1.5 }]); await api.face(face); await api.step(6);
+        f = await G(() => window.__game.focus?.id ?? null); if (f === id) { note.push(`focused after a nudge (${dx}, ${dy})`); break; }
+      }
+    }
+    if (f !== id) {
+      const st = await S(); note.push(`prompt did not focus (focus: ${f})`);
+      detourRuns.push({ scene: detourScene, id, s: (await sim()) - t0, ok: false, note: note.join('; '), state: st });
+      await api.page.screenshot({ path: path.join(ALL, `detour_${id}_nofocus.png`) });
+      return;
+    }
+    await api.step(0); await api.page.screenshot({ path: path.join(ALL, `detour_${id}_0prompt.png`) });
+    await api.press('KeyE'); await api.step(20);
+    let shot = false;
+    for (let i = 0; i < 200; i++) {
+      const o = await G(() => { const g = window.__game; return { card: !!g.overlay.card, choice: !!g.overlay.choice, cap: !!g.overlay.caption }; });
+      if (!shot && (o.card || o.cap || o.choice)) { await api.step(30); await api.page.screenshot({ path: path.join(ALL, `detour_${id}_1during.png`) }); shot = true; continue; }
+      if (o.choice) { note.push('choice: first option'); await api.press('KeyE'); continue; }
+      if (o.card) { await api.press('KeyE'); continue; }   // the reading time is added in the Length section
+      if (await free()) break;
+      await api.step(30);
+    }
+    await check();
+    if (cur !== detourScene) note.push(`the scene moved on to ${cur}`);
+    detourRuns.push({ scene: detourScene, id, s: (await sim()) - t0, ok: true, note: note.join('; ') });
+  }
+  if (CURIOUS) {
+    const aisle = (x, y, face) => ({ stand: { parent: 'main', x, y }, face });
+    // P03: stand up, talk to all four passengers along the aisle, sit back down (from tests/p03talk.mjs)
+    detours.push({ scene: 'P03', ready: () => true, async run() {
+      await api.step(120); await wrap.until(() => window.__game.focus?.id === 'stand', 300); await api.press('KeyE'); await api.step(10);
+      await wrap.walk([{ parent: 'main', x: 120, y: 36 }]);
+      for (const [id, x, y, face] of [['talk.p3', 185, 36, 'up'], ['talk.p4', 168, 38, 'down'], ['talk.p2', 50, 38, 'down'], ['talk.p5', 225, 38, 'down']]) await visit(id, aisle(x, y).stand, face);
+      await wrap.walk([{ parent: 'main', x: 107, y: 34 }]); await api.face('up');
+      await wrap.until(() => window.__game.focus?.id === 'stand', 200); await api.press('KeyE'); await api.step(10);
+    } });
+    // E01: once standing, every empty seat's find
+    detours.push({ scene: 'E01', ready: () => G(() => { const g = window.__game; return !g.player.seated && !g.locks.size; }), async run() {
+      for (const [id, x, y, face] of [['empty185', 185, 34, 'up'], ['empty168', 168, 40, 'down'], ['empty225', 225, 38, 'down'], ['empty48', 48, 38, 'down']]) await visit(id, aisle(x, y).stand, face);
+    } });
+    // J01: once the clock moment is over, the payphone, the umbrella, the clock and the notice case
+    detours.push({ scene: 'J01', ready: () => G(() => { const g = window.__game; return !g.locks.size && !!g.objective?.text?.startsWith('Look around'); }), async run() {
+      const x0 = await G(() => window.__game.loc.ashfield.x0 + 100);   // buildAshfield's own x0
+      await wrap.walk([{ x: x0 + 440, y: 100 }]);
+      await visit('af.phone', { x: x0 + 432, y: 186 }, 'down');
+      await wrap.walk([{ x: x0 + 450, y: 194 }]);
+      await visit('af.umbrella', { x: x0 + 655, y: 197 }, 'up');
+      await visit('af.clock', { x: x0 + 720, y: 186 }, 'up');
+      // from the platform side, as a player comes to it (the case is drawn over Eli there; the gap in front of
+      // it, by the fence, is too tight for walk() to get in and out of)
+      await wrap.walk([{ x: x0 + 1000, y: 194 }, { x: x0 + 1040, y: 186 }]);
+      await visit('af.notice', { x: x0 + 1060, y: 186 }, 'down');
+    } });
+    // R02: before finding Grandpa, the three passengers on the platform (once they have stopped walking)
+    detours.push({ scene: 'R02', ready: () => G(() => window.__game.player.parent === 'world'), async run() {
+      await wrap.until(() => { const g = window.__game; return !g.locks.size && ['ld.p2', 'ld.p3', 'ld.p4'].every((id) => { const it = g.interactables.find((i) => i.id === id); return it && (!it.enabled || it.enabled(g)); }); }, 1800);
+      for (const id of ['p2', 'p4', 'p3']) {
+        const a = await G((id) => { const x = window.__game.actors.find((q) => q.id === id); return x && { x: x.x, y: x.y }; }, id);
+        if (!a) { detourRuns.push({ scene: detourScene, id: 'ld.' + id, s: 0, ok: false, note: 'actor not on the platform' }); continue; }
+        await visit('ld.' + id, { x: a.x, y: a.y + 14 }, 'up');
+      }
+    } });
+  }
+  async function gate() {
+    if (inDetour || !detours.length) return;
+    const id = await G(() => window.__game.sceneId);
+    const d = detours.find((x) => x.scene === id && !x.done);
+    if (!d || !(await d.ready())) return;
+    d.done = true; inDetour = true; detourScene = id;
+    const t0 = await sim();
+    console.log(`[chain] detour in ${id}`);
+    try { await d.run(); } catch (e) { issues.push({ act, what: `detour in ${id} failed: ${e.message}`, state: await S() }); }
+    inDetour = false;
+    d.s = (await sim()) - t0;
+    console.log(`[chain] detour in ${id} done, ${d.s.toFixed(0)} game s`);
+  }
+
   // ---- length probes: every caption, card and panel shown, every interactable added and used, per scene
   await api.page.evaluate(() => {
     const g = window.__game, L = window.__len = {};
@@ -177,8 +270,9 @@ export default async (api) => {
   const total = (Date.now() - t0) / 1000;
   const rows = [...scenes.values()].map((e) => ({ ...e, wall: (e.wall1 - e.wall0) / 1000, perf: perf[e.id] || null }));
   const len = await api.eval(() => ({ scenes: window.__len, used: window.__lenUsed }));
-  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ total, issues, scenes: rows, perf, len }, null, 1));
-  fs.writeFileSync(path.join(OUT, 'report.md'), report(rows, issues, total, perfOn) + '\n' + lengthReport(rows, len) + '\n' + leakReport(rows));
+  const detourInfo = { curious: CURIOUS, detours: detours.map((d) => ({ scene: d.scene, done: !!d.done, s: d.s ?? null })), visits: detourRuns };
+  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ total, issues, scenes: rows, perf, len, detourInfo }, null, 1));
+  fs.writeFileSync(path.join(OUT, 'report.md'), report(rows, issues, total, perfOn) + '\n' + lengthReport(rows, len, detourInfo) + '\n' + leakReport(rows));
   const bad = issues.length + rows.reduce((n, r) => n + r.errors.length + r.walks.length + r.waits.length, 0);
   console.log(`[chain] ${rows.length} scenes, ${issues.length} chain issues, ${bad} problems in all, ${total.toFixed(0)}s wall`);
 };
@@ -247,8 +341,9 @@ export const PANEL_S = 15, EXPLORE_S = 8;
 const CREDITS_EXTRA = 62 * (1 - 1 / 4);
 const ACT_OF = { P: 'Prologue', E: 'Act 1', J: 'Act 2', C: 'Act 3', L: 'Act 4', F: 'Act 5', R: 'Act 6' };
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
-export function lengthReport(rows, len) {
+export function lengthReport(rows, len, detourInfo = null) {
   const L = ['## Length', ''];
+  if (detourInfo?.curious) L.push('**This is a curious-player run** (`--curious`): the scripted times below include the optional detours listed at the end of this section, measured.', '');
   L.push(`Scripted game time is what the golden path takes in game seconds. It already includes every blocking caption at the default auto-advance pace (\`max(1.6, chars / 15 + 0.8)\` s plus a 0.25 s gap, from \`Game.say\`), so captions are listed for reference and not added again. The estimate adds what the script skips: reading each card at the same pace (the script closes cards at once), ${PANEL_S} s for each panel (puzzle, map, log, desk), the ${CREDITS_EXTRA.toFixed(1)} s of end credits the script skips by holding interact (4x), and ${EXPLORE_S} s for each optional interactable (never used anywhere in the run; counted once per act, in the scene where it first appears). It doesn't add time for wrong puzzle answers, getting lost, or pausing.`, '');
   const sc = len?.scenes || {}, used = len?.used || {};
   const per = [], counted = new Set(); // an optional interactable counts once per act, where it first appears
@@ -277,6 +372,17 @@ export function lengthReport(rows, len) {
     L.push(`| ${p.k}${p.clean ? '' : ' (script stalled here: time inflated, see above)'} | ${mmss(p.game)} | ${p.caps}, ${p.capS.toFixed(0)} s | ${p.cards}, +${p.cardS.toFixed(0)} s | ${p.panels.length ? p.panels.join('; ') : '-'} | ${p.optional.length ? p.optional.map(([id, l]) => `${l} (\`${id}\`)`).join('; ') : '-'} | ${mmss(p.est)} |`);
   }
   L.push('');
+  if (detourInfo?.curious) {
+    L.push('### Optional content, measured', '', 'Game seconds for each optional thing the curious run took, from walking over to it to the end of the exchange (cards closed at once; their reading time is in the estimate above).', '');
+    L.push('| Scene | Detour total | Item | Game s | Result |', '|---|---:|---|---:|---|');
+    for (const d of detourInfo.detours) {
+      const vs = detourInfo.visits.filter((v) => v.scene === d.scene);
+      if (!vs.length) { L.push(`| ${d.scene} | ${d.done ? mmss(d.s || 0) : 'not run'} | - | - | - |`); continue; }
+      vs.forEach((v, i) => L.push(`| ${i ? '' : d.scene} | ${i ? '' : mmss(d.s || 0)} | \`${v.id}\` | ${v.s.toFixed(0)} | ${v.ok ? 'ok' : '**' + v.note + '**'}${v.ok && v.note ? ' (' + v.note + ')' : ''} |`));
+    }
+    const tot = detourInfo.detours.reduce((t, d) => t + (d.s || 0), 0);
+    L.push('', `All optional detours together: **${mmss(tot)}** of game time.`, '');
+  }
   return L.join('\n');
 }
 
