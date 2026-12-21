@@ -40,6 +40,7 @@ function makeAudio() {
     announcement: safe((d) => eng.announcement(d)),
     phoneVoice: safe((on, f) => eng.phoneVoice(on, f)),
     setWheelMode: safe((m) => eng.setWheelMode(m)),
+    crowd: safe((l) => eng.crowd(l)),
   };
 }
 
@@ -59,6 +60,7 @@ async function boot() {
   };
   const g = new Game({ renderer, atlas, canvas, uiCanvas: ui, audio, platform, settings });
   window.__game = g;
+  g.toTitle = () => toTitle();   // the ending returns here after the credits
   g.allowDebug = params.has('debug') || !!settings.debug;
   g.saveSettings = () => writeSettings(g.settings);
   g.input.loadBindings(g.settings.controls);   // rebound keys and buttons (Controls > Rebind)
@@ -108,7 +110,7 @@ async function boot() {
   async function toTitle() {
     resetForScene(g);
     g.mode = 'title'; g.sceneId = null;
-    graybridgeWorld(g);
+    graybridgeWorld(g); g.crowd = 0;
     g.world.trains.main.doors['door.v1.S'].target = 0;
     g.progress = (await readProgress()) || {};
     const done = !!g.progress.completed;

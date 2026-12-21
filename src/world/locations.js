@@ -36,7 +36,7 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   const cx0 = x0 + 180;
   for (let i = 0; i < 10; i++) {
     const sx = cx0 + i * 96;
-    L.prop('gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.7, sort: 400 });
+    L.prop('gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.7, sort: 400, alpha: (w) => 1 - 0.55 * (w.viewInside || 0) });   // eased when looking into the train
     L.prop('pillar', sx + 45, 152);
     L.block(sx + 45, 146, 6, 6, 46);
     L.light(sx + 48, 100, 42, 150, WARM, 1.35, { haze: 0.22 });
@@ -47,8 +47,8 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   L.clockProp = L.prop((w) => `clock.${w.clockText || '19:41'}${w.clockSec != null ? ':' + w.clockSec : ''}`, x0 + 560, 150, { ax: 7, ay: 15 + 30 });
   L.clockAnchor = { x: x0 + 560, y: 150 };
   // signage & board
-  L.prop(opts.sign || 'sign.graybridge', x0 + 700, 140, { ay: 11 + 30 });
-  L.prop('sign.p2', x0 + 470, 150, { ay: 11 + 26 });
+  L.prop(opts.sign || 'sign.graybridge', x0 + 657, 140, { ay: 11 + 30 });
+  L.prop('sign.p2', x0 + 426, 150, { ay: 11 + 26 });
   L.prop(opts.board || 'gb.board', x0 + 260, 186, { ay: 37 + 24 });
   L.block(x0 + 262, 180, 70, 6, 0);
   L.boardAnchor = { x: x0 + 296, y: 190 };
@@ -212,7 +212,7 @@ export function buildListening(x0) {
   L.prop('lp.in.side', bx + BW - 8, by + BD, { visible: shown });
   L.prop('lp.in.swall', bx, by + BD, { visible: shown });
   L.prop('lp.in.swall', bx + 104, by + BD, { visible: shown });
-  // shell: north wall with a bolted service door (gap x+142..x+168), side walls, front wall with the main door
+  // shell: north wall, side walls (east one with a bolted service door, gap y+20..y+44), front wall with the main door
   L.block(bx, by, BW, 8, 56);
   L.block(bx, by, 8, BD, 56);
   L.block(bx + BW - 8, by, 8, 20, 56); L.block(bx + BW - 8, by + 44, 8, BD - 44, 56);
@@ -256,29 +256,63 @@ export function buildListening(x0) {
   return L;
 }
 
-// ---------------------------------------------------------------- Concourse (two tracks, two platforms)
+// ---------------------------------------------------------------- Concourse (two tracks, the last junction)
+// South concourse (platform 4, main track) with the board, route console and columns. An island platform
+// between the tracks (platform 5, track 2) holds Mara's train, standing east of Eli's so the island stays in
+// view (nothing tall south of it), reached by a boarded crossing just ahead of Eli's train.
 export function buildConcourse(x0) {
-  const L = new Loc('concourse', x0 - 200, x0 + 1800, { y0: -600, y1: 700 });
+  const X1 = x0 + 2700;
+  const L = new Loc('concourse', x0 - 300, X1, { y0: -620, y1: 700 });
   L.trainRear = x0 + 200;
-  L.region(x0 - 200, 36, 2000, 420, 't.marble');
-  L.region(x0 - 200, -68, 2000, 32, 't.marble');
+  L.maraRear = x0 + 1110;
+  const CX0 = x0 + 1030, CX1 = x0 + 1090;
+  L.crossing = { x: (CX0 + CX1) / 2, y: 0 };
+  L.region(x0 - 300, 36, X1 - x0 + 300, 430, 't.marble');
+  L.region(x0 - 300, -68, X1 - x0 + 300, 32, 't.marble');
+  L.region(CX0, -40, CX1 - CX0, 80, 't.concrete');
   L.trainHere = () => true;
-  for (let x = x0 - 200; x < x0 + 1800; x += 32) { L.decal('t.pedge', x, 36); }
-  L.block(x0 - 200, 26, 2000, 10, 0, { edge: true });
-  for (let i = 0; i < 12; i++) {
-    const cx = x0 + i * 140;
+  // south platform edge (opens at the train's doors) with the crossing gap
+  L.block(x0 - 300, 26, CX0 - x0 + 300, 10, 0, { edge: true });
+  L.block(CX1, 26, X1 - CX1, 10, 0, { edge: true });
+  for (let x = x0 - 300; x < X1; x += 32) if (x + 32 <= CX0 || x >= CX1) L.decal('t.pedge', x, 36);
+  // island: south edge with the crossing gap, north edge opening at Mara's doors
+  L.block(x0 - 300, -40, CX0 - x0 + 300, 6, 0); L.block(CX1, -40, X1 - CX1, 6, 0);
+  L.block(x0 - 300, -74, X1 - x0 + 300, 6, 0, { edge: true, track: TRACK2_Y });
+  L.block(x0 - 306, -80, 6, 560, 0); L.block(X1, -80, 6, 560, 0);
+  // columns and warm pools
+  for (let i = 0; i < 19; i++) {
+    const cx = x0 - 160 + i * 150;
     L.prop('cc.column', cx, 180); L.block(cx, 170, 14, 10, 70);
-    L.prop('cc.column', cx + 40, 400); L.block(cx + 40, 390, 14, 10, 70);
-    L.light(cx + 70, 260, 48, 190, [1.0, 0.72, 0.42], i % 3 === 1 ? 1.8 : 1.1, { haze: 0.35 });
+    L.prop('cc.column', cx + 40, 420); L.block(cx + 40, 410, 14, 10, 70);
+    L.light(cx + 75, 290, 48, 150, [1.0, 0.72, 0.42], i % 3 === 1 ? 1.3 : 0.75, { haze: 0.2 });
   }
+  // island lamps
+  for (let i = 0; i < 11; i++) L.light(x0 - 100 + i * 260, -52, 36, 110, [1.0, 0.76, 0.5], 0.9, { haze: 0.3 });
+  // board, track diagram, route console, benches
   L.prop('cc.board', x0 + 700, 300, { ay: 48 + 30 }); L.block(x0 + 700, 296, 120, 6, 0);
-  L.boardAnchor = { x: x0 + 760, y: 304 };
-  L.prop('sign.concourse', x0 + 560, 160, { ay: 11 + 36 });
-  L.prop('sign.plat4', x0 + 400, 150, { ay: 11 + 26 });
-  L.prop('sign.plat5', x0 + 400, -60, { ay: 11 + 26 });
-  L.prop('cc.arch', x0 + 1600, 470);
-  // north platform (track 2 side) reachable by a footbridge? -> walkway at the train's rear end
-  L.region(x0 - 200, -36, 340, 72, 't.marble');
+  L.boardAnchor = { x: x0 + 760, y: 308 };
+  L.prop('cc.diagram', x0 + 900, 300, { ay: 11 + 26 }); L.block(x0 + 896, 296, 8, 6, 0);
+  L.diagramAt = { x: x0 + 900, y: 308 };
+  L.prop('lp.desk', x0 + 470, 250); L.block(x0 + 470, 236, 48, 14, 14);
+  L.console = { x: x0 + 494, y: 230 };
+  L.light(x0 + 494, 240, 22, 60, [1.0, 0.8, 0.5], 0.9, { haze: 0.1 });
+  for (const bxx of [x0 + 260, x0 + 1160, x0 + 1460, x0 + 1960]) { L.prop('cc.bench', bxx, 330); L.block(bxx, 322, 40, 8, 10); }
+  L.prop('sign.concourse', x0 + 560, 150, { ay: 11 + 36 });
+  L.prop('sign.plat4', x0 + 300, 140, { ay: 11 + 26 });
+  L.prop('sign.plat5', L.maraRear + 300, -44, { ay: 11 + 26 });
+  // destination indicators (blank until the routes are set)
+  L.prop((w) => (w.flags.ccSet ? 'cc.dest.linden' : 'cc.dest.blank'), x0 + 640, 130, { ay: 11 + 34, emis: 1.2 });
+  L.prop((w) => (w.flags.ccSet ? 'cc.dest.halewood' : 'cc.dest.blank'), L.maraRear + 520, -44, { ay: 11 + 34, emis: 1.2 });
+  // successive signals ahead of both trains: they clear one after another once the routes are set
+  L.signalX = L.maraRear + 860;
+  for (let i = 0; i < 8; i++) {
+    const sx = L.signalX + i * 90, t0 = i * 0.45;
+    const on = (w) => (w.flags.ccSetT != null && w.time - w.flags.ccSetT > t0);
+    L.prop((w) => (on(w) ? 'signal.green' : 'signal.red'), sx, -46, { ay: 40 });
+    L.light(sx, -44, 32, 70, [1, 0.25, 0.2], 0.7, { haze: 0.2, k: (w) => (on(w) ? 0 : 1) });
+    L.light(sx, -44, 30, 80, [0.3, 1, 0.55], 0.9, { haze: 0.25, k: (w) => (on(w) ? 1 : 0) });
+  }
+  L.prop('cc.arch', x0 + 2300, 470);
   L.surface = () => 'stone';
   return L;
 }

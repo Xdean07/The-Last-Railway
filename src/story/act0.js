@@ -19,6 +19,7 @@ export function tableProps(g, opts = {}) {
 
 export function graybridgeWorld(g) {
   const w = g.world;
+  g.crowd = 0.3;   // an ordinary evening: a few people in the hall and on the street
   w.setBiomeFrom(-1e9, 'suburb'); w.setBiomeFrom(3500, 'field'); w.setBiomeFrom(6500, 'forest');
   const loc = buildOrdinaryStation('graybridge', GB, { sign: 'sign.graybridge', board: 'gb.board' });
   w.addLocation(loc); g.loc.graybridge = loc;
@@ -41,7 +42,7 @@ function clockTick(g) {
   else if (w.clockText === '19:42') w.clockSec = Math.min(59, Math.floor(g.simTime - (g._depT || 0)));
 }
 
-function passengers(g) {
+export function passengers(g) {
   sitNPC(g, 'p2', 'p2', 48, 57, 'left');
   sitNPC(g, 'p3', 'p3', 185, 18, 'right');
   sitNPC(g, 'p5', 'p5', 225, 57, 'right');

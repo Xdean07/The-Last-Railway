@@ -210,7 +210,7 @@ export class Game {
     const gaps = [];
     for (const id in this.world.trains) {
       const t = this.world.trains[id];
-      if (!t.visible || t.speed !== 0 || Math.abs(t.trackY - 0) > 1) continue;
+      if (!t.visible || t.speed !== 0 || Math.abs(t.trackY - (c.track ?? 0)) > 1) continue;
       for (const d of DOORS) if (d.side === 'S' && t.doors[d.id].open > 0.9) gaps.push([t.x + d.x, t.x + d.x + d.w]);
     }
     if (!gaps.length) return [c];
@@ -435,7 +435,8 @@ export class Game {
     world.env = this.env;
     collectGround(dl, world, cam);
     collectScenery(dl, world, cam);
-    for (const id in world.trains) collectTrain(dl, world, world.trains[id], cam, { inside: id === 'main' || id === this.player.parent ? (this.player.parent === id ? world.insideFade : 0) : 0 });
+    world.viewInside = this.forceInside ?? world.insideFade;
+    for (const id in world.trains) collectTrain(dl, world, world.trains[id], cam, { inside: id === 'main' && this.forceInside != null ? this.forceInside : (id === 'main' || id === this.player.parent ? (this.player.parent === id ? world.insideFade : 0) : 0) });
     for (const a of this.actors) collectActor(dl, world, a, cam);
     if (this.extraDraw) this.extraDraw(dl, cam);
     const t = this.train;
@@ -466,7 +467,7 @@ export class Game {
   _audioUpdate(dt) {
     if (!this.audio) return;
     const e = this.env;
-    this.audio.update(dt, { trainSpeed: this.train.speed, inside: this.world.insideFade, rain: e.weather?.rain || 0, snow: e.weather?.snow || 0, wind: e.wind ?? (e.weather?.snow ? 0.6 : 0.2), tunnel: this.world.biomeAt(this.train.x + 400) === 'tunnel' && this.inTrain() ? 1 : 0, liminal: this.fact('liminal_awake') && !this.fact('apparent_awake') ? 1 : 0, heaterHum: this.heaterHum || 0, radioStatic: this.radioStatic || 0, paused: this.paused });
+    this.audio.update(dt, { trainSpeed: this.train.speed, inside: this.world.insideFade, rain: e.weather?.rain || 0, snow: e.weather?.snow || 0, wind: e.wind ?? (e.weather?.snow ? 0.6 : 0.2), tunnel: this.world.biomeAt(this.train.x + 400) === 'tunnel' && this.inTrain() ? 1 : 0, liminal: this.fact('liminal_awake') && !this.fact('apparent_awake') ? 1 : 0, heaterHum: this.heaterHum || 0, radioStatic: this.radioStatic || 0, crowd: (this.crowd || 0) * (this.inTrain() ? 0.6 * Math.max(0, 1 - this.train.speed / 15) : 1), paused: this.paused });
   }
 
   // ---------- pause ----------

@@ -37,6 +37,7 @@ export function factsBefore(id) {
 // Clear all transient play state and build a fresh world.
 export function resetForScene(g) {
   g.director.stopAll();
+  g.crowd = 0;
   g.world = new World(g.atlas);
   g.loc = {};
   g.player = new Actor('eli', 'eli', { parent: 'world' });
@@ -47,7 +48,7 @@ export function resetForScene(g) {
   const ov = g.overlay; ov.caption = null; ov.card = null; ov.panel = null; ov.choice = null; ov.phone = null; ov.prompt = null; ov.hint = null; ov.objective = null;
   g.objective = null; g.phoneOpen = false; g.phoneForced = false; g.phoneAllowed = true;
   g.cam.shot = null; g.cam.shake = 0; g.cam.lead = 0;
-  g.noSprint = false; g.flashMul = 1; g.heaterHum = 0; g.radioStatic = 0; g.holeR = null;
+  g.noSprint = false; g.forceInside = null; g.flashMul = 1; g.heaterHum = 0; g.radioStatic = 0; g.holeR = null;
   g.inv = new Set(); g.flags = {};
 }
 

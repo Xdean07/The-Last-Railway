@@ -20,6 +20,7 @@ export class Panel {
   get controls() { return []; }
   update(g, dt) {
     this.t += dt; this.flash = Math.max(0, this.flash - dt);
+    if (g.input.label) this._lab = { i: g.input.label('interact'), b: g.input.label('back') };
     const inp = g.input, n = this.controls.length;
     if (this.busy) { this.busy -= dt; if (this.busy <= 0) { this.busy = 0; const f = this.after; this.after = null; f && f(g); } return; }
     if (n) {
@@ -48,6 +49,7 @@ export class Panel {
   footer(ov, F, keys) {
     const u = ov.u;
     if (this.status) { const lines = wrap(this.status, Math.floor((F.w - u * 16) / u)); let yy = F.y + u * 86; for (const l of lines) { ov.text(l, F.x + u * 8, yy, this.statusCol); yy += (LINE_H + 2) * u; } }
+    if (this._lab) keys = keys.replace('[E]', `[${this._lab.i}]`).replace('[ESC]', `[${this._lab.b}]`);
     ov.text(keys, F.x + F.w - ov.tw(keys) - u * 6, F.y + F.h - u * 4 - LINE_H * u + u, '#6e6656');
   }
   // a selectable control slot with label & value
@@ -235,7 +237,8 @@ export class LeverPanel extends Panel {
     cs.forEach((c, i) => this.slot(ov, F.x + u * 8 + i * (sw + gap), y0, sw, u * 40, i === this.cursor, c.label, c.value, c.lamp));
     const save = F.h; F.h = save; this.statusY = 0;
     if (this.status) { const lines = wrap(this.status, Math.floor((F.w - u * 16) / u)); let yy = y0 + u * 46; for (const l of lines) { ov.text(l, F.x + u * 8, yy, this.statusCol); yy += (LINE_H + 2) * u; } }
-    const keys = '[←→] select  [E] pull  [ESC] step back';
+    let keys = '[←→] select  [E] pull  [ESC] step back';
+    if (this._lab) keys = keys.replace('[E]', `[${this._lab.i}]`).replace('[ESC]', `[${this._lab.b}]`);
     ov.text(keys, F.x + F.w - ov.tw(keys) - u * 6, F.y + F.h - u * 4 - LINE_H * u + u, '#6e6656');
   }
 }
@@ -316,7 +319,7 @@ export class ReceiverPanel extends Panel {
     if (this.solved) return;
     const n = this.o.channels.length ? 8 : 8;
     this.ch = ((this.ch - 1 + d + n) % n) + 1;
-    g.audio?.sfx('switch', { volume: 0.5 });
+    g.audio?.sfx('radio_tune', { dir: d });
     const c = this.chan();
     this.say(c.text ? `CH ${this.ch}: carrier. Signal ${Math.round(c.strength * 5)}/5.` : `CH ${this.ch}: static.`, c.text ? '#9ae0a8' : COL.dim);
     this.o.onTune && this.o.onTune(g, this.ch, c);
@@ -408,6 +411,47 @@ export class RoutePanel extends Panel {
   draw(ov, g) {
     const u = ov.u, cs = this.controls, sw = u * 66, gap = u * 6;
     const w = Math.max(cs.length * sw + (cs.length - 1) * gap + u * 16, u * 230), h = u * 128;
+    const F = this.frame(ov, w, h);
+    if (this.o.legend) { let yy = F.y + u * 18; for (const l of this.o.legend) { ov.text(l, F.x + u * 8, yy, '#c8b890', u); yy += (LINE_H + 1) * u; } }
+    cs.forEach((c, i) => this.slot(ov, F.x + u * 8 + i * (sw + gap), F.y + u * 40, sw, u * 40, i === this.cursor, c.label, c.value, c.lamp));
+    this.footer(ov, F, '[←→] select  [E] operate  [ESC] step back');
+  }
+}
+
+// ------------------------------------------------------------------ Concourse route console (F02)
+// One selector per train (the platform it should leave from) plus SET ROUTES. Each wrong choice is
+// explained against the evidence (ticket direction, track diagram); nothing moves until both are right.
+export class PlatformPanel extends Panel {
+  constructor(o) {
+    super(o.title || 'ROUTE CONSOLE  CONCOURSE', o);
+    this.o = o; this.sel = o.rows.map(() => -1); this.solved = false;
+    this.say(o.intro || 'Choose a departure platform for each train, then SET ROUTES.');
+  }
+  get controls() {
+    const o = this.o;
+    const c = o.rows.map((r, i) => ({ label: r.label, value: this.sel[i] < 0 ? '— —' : r.options[this.sel[i]].label, lamp: this.sel[i] < 0 ? 'off' : 'white', act: (g) => {
+      if (this.solved) return; this.sel[i] = (this.sel[i] + 1) % r.options.length; g.audio?.sfx('switch');
+      const op = r.options[this.sel[i]]; this.say(`${r.label}: ${op.label}. ${op.desc || ''}`);
+    } }));
+    c.push({ label: 'SET ROUTES', value: this.solved ? 'SET' : 'PRESS', lamp: this.solved ? 'green' : 'off', act: (g) => this.set(g) });
+    return c;
+  }
+  set(g) {
+    if (this.solved) { this.close(g, true); return; }
+    const o = this.o; g.audio?.sfx('relay');
+    const i = this.sel.findIndex(s => s < 0);
+    if (i >= 0) { this.say(`No platform chosen for ${o.rows[i].label}.`, '#e0b070'); g.audio?.sfx('fault'); return; }
+    for (let k = 0; k < o.rows.length; k++) {
+      const op = o.rows[k].options[this.sel[k]];
+      if (!op.ok) { this.wrong++; this.say((op.wrong || 'Route refused.') + ' Nothing moved.' + (this.wrong >= 2 && o.hint ? '  ' + o.hint : ''), '#e0b070'); g.audio?.sfx('fault'); o.onWrong && o.onWrong(g, k, this.wrong); return; }
+    }
+    this.solved = true; g.audio?.sfx('power_up');
+    this.say(o.success || 'Routes set.', '#9ae0a8');
+    this.wait(2.0, (g) => { this.close(g, true); o.onSolve && o.onSolve(g); });
+  }
+  draw(ov, g) {
+    const u = ov.u, cs = this.controls, sw = u * 74, gap = u * 6;
+    const w = Math.max(cs.length * sw + (cs.length - 1) * gap + u * 16, u * 240), h = u * 128;
     const F = this.frame(ov, w, h);
     if (this.o.legend) { let yy = F.y + u * 18; for (const l of this.o.legend) { ov.text(l, F.x + u * 8, yy, '#c8b890', u); yy += (LINE_H + 1) * u; } }
     cs.forEach((c, i) => this.slot(ov, F.x + u * 8 + i * (sw + gap), F.y + u * 40, sw, u * 40, i === this.cursor, c.label, c.value, c.lamp));

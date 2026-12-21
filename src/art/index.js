@@ -5,7 +5,7 @@ import * as E from './env_art.js';
 import { CAST, buildCharacter } from './chars.js';
 import { UNITS, unitWindows, unitLamps, DOORS } from '../world/train.js';
 import { COACH_LEN, VEST_LEN, CAB_LEN, BODY_D, WALL_T, WALL_H } from '../world/consts.js';
-import { buildLocationArt } from './locations_art.js';
+import { buildLocationArt, departureBoard } from './locations_art.js';
 
 export function buildAtlas() {
   const at = new Atlas(2048);
@@ -47,6 +47,12 @@ export function buildAtlas() {
   at.add('lampUpgrade', lampUpgrade());
   at.add('prop.lantern', handLantern());
   listeningInterior(at);
+  at.add('ld.board', departureBoard([['20:17', 'ARR GRAYBRIDGE', '2'], ['20:40', 'MARSH END', '1'], ['21:05', 'NORTH COAST', '3']]));
+  at.add('sign.busstop', E.sign('BUS STOP  14', { bg: '#2a5a3a', fg: '#e8f0e0', z: 34, lit: true, post: true }));
+  at.add('cc.diagram', E.sign('◀ 2 3  WEST · EAST  4 5 ▶', { bg: '#2a2418', fg: '#ffe6b0', z: 30, lit: true, post: true }));
+  at.add('cc.dest.blank', E.sign('  --:--   ----------  ', { bg: '#101214', fg: '#5a5040', z: 34, lit: true }));
+  at.add('cc.dest.linden', E.sign('20:17  L17  LINDEN', { bg: '#101214', fg: '#f2c46a', z: 34, lit: true }));
+  at.add('cc.dest.halewood', E.sign('18:06  H06  HALEWOOD', { bg: '#101214', fg: '#9ad0ff', z: 34, lit: true }));
   // ---- characters ----
   for (const name in CAST) buildCharacter(at, name, CAST[name]);
   // ---- environment ----
