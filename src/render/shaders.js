@@ -243,7 +243,18 @@ void main(){
   vec4 a = texture(u_alb, v_uv);
   vec4 g = texture(u_g, v_uv);
   vec3 e = texture(u_emi, v_uv).rgb;
-  vec3 L = texture(u_light, v_uv).rgb;
+  // the shadow march is jittered per pixel; a small depth-aware 3x3 gather turns that dither back into a smooth
+  // penumbra without bleeding light across height edges (a figure's light doesn't smear onto the floor behind it)
+  vec3 L = vec3(0.); float lw = 0.;
+  {
+    vec2 px = 1.0 / u_screen; float h0 = texture(u_g, v_uv).r;
+    for (int j=-1;j<=1;j++) for (int i=-1;i<=1;i++){
+      vec2 uv = v_uv + vec2(float(i), float(j)) * px;
+      float w = (i==0 && j==0 ? 2.0 : 1.0) * (1.0 - smoothstep(0.0, 3.0/128.0, abs(texture(u_g, uv).r - h0)));
+      L += texture(u_light, uv).rgb * w; lw += w;
+    }
+    L /= max(lw, 1e-4);
+  }
   vec3 H = texture(u_haze, v_uv).rgb;
   float mat = floor(g.g*255.0+0.5);
   vec2 nn = g.ba*2.0-1.0; float nz = sqrt(max(0.,1.-dot(nn,nn)));

@@ -30,7 +30,10 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   L.occlude(hx + 84, hy, 52, 40, 44, { lo: 0, hi: 28 });
   L.roof(hx, hy, 220, 40);
   L.passage = { x: hx + 84, y: hy - 4, w: 52, h: 48 };
-  L.light(hx + 110, hy + 46, 22, 110, WARM, 1.6, { haze: 0.22 });   // entrance spill onto the street
+  // entrance spill: the lamp stands back inside the passage, so the doorway itself shapes what falls on the street
+  // (jambs cut its sides, the centre mullion throws a dark stripe down the middle of the pool)
+  L.light(hx + 110, hy + 28, 22, 124, WARM, 1.9, { haze: 0.22, core: 34 });
+  L.occlude(hx + 109, hy + 40, 2, 2, 30);
   L.light(hx + 110, hy + 10, 26, 70, WARM, 1.2, { haze: 0.12 });
   for (const wx of [hx + 21, hx + 45, hx + 157, hx + 181]) L.light(wx, hy + 44, 18, 60, WARM, 0.9, { haze: 0.06 });
   // canopy
