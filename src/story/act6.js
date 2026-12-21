@@ -44,6 +44,7 @@ function lindenClock(g) { const w = g.world; if (w.clockText === '20:17' && !g.f
 // ------------------------------------------------------------------ R01 Ordinary waking
 const R01 = {
   selfFade: true,
+  freshStart: true,   // Linden is a new world: F04 ends on black in the tunnel
   setup(g) {
     const loc = lindenWorld(g);
     const t = g.train;

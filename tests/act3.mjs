@@ -51,11 +51,13 @@ export default async (api) => {
   await api.press('KeyE'); await api.step(4);
   await pressAll(api, ['KeyE', 'ArrowRight', 'KeyE', 'ArrowLeft', 'KeyE', 'ArrowRight', 'ArrowRight', 'KeyE']);
   await api.step(200); await api.shot('c04_00_warm');
-  await api.until(() => window.__game.objective?.text?.startsWith('Head on'), 2400);
+  await api.until(() => window.__game.objective?.text?.startsWith('Talk to Mara'), 2400);
   const mp = await api.eval(() => { const m = window.__game.actors.find(a => a.id === 'mara'); return { x: m.x, y: m.y }; });
   await api.walk([{ parent: 'main', x: mp.x - 14, y: 36 }]); await api.face('right');
-  await api.step(4); await api.shot('c04_01_prompt');
-  for (let i = 0; i < 4; i++) { const f = await api.eval(() => window.__game.focus?.id); if (f === 'ready') { await api.press('KeyE'); break; } await api.step(10); }
+  await api.until(() => window.__game.focus?.id === 'talkMara', 120);
+  await api.shot('c04_01_prompt');
+  await api.press('KeyE'); await api.until(() => window.__game.overlay.choice, 300);
+  await api.press('ArrowDown'); await api.press('KeyE');   // "Let's get going." 
   await api.until(() => window.__game.sceneId === 'L01', 3000);
   await api.shot('c04_02_depart');
   console.log(JSON.stringify(await api.state()));

@@ -19,7 +19,7 @@ export default async (api) => {
     await api.step(60);
   }
   await api.step(30); await api.shot('j03_00_follow');
-  await api.walk([{ x: L + 1168, y: 318 }, { x: L + 1170, y: 240 }, { x: L + 1178, y: 180 }, { x: L + 1000, y: 130 }, { x: L + 260, y: 140 }]);
+  await api.walk([{ x: L + 1168, y: 318 }, { x: L + 1170, y: 240 }, { x: L + 1178, y: 180 }, { x: L + 1000, y: 130 }, { x: L + 260, y: 148 }]);
   await api.shot('j03_01_west');
   await api.eval(() => { window.__game.player.dir = 'up'; });
   // cabinet at loc.cab

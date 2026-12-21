@@ -74,7 +74,10 @@ function runScene(g, id) {
       markProgress(g, id);
       if (!sc.next) return;
       if (sc.checkpoint_after) g.saveCheckpoint(sc.next);
-      runScene(g, sc.next);
+      // a scene that begins in a new place (freshStart) is entered through its own setup, as from a checkpoint;
+      // the previous scene has already faded to black
+      if (MODS[sc.next].freshStart) startScene(g, sc.next, { choices: g.choices, fadeIn: false });
+      else runScene(g, sc.next);
     },
   });
 }
