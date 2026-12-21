@@ -48,6 +48,7 @@ export function buildAtlas() {
   at.add('prop.lantern', handLantern());
   listeningInterior(at);
   at.add('ld.board', departureBoard([['20:17', 'ARR GRAYBRIDGE', '2'], ['20:40', 'MARSH END', '1'], ['21:05', 'NORTH COAST', '3']]));
+  at.add('sign.lindenpost', E.sign('LINDEN', { bg: '#1d3a5a', z: 34, lit: true, post: true }));
   at.add('sign.busstop', E.sign('BUS STOP  14', { bg: '#2a5a3a', fg: '#e8f0e0', z: 34, lit: true, post: true }));
   at.add('cc.diagram', E.sign('◀ 2 3  WEST · EAST  4 5 ▶', { bg: '#2a2418', fg: '#ffe6b0', z: 30, lit: true, post: true }));
   at.add('cc.dest.blank', E.sign('  --:--   ----------  ', { bg: '#101214', fg: '#5a5040', z: 34, lit: true }));

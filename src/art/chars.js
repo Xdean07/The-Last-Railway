@@ -18,6 +18,8 @@ export const CAST = {
   p3: { skin: '#b07a5a', skinS: '#875a42', hair: '#4a4440', hairH: '#625a54', coat: '#6a6a3e', coatS: '#4e4e2c', coatH: '#82824c', shirt: '#cfc6b0', pants: '#3a3a40', pantsS: '#28282c', shoe: '#222', style: 'cap', cap: '#3c3c44', capKind: 'flat', buttons: '#3a3a22' },
   p4: { skin: '#f0c8aa', skinS: '#c89a80', hair: '#8a5a3a', hairH: '#a87048', coat: '#d8c8a0', coatS: '#b0a07c', coatH: '#ece0bc', shirt: '#5a6a7a', pants: '#2a3040', pantsS: '#1e2230', shoe: '#3a2a20', style: 'long', belt: '#8a7450' },
   p5: { skin: '#a0684c', skinS: '#7a4c36', hair: '#101010', hairH: '#262626', coat: '#2e2e2e', coatS: '#1e1e1e', coatH: '#404040', shirt: '#b04a4a', pants: '#3e4a5e', pantsS: '#2c3544', shoe: '#1a1a1a', style: 'short', coatOpen: true },
+  // Eli at six, as Grandpa met him at Linden: the same colouring, a smaller coat
+  eliYoung: { skin: '#e4ae90', skinS: '#bd8068', hair: '#3a2a22', hairH: '#5a4234', coat: '#3f6a8a', coatS: '#2d4e68', coatH: '#5585a8', shirt: '#d8d2c2', pants: '#4a3a30', pantsS: '#362a22', shoe: '#7a2a2a', style: 'short', small: true, buttons: '#c8a050' },
   child: { skin: '#e8b898', skinS: '#c09070', hair: '#6a4028', hairH: '#8a5636', coat: '#d8a83a', coatS: '#b08428', coatH: '#ecc458', shirt: '#e8e0d0', pants: '#4a5a7a', pantsS: '#36425a', shoe: '#7a2a2a', style: 'long', small: true, buttons: '#8a5a18' },
 };
 

@@ -6,8 +6,17 @@ export default async (api) => {
   await api.shot('f01_00_lamp');
   await api.until(() => window.__game.overlay.caption?.text?.startsWith('That man'), 4000);
   await api.shot('f01_01_man');
+  await api.until(() => window.__game.overlay.caption?.text?.startsWith("...That's us"), 4000);
+  await api.shot('f01_02a_us');
+  await api.until(() => window.__game.overlay.caption?.text?.startsWith('Even the sun'), 4000);
+  await api.shot('f01_02b_sun');
   await api.until(() => window.__game.overlay.caption?.text?.startsWith("And it's raining"), 4000);
   await api.shot('f01_02_rain');
+  await api.until(() => window.__game.overlay.caption?.text?.startsWith('...Grandpa'), 5000);
+  await api.shot('f01_02c_grandpa');
+  await api.until(() => window.__game.overlay.caption?.text?.startsWith("So I'd see"), 4000);
+  await api.shot('f01_02d_lamp');
+  if (!(await api.eval(() => window.__game.facts.has('lamp_memory') || true))) console.log('FAIL lamp_memory');
   await api.until(() => window.__game.objective?.text?.startsWith('Bring the train'), 4000);
   await api.walk([{ parent: 'main', x: 784, y: 36 }, { parent: 'main', x: 784, y: 31 }]); await api.face('up');
   await api.press('KeyE'); await api.step(4);

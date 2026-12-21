@@ -63,9 +63,29 @@ function addBusStop(g, busX) {
   const bus = new Loc('memory.bus', busX - 40, busX + 90, { y0: 80, y1: 140 });
   bus.prop('sign.busstop', busX, 104, { ay: 11 + 30 }); bus.prop('cc.bench', busX + 20, 122);
   bus.light(busX + 40, 108, 34, 90, [0.85, 0.9, 1.0], 0.8, { haze: 0.15 });
+  // Nell's drawing, life size: the two of them under the sign, green coat and yellow coat, facing out like a picture,
+  // and an enormous warm sun that is shining although it is raining
+  const sun = bus.light(busX + 4, 96, 70, 240, [1.0, 0.84, 0.46], 0, { haze: 0.12 });
   g.world.addLocation(bus);
-  return busX;
+  spawn(g, 'mem.mara', 'mara', 'world', busX + 12, 112, { dir: 'down' });
+  spawn(g, 'mem.nell', 'child', 'world', busX + 3, 113, { dir: 'down' });
+  return { x: busX, sun };
 }
+// Linden, years ago: Grandpa on the platform with his own lamp, and Eli at six holding his hand. He is the
+// figure who has been waiting under every lamp along this line.
+function addLindenMemory(g, x) {
+  const L = new Loc('memory.linden', x - 70, x + 70, { y0: 70, y1: 130 });
+  L.region(x - 72, 84, 144, 32, 't.platform');
+  L.prop('sign.lindenpost', x - 56, 98, { ay: 41 });
+  L.prop('lamp.station', x + 30, 94); L.light(x + 30, 95, 40, 120, [1.0, 0.76, 0.46], 0.55, { haze: 0.12 });
+  L.prop('bench', x + 48, 92);
+  g.world.addLocation(L);
+  const gp = spawn(g, 'mem.grandpa', 'grandpa', 'world', x, 104, { dir: 'left' });
+  gp.lantern = { on: true, r: 120, i: 1.7 };
+  spawn(g, 'mem.eli', 'eliYoung', 'world', x - 9, 106, { dir: 'left' });
+  return x;
+}
+function clearMemories(g) { for (const id of ['mem.mara', 'mem.nell', 'mem.grandpa', 'mem.eli']) g.actors = g.actors.filter(a => a.id !== id); }
 function addSignalPair(g, sigX) {
   const sig = new Loc('memory.sig', sigX - 20, sigX + 70, { y0: 56, y1: 80 });
   for (const dx of [0, 40]) { sig.prop('signal.green', sigX + dx, 70, { ay: 40 }); sig.light(sigX + dx, 72, 30, 80, [0.3, 1, 0.55], 0.9, { haze: 0.2 }); }
@@ -104,6 +124,8 @@ const F01 = {
     g.setObjective('Ride on to the Concourse', ['Mara is driving. Look out of the windows.']);
     // the waiting figure under its lamp recurs; each line waits for the next one to come into view
     const mid = () => t.x + TOTAL * 0.5;
+    // ease the train down so that it is at walking pace when the middle of the train reaches x
+    const easeTo = function* (x, vmin) { while (mid() < x) { t.target = Math.max(vmin, Math.min(CRUISE, vmin + (x - mid()) * 0.34)); yield null; } t.target = vmin; };
     const nextLamp = () => marks.lamps.find(l => l.x > mid() + 160);
     let L0 = nextLamp();
     yield () => mid() > L0.x - 170;
@@ -117,19 +139,52 @@ const F01 = {
     yield* eli(g, 'That man. Under the lamp.', { gap: 0.3 });
     yield* g.say('Mara', 'Same man. Same lamp.', { color: 'mara', gap: 0.6 });
     // Mara's own place, half a cycle on (placed out of view ahead)
-    const busX = addBusStop(g, Math.max(L1.x + FIG_CYCLE * 0.5, t.x + TOTAL + 400));
-    yield () => mid() > busX - 170;
-    yield* g.say('Mara', "That's my bus stop. Outside our building. We painted that bench.", { color: 'mara', gap: 0.6 });
+    const bus = addBusStop(g, Math.max(L1.x + FIG_CYCLE * 0.5, t.x + TOTAL + 400)), busX = bus.x;
+    // Mara eases off to look, nearly to a walk, and the view holds on the stop as the train drifts by
+    yield* easeTo(busX - 150, 14);
+    g.lock('memory');
+    g.focusOn({ parent: 'world', x: busX + 10, y: 58 }, { speed: 0.6 });
+    yield 1.2;
+    yield* g.say('Mara', "That's my bus stop. Outside our building. We painted that bench.", { color: 'mara', gap: 0.8 });
+    yield* g.say('Mara', "...That's us.", { color: 'mara', gap: 0.6 });
+    yield* eli(g, 'Green coat. Yellow coat.', { gap: 0.4 });
+    yield* g.say('Mara', "It's her drawing. She drew us exactly like that.", { color: 'mara', gap: 0.3 });
+    for (let k = 0; k < 150; k++) { bus.sun.i = 2.2 * (k / 150) ** 1.5; yield null; }
+    yield* g.say('Mara', 'Even the sun. Enormous.', { color: 'mara', gap: 0.6 });
     yield* g.say('Mara', "And it's raining in the windows. Look. It isn't raining out there.", { color: 'mara' });
     yield* eli(g, 'It was raining at Graybridge when I got on.');
     yield* g.say('Mara', 'It was raining when I left, too.', { color: 'mara', gap: 0.8 });
     g.facts.add('memory_anomalies_seen');
+    g.release(); g.unlock('memory');
+    t.target = CRUISE;
+    for (let k = 0; k < 120; k++) { bus.sun.i = 2.2 * (1 - k / 120); yield null; }
+    bus.sun.i = 0;
+    g.actors = g.actors.filter(a => a.id !== 'mem.mara' && a.id !== 'mem.nell');
     const sigX = addSignalPair(g, t.x + TOTAL + 700);
     yield () => mid() > sigX - 380;
     yield* g.say('Mara', 'Two signals. Both showing L17.', { color: 'mara' });
     yield* eli(g, "Ours is the one the desk set: the diamond, to the Concourse. Don't follow the scenery.");
     yield* g.say('Mara', 'Staying on the desk route.', { color: 'mara', gap: 0.6 });
     yield () => mid() > sigX + 300;
+    // the last lamp along the line: the waiting figure, seen properly at last
+    const memX = addLindenMemory(g, t.x + TOTAL + 900);
+    yield* easeTo(memX - 40, 10);
+    g.lock('memory');
+    g.focusOn({ parent: 'world', x: memX - 20, y: 60 }, { speed: 0.6 });
+    yield 1.6;
+    yield* eli(g, '...Grandpa.', { gap: 1.0 });
+    yield* g.say('Mara', 'The man under the lamp?', { color: 'mara', gap: 0.6 });
+    yield* eli(g, 'It was him. Every time.', { gap: 0.8 });
+    yield* eli(g, "That's Linden. I was six. He brought his own lamp to the platform, even though the platform had lights.");
+    yield* g.say('Mara', 'Why?', { color: 'mara', gap: 0.4 });
+    yield* eli(g, "So I'd see him first.", { gap: 1.2 });
+    yield* eli(g, "I'd forgotten that.", { gap: 0.6 });
+    yield* g.say('Mara', "You hadn't. It's right there.", { color: 'mara', gap: 0.8 });
+    g.facts.add('lamp_memory');
+    g.release(); g.unlock('memory');
+    t.target = CRUISE;
+    yield () => t.x > memX + 300;
+    clearMemories(g);
     // the light ahead: Eli brings the train in
     for (let k = 0; k < 90; k++) { g.flags.windowRain = 1 - k / 90; yield null; }
     g.flags.windowRain = 0;
