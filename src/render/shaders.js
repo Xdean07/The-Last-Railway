@@ -241,7 +241,9 @@ void main(){
   vec3 amb = mix(u_ambGround, u_ambSky, nz*0.7+0.3);
   if (mat==10.0) amb = vec3(1.0); // unlit (sky / pure emissive backdrops)
   vec3 c = a.rgb * (amb + L) + e*u_emiStr;
-  if ((mat==3.0 || mat==7.0) && u_wetRefl > 0.0){
+  // mirror streaks only on low wet surfaces (ground, platforms, puddles): a raised wet roof would otherwise show
+  // ghosts of the signs and boards that stand behind it
+  if ((mat==3.0 || mat==7.0) && u_wetRefl > 0.0 && g.r*128.0 < 14.0){
     // vertical streak reflection of emitters above this wet pixel
     vec3 r = vec3(0.); float wsum = 0.;
     float px = 1.0/u_screen.y;
