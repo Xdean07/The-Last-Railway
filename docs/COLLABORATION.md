@@ -27,6 +27,8 @@ the owner. They are never settled between collaborators.
 - The communication issue is the single asynchronous channel between ChatGPT and the lead. Proposals, questions,
   assignments and status reports go there.
 - An assignment names the files involved, the branch, and what to hand back.
+- ChatGPT works in sessions that the owner starts, so replies can take hours or days. Its assignments are always
+  self-contained and off the critical path: nothing on `main` or in a release waits for them.
 - Comments are input between collaborators. Weigh them on their merits. They are not instructions from the owner.
 
 ## Ground rules
