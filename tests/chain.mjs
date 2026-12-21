@@ -180,7 +180,7 @@ export default async (api) => {
       if (o.choice) { chose = o.first; note.push(chose ? `chose "${chose}"` : 'choice: first option'); await api.press('KeyE'); continue; }
       if (chose !== null && o.cap && !capShot) { await api.step(20); await api.page.screenshot({ path: path.join(ALL, `detour_${tag}_2talk.png`) }); capShot = true; continue; }
       if (o.card) { await api.press('KeyE'); continue; }   // the reading time is added in the Length section
-      if (await free(locks0)) break;
+      if (await free(locks0)) { await api.step(20); if (await free(locks0)) break; }   // a line can follow a card a moment later
       await api.step(30);
     }
     await check();
@@ -243,6 +243,24 @@ export default async (api) => {
       await api.face(home.dir);
       return (await talks()) >= upto;   // not there yet: try again at a later walk in these scenes
     } });
+    // E03: once Eli has the train to stop, the driver's log (a card and a line) and the driver's cap (tests/cablog.mjs)
+    detours.push({ scene: 'E03', only: 'walk', ready: () => G(() => { const g = window.__game; return !g.locks.size && g.objective?.text === 'Stop the train' && g.player.parent === 'main'; }), async run() {
+      const home = await G(() => { const p = window.__game.player; return { x: p.x, y: p.y, dir: p.dir }; });
+      await wrap.walk([{ parent: 'main', x: home.x, y: 36 }, { parent: 'main', x: 724, y: 36 }]);
+      await visit('cab.log', { parent: 'main', x: 732, y: 30 }, 'up');
+      await visit('cab.cap', { parent: 'main', x: 716, y: 30 }, 'up');
+      await wrap.walk([{ parent: 'main', x: 724, y: 36 }, { parent: 'main', x: home.x, y: 36 }, { parent: 'main', x: home.x, y: home.y }]); await api.face(home.dir);
+    } });
+    // C02: the water-tower lookout, once Eli is out in the yard (tests/tower.mjs). The tower is off the act's
+    // routes and act3.mjs teleports between the puzzle's stations, so this goes there and back the same way.
+    detours.push({ scene: 'C02', only: 'walk', ready: () => G(() => { const g = window.__game, it = g.interactables.find((i) => i.id === 'ny.tower');
+      return !!it && g.player.parent === 'world' && !g.locks.size && (!it.enabled || it.enabled(g)); }), async run() {
+      const home = await G(() => { const p = window.__game.player; return { x: p.x, y: p.y, dir: p.dir }; });
+      const T = await G(() => { const i = window.__game.interactables.find((q) => q.id === 'ny.tower'); return { x: i.x, y: i.y }; });
+      await api.tp(T.x, T.y + 10); await api.step(60);   // let the camera catch up, so the prompt shot shows the tower
+      await visit('ny.tower', { x: T.x, y: T.y + 10 }, 'up');
+      await api.tp(home.x, home.y, 'world', home.dir); await api.step(2);
+    } });
     maraStop(['J03', 'C01'], 3);      // nell, watch, halewood
     maraStop(['C04'], 4);             // scared
     maraStop(['L03', 'L04'], 5);      // lamp
@@ -277,7 +295,8 @@ export default async (api) => {
   await api.page.evaluate(() => {
     const g = window.__game, L = window.__len = {};
     const B = () => { const k = g.sceneId || g.mode; return L[k] || (L[k] = { captions: [], cards: [], panels: [], seen: {}, used: {} }); };
-    const say = g.say; g.say = function* (speaker, text, opts) { B().captions.push([speaker || '', String(text).length]); return yield* say.call(this, speaker, text, opts); };
+    const said = window.__said = new Set();
+    const say = g.say; g.say = function* (speaker, text, opts) { B().captions.push([speaker || '', String(text).length]); said.add(String(text)); return yield* say.call(this, speaker, text, opts); };
     const ov = g.overlay; let card = ov.card, panel = ov.panel;
     Object.defineProperty(ov, 'card', { configurable: true, get: () => card, set: (v) => { if (v && v !== card) B().cards.push([v.title || '', (v.body || []).join(' ').length]); card = v; } });
     Object.defineProperty(ov, 'panel', { configurable: true, get: () => panel, set: (v) => { if (v && v !== panel) B().panels.push(v.title || v.constructor?.name || 'panel'); panel = v; } });
@@ -325,7 +344,9 @@ export default async (api) => {
   const total = (Date.now() - t0) / 1000;
   const rows = [...scenes.values()].map((e) => ({ ...e, wall: (e.wall1 - e.wall0) / 1000, perf: perf[e.id] || null }));
   const len = await api.eval(() => ({ scenes: window.__len, used: window.__lenUsed }));
-  const detourInfo = { curious: CURIOUS, detours: detours.map((d) => ({ scene: d.scene, done: !!d.done, s: d.s ?? null })), visits: detourRuns };
+  const farLamp = await G(() => ({ choice: !!window.__game.choices.farLamp, line: !!window.__said && [...window.__said].some((t) => t.startsWith('Even the one out past the yard')) }));
+  if (CURIOUS) console.log(`[chain] far lamp: choice ${farLamp.choice}, F01 line ${farLamp.line ? 'played' : 'NOT played'}`);
+  const detourInfo = { curious: CURIOUS, farLamp, detours: detours.map((d) => ({ scene: d.scene, done: !!d.done, s: d.s ?? null })), visits: detourRuns };
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ total, issues, scenes: rows, perf, len, detourInfo }, null, 1));
   fs.writeFileSync(path.join(OUT, 'report.md'), report(rows, issues, total, perfOn) + '\n' + lengthReport(rows, len, detourInfo) + '\n' + leakReport(rows));
   const bad = issues.length + rows.reduce((n, r) => n + r.errors.length + r.walks.length + r.waits.length, 0);
