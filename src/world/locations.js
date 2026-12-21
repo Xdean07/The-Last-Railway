@@ -356,6 +356,14 @@ export function buildConcourse(x0) {
     if (!(px_ > 430 && px_ < 545) && !(px_ > 680 && px_ < 845)) L.prop('cc.pendant', cx + 75, 290);   // each warm pool hangs from a visible corona (not over the console desk or the board)
     L.light(cx + 75, 290, 56, 150, [1.0, 0.72, 0.42], i % 3 === 1 ? 1.35 : 0.95, { haze: 0.2 });
   }
+  // the first sight from the train: brass three-globe standards along the arrival platform, so the walk off the
+  // train is under lamplight and the marble shines back (small bases, kept clear of the console, board and signs)
+  for (let i = 0; i < 19; i++) {
+    const lx = x0 - 160 + i * 150 + 7, rel = lx - x0;   // in line with the columns, between the hanging coronas
+    if ([300, 560, 640].some((sx) => Math.abs(rel - sx) < 45)) continue;   // the platform, concourse and destination signs stand there
+    L.prop('cc.lamp', lx, 116); L.block(lx - 3, 112, 6, 4, 40);
+    L.light(lx, 112, 50, 130, [1.0, 0.76, 0.48], 0.9, { haze: 0.16, skip: 5 });   // skip: the standard doesn't shadow its own globes
+  }
   // floor inlays: verde bands framing the walk between the column rows, compass medallions in the bright pools
   for (let x = x0 - 300; x < X1; x += 32) { L.decal('cc.band', x, 194); L.decal('cc.band', x, 398); }
   for (let i = 1; i < 19; i += 3) if (i !== 4) L.decal('cc.medal', x0 - 160 + i * 150 + 75 - 36 + (i === 7 ? 56 : 0), 290 - 36 + (i === 7 ? 30 : 0));
