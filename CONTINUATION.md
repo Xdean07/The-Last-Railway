@@ -3,7 +3,7 @@
 This is the hand-over for whoever picks the project up next. The README covers playing, building and packaging. This
 file covers where the game stands, how the code is put together, and what is left.
 
-## Where it stands (v0.9.3)
+## Where it stands (v0.9.4)
 
 - **The whole story is playable end to end.** All 24 scenes, P01 to R03, run in one seamless world with no loading
   screens. The credits roll at the end, and the game then returns to the title, which changes slightly once the game
@@ -133,6 +133,8 @@ node tools/play.mjs tests/act6.mjs --out=shots/a6 --query=scene=R01 > /tmp/a6.lo
 3. **Polish candidates:**
    - The station canopy grid is busy over the train at Graybridge and Linden. It eases to 45% when you look into the
      train; consider an art pass.
-   - Add more incidental crowd figures at Linden. Only audio carries the crowd right now.
-4. **Length.** The target is about 60 minutes, and the estimate is 40 to 50. The best places to add depth are more
+   - Linden now has incidental locals (`lindenLocals` in act6.js); Graybridge's forecourt could use the same.
+4. **Collaboration.** See `docs/COLLABORATION.md`. An external R&D collaborator (ChatGPT) works through issue 17 and
+   `chatgpt/*` branches; the lead reviews and merges.
+5. **Length.** The target is about 60 minutes, and the estimate is 40 to 50. The best places to add depth are more
    optional exploration at Ashfield and Linden, and a longer remembered-landscape ride in F01.

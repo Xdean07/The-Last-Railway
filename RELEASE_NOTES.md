@@ -1,5 +1,30 @@
 # The Last Railway: release notes
 
+## v0.9.4
+
+The last ride and the arrival carry more of the story, and the world got three art passes.
+
+- **The remembered landscape (F01):** the train slows to walking pace twice, and the view holds while it drifts past.
+  - At Mara's bus stop, her daughter's drawing comes alive: Mara in her green coat, Nell in yellow, and an enormous sun
+    although it is raining.
+  - The figure waiting under every lamp along the line is finally seen properly. It is Grandpa on the platform at
+    Linden years ago, with his own lamp, holding six-year-old Eli's hand. He brought it so Eli would see him first.
+- **Linden is full of people:** a mother and daughter meeting the next train, a couple who hug and go home, and the
+  guard who rode from Graybridge and let Eli sleep. Two of them have something to say.
+- **Talk to Mara:** six optional conversations from the Cold Mile to the Concourse, each opened by something that has
+  happened.
+- **Feel:** walking eases in and out instead of starting and stopping dead, and a passing remark gives way when a
+  choice opens.
+- **Art:**
+  - organic seams where landscapes meet;
+  - snow that creeps onto the rails in patches;
+  - a moodier Graybridge and Linden, with a subtler canopy;
+  - a character rim light, and a calmer Concourse floor;
+  - Ashfield's ground and canopy;
+  - the tunnel wall cut down so the train stays visible;
+  - the memory fragments stand on worn pieces of real places.
+- **Fixed:** the parting at Mara's train no longer throws dark shadows over her carriage.
+
 ## v0.9.3
 
 There's more to find now, all of it optional. A curious first play adds about four minutes.
