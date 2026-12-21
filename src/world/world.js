@@ -15,6 +15,7 @@ export class Train {
     this.trackY = trackY;
     this.x = 0; this.prevX = 0;
     this.speed = 0; this.target = 0; this.accel = 26; this.decel = 34;
+    this.viewInside = 0;   // seen from outside: 0 = closed, toward 1 = roof lifted (set by scenes)
     this.layout = buildTrainLayout();
     this.colliders = buildTrainColliders(this.layout);
     this.lights = buildTrainLights();
