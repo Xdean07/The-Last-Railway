@@ -523,7 +523,7 @@ export function lampPost(style = 'station') {
   }
   for (let y = h - 3; y < h + 2; y++) for (let x = 2; x < 8; x++) { if (y < h - 1 && (x === 2 || x === 7)) continue; sp.set(x, y, M(x < 4 ? 0.5 : x > 5 ? 0.16 : 0.32) , h + 1 - y, MAT.METAL, (x - 4.5) * 0.2, 0.6); }
   // lantern: cap, glass panes with a central bar, bottom ring
-  const col = style === 'cold' ? ['#e4f2ff', '#a8c8f0'] : ['#fff2c8', '#ffc870'];
+  const col = style === 'cold' ? ['#e4f2ff', '#a8c8f0'] : style === 'sodium' ? ['#ffd890', '#f09a3a'] : ['#fff2c8', '#ffc870'];
   for (let y = 0; y < 8; y++) for (let x = 1; x < 9; x++) {
     const z = h - y + 2;
     if (y === 0) { if (x >= 3 && x <= 6) sp.set(x, y, M(x < 5 ? 0.6 : 0.3), z, MAT.METAL, (x - 4.5) * 0.2, -0.2); continue; }

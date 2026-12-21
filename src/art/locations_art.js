@@ -41,6 +41,7 @@ export function buildLocationArt(at) {
   at.add('ny.manual', boxSpr(10, 6, 2, (u, v) => (v === 0 || v === 5 ? C('#7a2a2a') : (u === 1 ? C('#5a1a1a') : C('#e0d8c0'))), () => C('#5a1a1a'), MAT.MATTE));
   at.add('ny.barrier', E.fence(32, true));
   at.add('ny.wagon', wagon());
+  yardArt(at);
   at.add('sign.northyard', E.sign('NORTH YARD', { bg: '#2a3440', fg: '#dce4ec', z: 34 }));
   // Listening Post: blue-green concrete facility with antenna.
   at.add('lp.building', listeningBuilding());
@@ -949,4 +950,72 @@ function forecourtArt(at) {
     sh.set(x, y, mix(C('#3a4856'), C('#8aa0b4'), hash2(x, Math.floor(v / 4), 6) > 0.9 ? 0.6 : 0.15), 26 - v, MAT.GLASS, 0, 0.9, 110);  // glass
   }
   sh.anchor = { x: 0, y: 36 }; at.add('fc.shelter', sh);
+}
+
+// North Yard clutter: sodium lamps, oil drums and a stack of sleepers under snow, a buffer stop closing a buried
+// siding, drifts banked against the walls and a line of footprints from the platform to the workshop door.
+const SNOWC = ['#5a6678', '#76849a', '#94a2b8', '#b4c0d2', '#d4dce8', '#eef2f8'];
+function yardArt(at) {
+  at.add('lamp.sodium', E.lampPost('sodium'));
+  // three oil drums (two standing, one on its side), snow on the lids
+  {
+    const sp = new Sprite(30, 24);
+    const drum = (ox, base, col) => {
+      for (let y = 0; y < 14; y++) for (let x = 0; x < 9; x++) {
+        const e = (x - 4) / 4.5, sh = 0.5 - e * 0.35 + (y % 5 === 0 ? -0.12 : 0);
+        sp.set(ox + x, base - y, ramp(col, sh + (hash2(x, y, ox) - 0.5) * 0.06), y, MAT.METAL, e * 0.8, 0.3);
+      }
+      for (let x = 0; x < 9; x++) for (let k = 0; k < 3; k++) sp.set(ox + x, base - 14 - k, ramp(SNOWC, 0.62 + (k === 2 ? 0.25 : 0) - Math.abs(x - 4) * 0.03), 14 + k, MAT.SNOW, (x - 4) * 0.1, -0.5);
+    };
+    const RUST = ['#2a1610', '#4a2416', '#6a361c', '#8a4824'], BLUE = ['#14202e', '#1e3044', '#2a425a', '#3a566e'];
+    drum(1, 23, RUST); drum(11, 21, BLUE);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 11; x++) {                 // one on its side
+      const e = (y - 4) / 4; sp.set(19 + x, 23 - y, ramp(RUST, 0.5 - e * 0.3 + (x % 5 === 0 ? -0.1 : 0)), y, MAT.METAL, 0, e * 0.8);
+      if (y === 7) sp.set(19 + x, 23 - y - 1, ramp(SNOWC, 0.7), 8, MAT.SNOW, 0, -0.6);
+    }
+    sp.anchor = { x: 0, y: 24 }; at.add('ny.drums', sp);
+  }
+  // stacked sleepers, snow on top, ends showing
+  {
+    const sp = new Sprite(44, 20);
+    for (let row = 0; row < 3; row++) for (let y = 0; y < 4; y++) for (let x = 0; x < 44; x++) {
+      const z = row * 4 + y, py = 19 - z, end = x < 2 || x > 41;
+      sp.set(x, py, ramp(EP.bark, end ? 0.65 : 0.35 + (hash2(x >> 3, row, 5) - 0.5) * 0.2 + (y === 3 ? 0.15 : 0)), z, MAT.WOOD, 0, y === 3 ? -0.5 : 0.5);
+    }
+    for (let x = 0; x < 44; x++) for (let k = 0; k < 6; k++) { const d = Math.abs(x - 22) / 22; if (k > 4 - d * 3) continue; sp.set(x, 7 - k, ramp(SNOWC, 0.6 + k * 0.06), 12 + k, MAT.SNOW, (x - 22) / 60, -0.6); }
+    sp.anchor = { x: 0, y: 20 }; at.add('ny.sleepers', sp);
+  }
+  // buffer stop: two raked rails, a beam striped red and white, snow piled on the beam
+  {
+    const sp = new Sprite(30, 22);
+    for (const bx of [4, 24]) for (let y = 0; y < 14; y++) { sp.set(bx, 21 - y, ramp(PAL.metal, 0.4), y, MAT.METAL, -0.3, 0.5); sp.set(bx + 1, 21 - y, ramp(PAL.metal, 0.2), y, MAT.METAL, 0.3, 0.5); }
+    for (let y = 0; y < 5; y++) for (let x = 0; x < 30; x++) sp.set(x, 8 - y + 5 - 5, Math.floor(x / 5) % 2 ? C(y === 4 ? '#c8c0b8' : '#a8a098') : C(y === 4 ? '#a03028' : '#7a2420'), 13 + y, MAT.WOOD, 0, y === 4 ? -0.5 : 0.4);
+    for (let x = 1; x < 29; x++) for (let k = 0; k < 3; k++) if (hash2(x, k, 9) > k * 0.3) sp.set(x, 3 - k, ramp(SNOWC, 0.7 + k * 0.08), 18 + k, MAT.SNOW, 0, -0.6);
+    sp.anchor = { x: 0, y: 22 }; at.add('ny.buffer', sp);
+  }
+  // snow drifts banked against walls (ground layer): soft mounds that catch the lamp light on their crests
+  for (let i = 0; i < 3; i++) {
+    const W = 70 + i * 20, H = 18, sp = new Sprite(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = x / W, prof = Math.sin(u * Math.PI) * (0.7 + 0.3 * fbm(x * 0.06, i, 40 + i)), top = H - 1 - prof * (H - 2);
+      if (y < top) continue;
+      const k = (y - top) / Math.max(1, H - top), h = (1 - k) * prof * 5;
+      sp.set(x, y, ramp(SNOWC, 0.55 + (1 - k) * 0.35 + (hash2(x, y, i) - 0.5) * 0.05), h, MAT.SNOW, Math.cos(u * Math.PI) * -0.3, k < 0.3 ? -0.6 : 0.3);
+    }
+    sp.anchor = { x: 0, y: H }; at.add('ny.drift.' + i, sp);
+  }
+  // footprints: paired boot dents along the way from the platform to the workshop door (ground layer)
+  {
+    const W = 120, H = 230, sp = new Sprite(W, H);
+    const pts = [[100, 4], [92, 60], [76, 120], [66, 170], [60, 226]];
+    let s = 0;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / L, ny = (bx - ax) / L;
+      for (let d = 0; d < L; d += 7, s++) {
+        const t = d / L, side = s % 2 ? 1 : -1, px = ax + (bx - ax) * t + nx * side * 2.5, py = ay + (by - ay) * t + ny * side * 2.5;
+        for (const [ox, oy, sh] of [[0, 0, 0.12], [1, 0, 0.18], [0, 1, 0.1], [1, 1, 0.16], [0, 2, 0.22]]) sp.set(Math.round(px + ox), Math.round(py + oy), ramp(SNOWC, sh), 0, MAT.SNOW, 0, 0.6);
+      }
+    }
+    sp.anchor = { x: 0, y: H }; at.add('ny.prints', sp);
+  }
 }
