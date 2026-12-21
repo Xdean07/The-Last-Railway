@@ -1023,6 +1023,41 @@ function yardArt(at) {
     }
     sp.anchor = { x: 0, y: H }; at.add('ny.prints', sp);
   }
+  // boarded foot crossing over the main line beyond the train's front (ground layer, world x0+1142, y -64..36):
+  // weathered planks laid along the rails, cut round them with a flangeway gap inside each rail, dusted with snow
+  // and trodden grey down the middle; a packed path of boot-worn snow leads to it from the platform and away north.
+  // Rail rows (world y -6,-5 / 5,6) stay clear so the rails show through.
+  {
+    const W = 56, H = 100, sp = new Sprite(W, H), Y0 = -64;
+    const rail = (wy) => wy === -6 || wy === -5 || wy === 5 || wy === 6, flange = (wy) => wy === -4 || wy === 4;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const wy = Y0 + y, n = fbm(x * 0.15, y * 0.15, 81), cx = Math.abs(x - 28 - Math.sin(y * 0.07) * 1.5);
+      if (wy >= -18 && wy <= 18 && x >= 8 && x < 48) {
+        if (rail(wy)) continue;
+        if (flange(wy)) { sp.set(x, y, C('#141618'), 0, MAT.MATTE, 0, 0.3); continue; }
+        const row = wy + 18, joint = row % 4 === 3, bid = (row >> 2) * 7 + (x >= 28 ? 1 : 0), end = x === 8 || x === 47;
+        // silvered, weathered timber (not new brown): a grey-brown ramp, joints only a shade darker
+        let c = ramp(['#2e2a28', '#3e3934', '#504a42', '#625a50', '#766d60'], 0.4 + hash2(bid, 0, 82) * 0.2 + (hash2(x, y, 83) - 0.5) * 0.08 - (joint ? 0.14 : 0) - (end ? 0.1 : 0)), m = MAT.WOOD;
+        // snow over the boards: drifted in at the ends, ragged at the deck's edge, packed grey down the trodden middle
+        const lay = n * 0.9 + Math.min(1, Math.abs(x - 28) / 16) * 0.55 + (Math.abs(wy) > 13 ? 0.3 : 0) - 0.15;
+        const rim = Math.min(x - 8, 47 - x, 18 - Math.abs(wy)), drift = rim < 3 && hash2(x, y, 87) > rim * 0.3;   // snow spilling over the deck's edge
+        if (drift) { c = ramp(SNOWC, 0.55 + n * 0.1); m = MAT.SNOW; }
+        else if (cx < 5 && !joint) { c = mix(c, ramp(SNOWC, 0.45 + n * 0.1), 0.7); m = MAT.SNOW; }
+        else if (lay > 0.55 && !(joint && lay < 0.8)) { c = ramp(SNOWC, 0.5 + (lay - 0.55) * 0.4 + (hash2(x, y, 84) - 0.5) * 0.05); m = MAT.SNOW; }
+        sp.set(x, y, c, 0.5, m, 0, joint ? 0.6 : 0.1);
+        continue;
+      }
+      if (rail(wy) || wy > 30) continue;
+      // packed path: soft-edged, greyer than the fresh snow either side, with boot dents
+      const half = 7 + n * 4;
+      if (cx > half) continue;
+      const edge = cx / half;
+      if (edge > 0.75 && hash2(x, y, 85) < (edge - 0.75) * 4) continue;
+      const dent = hash2(Math.floor(x / 3), Math.floor(y / 4), 86) > 0.8;
+      sp.set(x, y, ramp(SNOWC, 0.3 + edge * 0.18 + n * 0.08 - (dent ? 0.08 : 0)), 0, MAT.SNOW, 0, 0.4);
+    }
+    sp.anchor = { x: 0, y: H }; at.add('ny.crossing', sp);
+  }
 }
 
 // Water tower: a timber tank bound with iron hoops on four braced steel legs, a snow-laden conical cap, a swung-up
