@@ -64,7 +64,7 @@ export function buildLocationArt(at) {
   // Ashfield gone to seed: a worn desire line along the fence (sprite origin x0+100, y 208) and a path wandering
   // off into the woods (origin x0+430, y 220); rough seeding grass clumps for the margins
   at.add('af.path.fence', E.earthPath(1030, 44, [[1010, 16], [800, 24], [600, 18], [400, 28], [200, 22], [20, 30]], { seed: 51, width: 9, puddles: 0.24 }));
-  at.add('af.path.woods', E.earthPath(200, 280, [[170, 12], [140, 80], [100, 160], [50, 270]], { seed: 52, width: 7, puddles: 0.22 }));
+  at.add('af.path.woods', E.earthPath(200, 280, [[170, 12], [158, 40], [150, 66], [132, 96], [128, 122], [110, 150], [96, 176], [92, 200], [74, 228], [56, 252], [50, 270]], { seed: 52, width: 7, puddles: 0.22 }));
   for (let i = 0; i < 6; i++) at.add('af.tuft.' + i, E.seedTuft(60 + i));
   at.add('cc.lamp', ccLamp());
   at.add('cc.pendant', ccPendant());
