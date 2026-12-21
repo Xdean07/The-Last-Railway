@@ -85,6 +85,7 @@ const L01 = {
   },
   *run(g) {
     const p = g.player, t = g.train, w = g.world, m = actor(g, 'mara');
+    g.survival = null;   // the cold ended with the heater: no thermometer, no draining warmth from here on
     g.sceneTick = envTick;
     if (m) { m.parent = 'main'; m.brain = null; m.x = DESK.x - 2; m.y = 32; m.dir = 'up'; m.pose = 'operate'; m.seated = false; }
     g.audio?.music('none', 4);
