@@ -1026,6 +1026,21 @@ function yardArt(at) {
   };
   at.add('ny.prints', trail(120, 230, [[100, 4], [92, 60], [76, 120], [66, 170], [60, 226]]));
   at.add('c.far.prints', trail(250, 24, [[246, 6], [180, 12], [120, 9], [60, 14], [4, 16]], 0.22));   // the far figure's own trail, in from the east
+  // a newspaper left open on the marble: two spread pages, columns of grey type, a headline, one page lifted
+  {
+    const sp = new Sprite(20, 12);
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 20; x++) {
+      const page = x < 10 ? 0 : 1, u = x - page * 10, vy = y - (page ? 1 : 0);
+      if (vy < 0 || vy > 10 || (page && u > 8 && vy < 2)) continue;
+      let c = C('#d6cfbe');
+      if (u === 0 && page === 1) c = C('#a8a090');                                   // the fold
+      else if (vy === 1 && u > 1 && u < 8 && page === 0) c = C('#2a2622');           // headline
+      else if (vy > 2 && vy < 10 && u > 0 && u < 9 && u % 4 !== 0 && (vy + (u > 4 ? 1 : 0)) % 2 === 0) c = C('#8a847a');   // type
+      else if (vy === 10) c = C('#b0a896');
+      sp.set(x, y, c, page ? 0.8 : 0.4, MAT.MATTE, page ? -0.15 : 0.05, 0.2);
+    }
+    sp.anchor = { x: 0, y: 12 }; at.add('cc.newspaper', sp);
+  }
   at.add('ny.prints.store', trail(120, 280, [[100, 4], [90, 70], [82, 134], [80, 204], [72, 240], [65, 266]]));
   // boarded foot crossing over the main line beyond the train's front (ground layer, world x0+1142, y -64..36):
   // weathered planks laid along the rails, cut round them with a flangeway gap inside each rail, dusted with snow

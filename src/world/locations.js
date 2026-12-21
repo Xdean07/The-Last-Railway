@@ -395,6 +395,12 @@ export function buildConcourse(x0) {
   L.console = { x: x0 + 494, y: 230 };
   L.light(x0 + 494, 240, 22, 60, [1.0, 0.8, 0.5], 0.9, { haze: 0.1 });
   for (const bxx of [x0 + 260, x0 + 1160, x0 + 1460, x0 + 1960]) { L.prop('cc.bench', bxx, 330); L.block(bxx, 322, 40, 8, 10); }
+  // things left behind by people who have just gone (sprite-only, no colliders, clear of the walk lines): a cup by
+  // a bench end, a suitcase standing alone, a newspaper on the marble, a dropped glove near the crossing
+  L.prop('prop.cup', x0 + 1204, 334);
+  L.prop('prop.suitcase', x0 + 1506, 333);
+  L.prop('cc.newspaper', x0 + 1252, 302, { layer: 'ground' });
+  L.prop('prop.glove', x0 + 1184, 140);
   // the hanging signs sit in the gaps between the north column row (columns at x0+290, 440, 590, 740), so no column
   // stands in front of a sign's lettering (flagged art-thread placement)
   L.prop('sign.concourse', x0 + 490, 150, { ay: 11 + 36 });

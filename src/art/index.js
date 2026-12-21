@@ -33,7 +33,7 @@ export function buildAtlas() {
   for (const pal of ['burg', 'olive']) for (const f of ['r', 'l']) at.add(`seat.${pal}.${f}`, T.seat(pal, 3, f === 'r' ? 'right' : 'left'));
   at.add('table', T.table(5));
   at.add('tlamp', T.tableLamp());
-  for (const k of ['cup', 'paper', 'bag', 'suitcase', 'blanket', 'drawing', 'thermos', 'radio', 'battery', 'module', 'ticket', 'wrap', 'log', 'cap']) at.add(`prop.${k}`, T.smallProp(k));
+  for (const k of ['cup', 'paper', 'bag', 'suitcase', 'blanket', 'drawing', 'thermos', 'radio', 'battery', 'module', 'ticket', 'wrap', 'log', 'cap', 'glove']) at.add(`prop.${k}`, T.smallProp(k));
   at.add('cabinet', T.cabinet(16, 22));
   const red = T.cabinet(14, 20);
   tint(red, (c) => [c[0] * 1.5 + 30, c[1] * 0.6, c[2] * 0.55]);
