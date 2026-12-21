@@ -250,12 +250,19 @@ export function buildNorthYard(x0) {
   L.region(x0 + 1260, -90, 440, 54, 't.dirtsnow');
   // cold lamps
   // sodium yard lamps: warm orange pools on blue snow
-  for (const lx of [x0 + 120, x0 + 620, x0 + 1060, x0 + 1520]) { L.prop('lamp.sodium', lx, 110); L.block(lx - 2, 106, 4, 4, 38); L.light(lx, 111, 44, 150, [1.0, 0.6, 0.26], 1.15, { haze: 0.3, skip: 4 }); }
+  for (const lx of [x0 + 120, x0 + 620, x0 + 1060, x0 + 1520]) { L.prop('lamp.sodium', lx, 110); L.block(lx - 2, 106, 4, 4, 38); L.light(lx, 111, 44, 150, [1.0, 0.6, 0.26], 1.15, { haze: 0.3, skip: 7 }); }
   // yard clutter (art pass): drums by the workshop, a sleeper stack by the store, a buried siding closed by a
   // buffer stop, drifts banked against the fronts, and footprints from the platform to the workshop door
   L.prop('ny.drums', wx - 36, wy + 2); L.block(wx - 36, wy - 8, 30, 10, 16);
   L.prop('ny.sleepers', sx - 64, sy - 2); L.block(sx - 64, sy - 10, 44, 8, 16);
   L.prop('ny.buffer', x0 + 520, 200); L.block(x0 + 520, 190, 30, 10, 18);   // a buffer stop where an old siding ended, its rails long buried
+  // the buried sidings themselves: one runs from that buffer stop east toward the parked wagon, a second crosses
+  // the open yard south of the water tower; only rail heads, snow ridges and sleeper ends show (art pass, placement)
+  L.prop('ny.siding.a', x0 + 540, 205, { layer: 'ground' });
+  L.prop('ny.siding.b', x0 + 480, 470, { layer: 'ground' });
+  // its points lever, and a sodium lamp left burning over it: a warm pool in the open middle of the yard
+  L.prop('ny.lever', x0 + 740, 448); L.block(x0 + 740, 442, 16, 6, 10);
+  L.prop('lamp.sodium', x0 + 690, 420); L.block(x0 + 688, 416, 4, 4, 38); L.light(x0 + 690, 421, 44, 160, [1.0, 0.6, 0.26], 1.45, { haze: 0.3, skip: 7, shadow: false });
   L.prop('ny.drift.0', wx + 2, wy + 12, { layer: 'ground' }); L.prop('ny.drift.1', wx + 122, wy + 12, { layer: 'ground' });
   L.prop('ny.drift.2', sx - 104, sy + 12, { layer: 'ground' });
   L.prop('ny.prints', x0 + 300, 74 + 230, { layer: 'ground' });
