@@ -29,7 +29,7 @@ function* maraRadio(g, text, o = {}) { g.audio?.phoneVoice(true, 'radio'); yield
 
 // inside the warm train vs out in the Listening Post's rain and fog
 function envTick(g) {
-  const want = g.player.parent !== 'world' ? 'warmRain' : 'listening';
+  const want = g.player.parent !== 'world' ? 'warmRain' : g.loc.fenwick ? 'fenwick' : 'listening';   // Fenwick has its own outdoor grade (art pass)
   if (g.envName !== want) g.setEnv(want, 1.8);
 }
 
@@ -432,7 +432,7 @@ const FW_PAX = [['fw.p2', 'p2', 48, 57, 'left', 'sleep'], ['fw.p3', 'p3', 185, 1
 function fenwickCleanup(g) {
   g.actors = g.actors.filter(a => !String(a.id).startsWith('fw.'));
   for (const id of ['fw.knock', 'fw.sleeper']) g.removeInteract(id);
-  const e = g.world.trains.echo; e.visible = false; e.viewInside = 0;
+  const e = g.world.trains.echo; e.visible = false; e.viewInside = 0; e.fogPanes = [];
 }
 const L05 = {
   setup(g) {
@@ -466,6 +466,7 @@ const L05 = {
     echo.power = { ...t.power }; echo.viewInside = 0; t.viewInside = 0;
     for (const id in echo.doors) { echo.doors[id].open = 0; echo.doors[id].target = 0; }
     for (const [id, cast, x, y, dir, pose] of FW_PAX) { const a = spawn(g, id, cast, 'echo', x, y, { seated: true, dir, pose }); a.sortBias = 6; }
+    echo.fogPanes = [{ x: SEAT.x + 2, y: SEAT.y + 2 }];   // the third table's pane fogged thick: the sleeper stays a shape (art pass)
     // the train slows by itself
     yield 2.0;
     const stopX = loc.trainRear;

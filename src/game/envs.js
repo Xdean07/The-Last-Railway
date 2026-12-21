@@ -28,6 +28,9 @@ export const ENVS = {
 ENVS.lab = ENVS.ordinaryRide;
 // the warm repaired coach running on into rain and fog (Act 4)
 ENVS.warmRain = { ...ENVS.restored, fog: 0.24, weather: { rain: 0.55, windX: -12 } };
+// Fenwick (L05): the liminal fog with the real 20:03 Fenwick's rain bleeding through: cool slate night, heavier rain,
+// wet stone that mirrors every lit window, lamp haze hanging in the fog
+ENVS.fenwick = { ambSky: [0.15, 0.19, 0.27], ambGround: [0.08, 0.1, 0.14], fogCol: [0.05, 0.065, 0.085], fog: 0.3, hazeMul: 1.45, wetRefl: 1.6, emiStr: 1, hazeH: 12, sceneryLights: 1, weather: { rain: 0.85, windX: -14 }, grade: g({ exposure: 1.2, contrast: 1.06, sat: 0.86, gain: [1.0, 0.99, 1.03], vig: 0.38 }), fxBase: [0.04, 0.05, 0.07] };
 // the warm coach with the weather gone quiet outside (Act 5)
 ENVS.warmStill = { ...ENVS.restored, fog: 0.16, weather: {} };
 // the parting: the terminal falls away into dark around one lamp pool

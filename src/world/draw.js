@@ -204,6 +204,17 @@ export function collectTrain(dl, world, train, cam, opts = {}) {
     const ra = 1 - inside;
     if (ra > 0.001) dl.put(`tr.roof.${u.kind}`, tx + u.x, ty + BODY_D - ROOF_H, cam, { ax: 0, ay: BODY_D, sort: gy + 1, layer: ra >= 0.999 ? undefined : 'fwd', alpha: ra });
   }
+  // a train the player is outside, opened by a scene (viewInside), is seen through rainy glass: a translucent veil
+  // over each unit's projected box. The player's own empty train reads colder and dimmer than a lit stranger.
+  const veil = train.viewInside || 0;
+  if (veil > 0.01) {
+    // the player's own train is opened only because it stands between camera and player: its veil stops at the
+    // north wall so the ground behind it (and the player) stays clear
+    const cold = train.id === 'main', VH = cold ? BODY_D - WALL_T : BODY_D + ROOF_TOP;
+    for (const u of UNITS) for (let x = 0; x < u.len; x += 128) dl.put('tr.veil', tx + u.x + x, ty + BODY_D, cam, { ax: 0, ay: VH, cw: Math.min(128, u.len - x), ch: VH, cv: 112 - VH, layer: 'fwd', sort: ty + BODY_D + 2, alpha: Math.min(1, veil * (cold ? 1.5 : 1.1)), tint: cold ? [0.16, 0.2, 0.32] : undefined, emis: 0 });
+  }
+  // panes a scene keeps fogged thick (train-local seat points): over the veil, and drawn whatever its amount
+  for (const f of train.fogPanes || []) dl.put('tr.fogpane', tx + f.x, ty + f.y, cam, { ax: 17, ay: 30, layer: 'fwd', sort: ty + BODY_D + 3, alpha: f.a ?? 1, emis: 0 });
   // lights
   for (const L of train.lights) {
     let k = train.power[L.group] ?? 1;
@@ -211,6 +222,8 @@ export function collectTrain(dl, world, train, cam, opts = {}) {
     if (train.sweep != null && L.group !== 'head' && L.x > train.sweep) continue;
     if (train.lampOff && train.lampOff.has(L.id)) continue;
     k *= flick(train, L.group, t);
+    // seen from outside through the veil, the player's own empty train goes dim and cold beside the lit stranger
+    if (veil > 0.01 && train.id === 'main' && L.group !== 'head') { dl.light({ ...L, c: [L.c[0] * (1 - 0.5 * veil), L.c[1] * (1 - 0.3 * veil), L.c[2]] }, cam, tx, ty, k * (1 - 0.55 * veil)); continue; }
     dl.light(L, cam, tx, ty, k);
   }
   // occluders
