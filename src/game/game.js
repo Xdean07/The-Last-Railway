@@ -348,6 +348,8 @@ export class Game {
     this.director.run(name, (function* () { yield* self.say(speaker, text, { ...opts, wait: false }); })());
   }
   *choose(options) {
+    // a passing remark gives way to a question put to the player
+    if (this._lastBark && this.director.running(this._lastBark)) { this.director.stop(this._lastBark); this.overlay.caption = null; }
     this.overlay.choice = { options, index: 0, result: null };
     this.audio?.sfx('ui_move');
     while (this.overlay.choice && this.overlay.choice.result == null) yield null;
