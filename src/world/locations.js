@@ -40,8 +40,8 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   const cx0 = x0 + 180;
   for (let i = 0; i < 10; i++) {
     const sx = cx0 + i * 96;
-    L.prop('gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.55, sort: 400, alpha: (w) => 1 - 0.55 * (w.viewInside || 0) });   // eased when looking into the train
-    L.prop('pillar', sx + 45, 152);
+    L.prop(i === 0 ? 'gb.canopy.l' : i === 9 ? 'gb.canopy.r' : 'gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.55, sort: 400, alpha: (w) => 1 - 0.55 * (w.viewInside || 0) });   // eased when looking into the train
+    L.prop('pillar.br', sx + 45, 152);
     L.block(sx + 45, 146, 6, 6, 46);
     L.light(sx + 48, 100, 42, 104, WARM, 1.3, { haze: 0.2 });   // pools under each pendant, with dimmer gaps between
     L.occlude(sx, 54, 96, 98, 49, { lo: 0, hi: 46, vol: true });
@@ -60,6 +60,9 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   for (const bx of [x0 + 760, x0 + 950, x0 + 1100]) { L.prop('bench', bx, 182); L.block(bx, 172, 26, 10, 12); }
   L.prop('gb.kiosk', x0 + 1200, 170); L.block(x0 + 1200, 148, 40, 22, 24);
   L.light(x0 + 1220, 176, 14, 60, [1.0, 0.85, 0.6], 1.0, { haze: 0.1 });
+  // lamp standards on the open platform past each end of the canopy (clear of the train's doors), so the
+  // uncovered ends don't fall away into black; flagged art-thread placement
+  for (const lx of [x0 + 30, x0 + 1290, x0 + 1470]) { L.prop('lamp.station', lx, 76); L.block(lx - 2, 72, 4, 4, 42); L.light(lx, 77, 56, 150, WARM, 1.1, { haze: 0.2 }); }
   // street lamps
   for (const lx of [x0 + 150, x0 + 640, x0 + 1000, x0 + 1380]) { L.prop('lamp.station', lx, 262); L.block(lx - 2, 258, 4, 4, 42); L.light(lx, 263, 56, 150, WARM, 1.2, { haze: 0.2 }); }   // light well above the post top, so the post doesn't shadow its own pool
   L.prop('sign.exit', x0 + 395, 178, { ay: 11 + 30, layer: 'fwd', sort: 401 });   // hangs in front of the station-house roof instead of half behind it
@@ -126,8 +129,8 @@ export function buildAshfield(x0) {
   // canopy over central platform, worn: some lamps out
   for (let i = 0; i < 6; i++) {
     const sx = x0 + 440 + i * 96;
-    L.prop(i === 2 || i === 5 ? 'af.canopy.out' : 'af.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.55, sort: 400 });   // worn glass; dark pendants where the lamps are out
-    L.prop('pillar', sx + 45, 152); L.block(sx + 45, 146, 6, 6, 46);
+    L.prop(i === 0 ? 'af.canopy.l' : i === 5 ? 'af.canopy.r' : i === 2 ? 'af.canopy.out' : 'af.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.55, sort: 400 });   // worn glass; dark pendants where the lamps are out
+    L.prop('pillar.br', sx + 45, 152); L.block(sx + 45, 146, 6, 6, 46);
     L.occlude(sx, 54, 96, 98, 49, { lo: 0, hi: 46, vol: true });
     if (i !== 2 && i !== 5) L.light(sx + 48, 100, 42, 140, [1.0, 0.7, 0.38], i === 4 ? 0.7 : 1.15, { haze: 0.28, flick: i === 4 });
   }

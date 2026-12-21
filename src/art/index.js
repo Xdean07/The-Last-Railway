@@ -63,6 +63,7 @@ export function buildAtlas() {
   at.add('lamp.station', E.lampPost('station'));
   at.add('lamp.cold', E.lampPost('cold'));
   at.add('pillar', E.pillar(46));
+  at.add('pillar.br', E.pillar(46, { brackets: true }));
   at.add('bench', E.bench());
   at.add('fence', E.fence(32));
   at.add('fence.snow', E.fence(32, true));
