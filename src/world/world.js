@@ -214,7 +214,7 @@ function genChunk(world, ci, biome) {
   if (biome === 'tunnel') {
     for (let x = x0; x < x1; x += 64) {
       props.push({ key: 'tunnel.wall', x, y: -44, sort: -44 });
-      props.push({ key: 'tunnel.wall', x, y: 60, sort: 60 });
+      props.push({ key: 'tunnel.sill', x, y: 60, sort: 60 });   // cut away (the camera looks north through it)
     }
     occ.push({ x: x0, y: -60, w: CHUNK, h: 16, top: 60 });
     occ.push({ x: x0, y: 44, w: CHUNK, h: 16, top: 60 });
@@ -222,6 +222,9 @@ function genChunk(world, ci, biome) {
     const lx = x0 + 128;
     props.push({ key: 'tunnel.lamp', x: lx, y: -43, sort: -43 });
     lights.push({ x: lx, y: -41, z: 30, r: 120, c: [1.0, 0.7, 0.35], i: 1.1, haze: 0.18 });
+    // a dimmer, cooler service light on the south wall every other chunk, staggered against the north lamps, so
+    // the floor and wall below the coach read as a tunnel and not as a black void
+    if (ci % 2 === 0) lights.push({ x: x0, y: 56, z: 22, r: 96, c: [0.62, 0.72, 0.85], i: 0.55, haze: 0.1 });
   }
   return { ci, x0, x1, biome, props, lights, occ };
 }
@@ -240,7 +243,10 @@ function naturalBlend(world, wx, wy) {
   for (const s of world.biomes) if (s.x0 > wx - BLEND_R && s.x0 <= wx + BLEND_R) { x0 = s.x0; break; }
   if (x0 == null || !NATURAL.has(bl) || !NATURAL.has(br)) return b;
   const t = (wx - x0) / BLEND_R;                       // -1 .. 1 across the band
-  const n = vnoise(wx / 90, wy / 64, 63) * 0.75 + hash2(Math.floor(wx / 32), Math.floor(wy / 32), 64) * 0.25;
+  // on the track bed the patches are finer (more per-segment chance), so bare and snowy sleepers interleave across
+  // the band instead of changing at one place
+  const bedK = Math.abs(wy - TRACK_Y) < 64 || Math.abs(wy - TRACK2_Y) < 64 ? 0.6 : 0.25;
+  const n = vnoise(wx / 90, wy / 64, 63) * (1 - bedK) + hash2(Math.floor(wx / 32), Math.floor(wy / 32), 64) * bedK;
   return n > 0.5 - t * 0.62 ? br : bl;
 }
 export function groundKey(world, wx, wy) {

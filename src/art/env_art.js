@@ -252,15 +252,20 @@ export function groundTiles(atlas) {
       atlas.add(`t.concrete.${v}`, tb.sprite());
     }
 
-    // ---- marble concourse floor (unchanged look, slightly softer veins) ----
+    // ---- concourse floor: polished stone in 32px slabs, two close tones in a quiet diagonal rhythm, a thin brass
+    // inlay framing every 64px bay and soft veining. Reflective, so the lamp pools and boards carry the floor
+    // (the old 16px blue/brown checkerboard fought every figure standing on it).
     atlas.add(`t.marble.${v}`, tile(T, T, (x, y) => {
-      const chk = ((Math.floor(x / 16) + Math.floor(y / 16)) % 2);
-      let c = chk ? C('#2a3036') : C('#3a3228');
-      const vein = Math.abs(Math.sin((x * 0.3 + y * 0.12) + tfbm(x, y, 2, 100) * 5));
-      if (vein < 0.08) c = shade(c, 1.3);
-      c = shade(c, 0.92 + tfbm(x, y, 3, 100) * 0.16);
-      if (x % 16 === 0 || y % 16 === 0) c = C('#1a1a1c');
-      else if (x % 16 === 1 || y % 16 === 1) c = shade(c, 1.12);
+      const bx = Math.floor(x / 32), by = Math.floor(y / 32), u = x % 32, w = y % 32;
+      const alt = (bx + by) % 2;
+      let c = alt ? C('#2c2a2a') : C('#332e28');
+      const vein = Math.abs(Math.sin((x * 0.21 + y * 0.09) + tfbm(x, y, 2, 100 + alt) * 6));
+      const vk = tfbm(x, y, 2, 108); if (vein < 0.05 && vk > 0.45) c = mix(c, C("#5a5248"), 0.35); else if (vein < 0.12 && vk > 0.5) c = mix(c, C("#463f37"), 0.2);
+      c = shade(c, 0.9 + tfbm(x, y, 3, 104) * 0.2 + (hash2(x, y, s) - 0.5) * 0.04);
+      if (x === 0 || y === 0) return Object.assign(C('#6a5530'), { m: MAT.METAL });    // brass inlay at the bay edge
+      if (x === 1 || y === 1) c = shade(c, 0.7);
+      if (u === 0 || w === 0) c = shade(c, 0.6);                                       // slab joint
+      else if (u === 1 || w === 1) c = shade(c, 1.08);
       return c;
     }, MAT.WET));
 
@@ -298,8 +303,10 @@ export function groundTiles(atlas) {
         // a cone from each covered corner (0.5 at the edge midpoints, so neighbouring cells agree on every edge):
         // single corners become rounded lobes and diagonal pairs a soft waist, never a pointed diamond
         const cone = (on, cx, cy) => on ? Math.max(0, 1 - Math.hypot(u - cx, w - cy)) : 0;
-        const f = cone(tl, 0, 0) + cone(tr, 1, 0) + cone(bl, 0, 1) + cone(br, 1, 1)
-          + (tfbm(x, y, 4, seed, 3) - 0.5) * 0.6 + (hash2(x, y, seed + 1) - 0.5) * 0.08;
+        // the noise stays inside +-0.45: never enough to show a pixel where no corner is covered or hide one in a
+        // fully covered cell, so a blended cell always meets its plain neighbours without a seam
+        const nz = Math.max(-0.45, Math.min(0.45, (tfbm(x, y, 2, seed, 3) - 0.5) * 1.5 + (tfbm(x, y, 8, seed + 5, 2) - 0.5) * 0.3 + (hash2(x, y, seed + 1) - 0.5) * 0.06));
+        const f = cone(tl, 0, 0) + cone(tr, 1, 0) + cone(bl, 0, 1) + cone(br, 1, 1) + nz;
         if (f < 0.5) continue;
         const i = y * T + x;
         let c = src.c[i]; if (!c) continue;
@@ -334,6 +341,21 @@ export function groundTiles(atlas) {
       if (y === 9 || y === 20) tb.tint(x, y, (c) => shade(c, 0.6));
     }
     atlas.add(`t.track${snow ? 'snow' : ''}`, tb.sprite());
+    if (snow) {
+      // half-covered snowy track, for where the rails pass from bare to snowy: the snow thins out toward one end
+      // along a ragged, noisy line instead of stopping at the segment's edge
+      for (const side of ['L', 'R']) {
+        const out = new TB(32, 26);
+        for (let y = 0; y < 26; y++) for (let x = 0; x < 32; x++) {
+          const u = side === 'L' ? x : 31 - x;                      // distance from the snowy end
+          const edge = 14 + (vnoise(3.5, y * 0.35, 51 + side.length) - 0.5) * 16 + (hash2(x, y, 52) - 0.5) * 6;
+          if (u > edge) continue;
+          const i = y * 32 + x; if (!tb.c[i]) continue;
+          out.set(x, y, tb.c[i], tb.m[i], tb.nx[i], tb.ny[i], tb.z[i]);
+        }
+        atlas.add(`t.tracksnow.${side}`, out.sprite());
+      }
+    }
   }
   // platform edge: 32 x 10 (coping stone with bevel, yellow safety line, tactile strip, shadow)
   atlas.add('t.pedge', tile(32, 10, (x, y) => {
@@ -776,7 +798,8 @@ export function building(w, d, H, opts = {}) {
   return sp;
 }
 
-export function canopyRoof(w, d, seed) {
+export function canopyRoof(w, d, seed, opts = {}) {
+  const lit = opts.lamp ?? true, worn = !!opts.worn;
   // Glazed platform canopy seen from above at night: wet, dark glass that picks up the lamps beneath it, with
   // rain running down toward the gutter. A main truss over each pillar, light glazing bars between, a ridge and a
   // gutter, and the pendant lamps showing through as warm glows. The bars are kept close in tone to the glass so
@@ -799,6 +822,13 @@ export function canopyRoof(w, d, seed) {
     const bead = y > d - 9 && hash2(x, y, seed + 2) > 0.93;
     let c = mix(C('#1c2530'), C('#3c4854'), sheen * 0.8 + (y > d - 10 ? 0.15 : 0));
     let al = 120 + Math.round(sheen * 50);
+    if (worn) {
+      // years of grime and leaf litter: an olive film thickening toward the gutter, and one pane gone
+      const pane = Math.floor(x / 16), half = y < ridge ? 0 : 1;
+      if (hash2(pane, half, seed + 7) > 0.86) continue;
+      const grime = fbm(x * 0.12, y * 0.12, seed + 3) * 0.7 + (y > d - 14 ? 0.35 : 0);
+      c = mix(c, C('#3e3c26'), Math.min(0.75, grime)); al = Math.min(235, al + Math.round(grime * 60));
+    }
     if (riv) { c = mix(c, C('#8c9cac'), 0.45); al = 175; }
     if (bead) { c = C('#a8b8c4'); al = 200; }
     sp.set(x, y, c, 46, MAT.GLASS, 0, riv ? 0.3 : 0, al);
@@ -806,8 +836,8 @@ export function canopyRoof(w, d, seed) {
   // pendant lamps hanging under the glass: a warm glow with a dark housing ring
   for (let y = lampY - 3; y <= lampY + 3; y++) for (let x = lampX - 4; x <= lampX + 4; x++) {
     const r = Math.hypot((x - lampX) * 0.8, y - lampY);
-    if (r < 2.2) { sp.set(x, y, C('#fff0c8'), 46, MAT.METAL, 0, 0, 255); sp.glow(x, y, C('#ffd89a'), 1.0); }
-    else if (r < 3.4) { sp.set(x, y, ramp(PAL.metal, 0.15), 46, MAT.METAL, 0, 0, 255); sp.glow(x, y, C('#a06a30'), 0.5); }
+    if (r < 2.2) { sp.set(x, y, lit ? C('#fff0c8') : ramp(PAL.metal, 0.4), 46, MAT.METAL, 0, 0, 255); if (lit) sp.glow(x, y, C('#ffd89a'), 1.0); }
+    else if (r < 3.4) { sp.set(x, y, ramp(PAL.metal, 0.15), 46, MAT.METAL, 0, 0, 255); if (lit) sp.glow(x, y, C('#a06a30'), 0.5); }
   }
   sp.anchor = { x: 0, y: d + 46 };
   return sp;

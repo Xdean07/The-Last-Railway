@@ -11,6 +11,8 @@ export function buildLocationArt(at) {
     windows: [{ x: 14, z: 14, w: 14, h: 18, lit: true }, { x: 38, z: 14, w: 14, h: 18, lit: true }, { x: 150, z: 14, w: 14, h: 18, lit: true }, { x: 174, z: 14, w: 14, h: 18, lit: true }, { x: 198, z: 14, w: 14, h: 18, lit: false }],
     doors: [{ x: 84, w: 52, h: 26, lit: true }], sign: 'GRAYBRIDGE' }));
   at.add('gb.canopy', E.canopyRoof(96, 98, 4));
+  at.add('af.canopy', E.canopyRoof(96, 98, 5, { worn: true }));
+  at.add('af.canopy.out', E.canopyRoof(96, 98, 6, { worn: true, lamp: false }));
   at.add('gb.kiosk', E.building(40, 22, 24, { wall: ['#1c2c3c', '#24384c', '#2e4660', '#3a5674'], trim: PAL.cream, seed: 9, roofKind: 'tin', windows: [{ x: 6, z: 8, w: 28, h: 10, lit: true, col: '#ffe2b0' }] }));
   at.add('sign.graybridge', E.sign('GRAYBRIDGE', { bg: '#1d3a5a', z: 34, lit: true }));
   at.add('sign.p2', E.sign('2  LINDEN  L17', { bg: '#20262e', fg: '#f2c46a', z: 34, lit: true }));
@@ -70,6 +72,7 @@ export function buildLocationArt(at) {
   at.add('prop.umbrella', umbrella());
   at.add('sign.linden', E.sign('LINDEN', { bg: '#1d3a5a', z: 34, lit: true }));
   at.add('tunnel.wall', tunnelWall());
+  at.add('tunnel.sill', tunnelWall(7));   // the south wall as a low cutaway, so the coach and the floor below it stay visible
   at.add('tunnel.lamp', tunnelLamp());
   at.add('house.suburb', E.building(70, 40, 34, { brick: true, wall: ['#2a1e1a', '#3a2a22', '#4a362a'], seed: 31, roofKind: 'tile', chimney: true, windows: [{ x: 10, z: 12, w: 12, h: 12, lit: true }, { x: 46, z: 12, w: 12, h: 12, lit: false }] }));
   // Act 5 "remembered" biome and dense-forest undergrowth
@@ -157,8 +160,8 @@ function wagon() {
 
 
 
-function tunnelWall() {
-  const w = 64, d = 16, H = 60;
+function tunnelWall(H = 60) {
+  const w = 64, d = 16;
   const sp = new Sprite(w, d + H);
   sp.box(0, 0, w, d, H, (u, v) => ramp(['#0a0a0c', '#121216', '#1a1a20'], 0.4), (u, v) => {
     const row = Math.floor(v / 5), off = row % 2 ? 6 : 0;
