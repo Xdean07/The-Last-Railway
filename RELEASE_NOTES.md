@@ -1,5 +1,14 @@
 # The Last Railway: release notes
 
+## v0.9.1
+
+- **Fixed:** playing straight through from the last tunnel into the arrival at Linden left the train running forever.
+  This only happened on a continuous run. Starting from a chapter or checkpoint was not affected.
+- **Fixed:** in The Cold Mile, the yard's concrete pad sat behind the depot and showed as a dark slab. It is now in
+  front of the depot door.
+- **Changed:** Eli now always leaves the train warm at the start of the yard search.
+- **Changed:** the Concourse floor has marble inlay bands and compass medallions.
+
 ## v0.9.0 (milestone)
 
 Every chapter, P01 to R03, is in and playable end to end, with the ending, credits and return to the title. Each act

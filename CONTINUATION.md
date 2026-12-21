@@ -3,7 +3,7 @@
 This is the hand-over for whoever picks the project up next. The README covers playing, building and packaging. This
 file covers where the game stands, how the code is put together, and what is left.
 
-## Where it stands (v0.9.0)
+## Where it stands (v0.9.1)
 
 - **The whole story is playable end to end.** All 24 scenes, P01 to R03, run in one seamless world with no loading
   screens. The credits roll at the end, and the game then returns to the title, which changes slightly once the game
