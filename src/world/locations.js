@@ -371,7 +371,7 @@ export function buildConcourse(x0) {
     L.prop('cc.column', cx + 40, 420); L.block(cx + 40, 410, 14, 10, 70);
     const px_ = cx + 75 - x0;
     if (!(px_ > 430 && px_ < 545) && !(px_ > 680 && px_ < 845)) L.prop('cc.pendant', cx + 75, 290);   // each warm pool hangs from a visible corona (not over the console desk or the board)
-    L.light(cx + 75, 290, 56, 150, [1.0, 0.72, 0.42], i % 3 === 1 ? 1.35 : 0.95, { haze: 0.2 });
+    L.light(cx + 75, 290, 56, 150, [1.0, 0.72, 0.42], i % 3 === 1 ? 1.65 : 1.2, { haze: 0.2, core: 46 });   // hot centres on the polished marble, the hall falling away into dusk between them
   }
   // the first sight from the train: brass three-globe standards along the arrival platform, so the walk off the
   // train is under lamplight and the marble shines back (small bases, kept clear of the console, board and signs)

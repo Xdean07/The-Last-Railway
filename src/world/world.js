@@ -268,7 +268,11 @@ export function groundKey(world, wx, wy) {
       // forest floor and lawn, and the odd paved lot (rectangular, like the real thing). The worn square under the
       // waiting figure's lamp is a ground-layer sprite placed in genChunk.
       if (Math.abs(wy) > 150 && hash2(Math.floor(wx / 128), Math.floor(wy / 96), 94) < 0.12) return 't.asphalt.' + v;
-      return (vnoise(wx / 150, wy / 110, 91) > 0.5 ? 't.grass.' : 't.forest.') + v;
+      // mostly soft meadow, with leaf litter in ragged, wandering patches: two octaves on rotated axes, so the
+      // patch edges don't run along the noise lattice as long straight lines (art-thread change)
+      const rx = wx * 0.8 + wy * 0.6, ry = wy * 0.8 - wx * 0.6;
+      const n = vnoise(rx / 170, ry / 120, 91) * 0.7 + vnoise(rx / 46, ry / 38, 92) * 0.3;
+      return (n > 0.6 ? 't.forest.' : 't.grass.') + v;
     }
     case 'void': return 't.ballast.' + v;
     default: return 't.forest.' + v;
