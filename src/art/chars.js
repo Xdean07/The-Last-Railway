@@ -20,6 +20,10 @@ export const CAST = {
   p5: { skin: '#a0684c', skinS: '#7a4c36', hair: '#101010', hairH: '#262626', coat: '#2e2e2e', coatS: '#1e1e1e', coatH: '#404040', shirt: '#b04a4a', pants: '#3e4a5e', pantsS: '#2c3544', shoe: '#1a1a1a', style: 'short', coatOpen: true },
   // Eli at six, as Grandpa met him at Linden: the same colouring, a smaller coat
   eliYoung: { skin: '#e4ae90', skinS: '#bd8068', hair: '#3a2a22', hairH: '#5a4234', coat: '#3f6a8a', coatS: '#2d4e68', coatH: '#5585a8', shirt: '#d8d2c2', pants: '#4a3a30', pantsS: '#362a22', shoe: '#7a2a2a', style: 'short', small: true, buttons: '#c8a050' },
+  // Linden locals, meeting the last train
+  meet1: { skin: '#e6b294', skinS: '#bd8670', hair: '#2a1a14', hairH: '#3e2a20', coat: '#7a2e40', coatS: '#5a2030', coatH: '#963c52', shirt: '#e0d6c4', pants: '#2e2a34', pantsS: '#201e26', shoe: '#1e1a1a', style: 'long', scarf: '#d8c8a0' },
+  meet2: { skin: '#9a6a50', skinS: '#74503c', hair: '#141010', hairH: '#2a2220', coat: '#5a6470', coatS: '#424a54', coatH: '#727e8c', shirt: '#d8d0c0', pants: '#2a2e3a', pantsS: '#1e2129', shoe: '#1a1a1a', style: 'short', coatOpen: true },
+  meet3: { skin: '#f0c4a4', skinS: '#c8987c', hair: '#b8b0a4', hairH: '#d8d2c8', coat: '#3a5a4a', coatS: '#2a4236', coatH: '#4c705e', shirt: '#e8e0d0', pants: '#4a4238', pantsS: '#36302a', shoe: '#2a2220', style: 'bun', buttons: '#c8a050' },
   child: { skin: '#e8b898', skinS: '#c09070', hair: '#6a4028', hairH: '#8a5636', coat: '#d8a83a', coatS: '#b08428', coatH: '#ecc458', shirt: '#e8e0d0', pants: '#4a5a7a', pantsS: '#36425a', shoe: '#7a2a2a', style: 'long', small: true, buttons: '#8a5a18' },
 };
 
