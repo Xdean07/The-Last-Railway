@@ -33,14 +33,9 @@ train (the `echo` Train on track 2).
 The art thread owns the `sign.fenwick` nameboard, the island dressing, the rain on the platform and the puddle
 reflections of the lit windows.
 
-## 2. Coach B traces (helper): about 1 to 2 minutes, optional, Act 1
+## 2. (Dropped) Coach B traces
 
-Coach B, on Eli's way to the cab in E02 and E03, holds traces of the P03 passengers:
-- the conductor's ticket punch on a seat;
-- the student's pencil, rolled into the gap of a table;
-- the child's mitten on the luggage rack.
-
-Each has a short bark. It sets up who is on the lit train at Fenwick.
+The P03 passengers all sat in coach A, and E01 already covers their traces there. Fenwick pays them off instead.
 
 ## 3. Ashfield tally marks (helper): about 1 minute, optional, Act 2
 
