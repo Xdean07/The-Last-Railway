@@ -200,6 +200,10 @@ const E03 = {
     g.setObjective('Find the driver', ['Keep going east through the next carriage.', 'The driving cab is at the very front of the train.']);
     t.flicker.coachB = { base: 1, th: 1.1, amp: -0.5 };
     const cab = UNITS.find(u => u.id === 'cab');
+    // art: put the log on top of the wall cabinet (cab.panel, CAB.x+20, 22 high) and the cap on a hook by the partition
+    const tp = g.train.extraProps;
+    if (!tp.some(e => e.id === 'cab.logbook')) tp.push({ id: 'cab.logbook', key: 'prop.log', x: cab.x + 22, y: 12, onTop: 22, ax: 0, ay: 6 });
+    if (!tp.some(e => e.id === 'cab.capHook')) tp.push({ id: 'cab.capHook', key: 'prop.cap', x: cab.x + 8, y: 10, onTop: 14, ax: 0, ay: 7, sortBias: 0.2 });
     yield () => p.parent === 'main' && p.x > cab.x + 14;
     g.director.directed++;
     g.lock('cab');
