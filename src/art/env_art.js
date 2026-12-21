@@ -183,15 +183,17 @@ export function groundTiles(atlas) {
     {
       const tb = new TB(), R = rng(s * 13 + 9);
       for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-        const row = Math.floor(y / 16), off = row % 2 ? 8 : 0, sx = Math.floor((x + off) / 16) % 4;
-        const u = (x + off) % 16, w = y % 16;
+        // 32 x 16 flagstones in a running bond: quieter than a square grid, with soft joints so the platform
+        // reads as one wet floor under the lamps rather than a wall of tiles
+        const row = Math.floor(y / 16), off = row % 2 ? 16 : 0, sx = Math.floor((x + off) / 32) % 2;
+        const u = (x + off) % 32, w = y % 16;
         const slab = hash2(sx, row, 77); // shared by every variant so slabs crossing tile edges match
-        let t = 0.36 + slab * 0.2 + (tfbm(x, y, 4, 500) - 0.5) * 0.14 + (hash2(x, y, s) - 0.5) * 0.06;
+        let t = 0.24 + slab * 0.14 + (tfbm(x, y, 4, 500) - 0.5) * 0.16 + (hash2(x, y, s) - 0.5) * 0.06;
         t += (tfbm(x, y, 2, 510 + v) - 0.5) * 0.1 * inner(x, y);
         let ny = 0.05, z = 0.3;
-        if (w === 0 || u === 0) { t = 0.06; z = 0; }
-        else if (w === 1 || u === 1) { t += 0.12; ny = -0.3; }
-        else if (w === 15 || u === 15) { t -= 0.08; ny = 0.4; }
+        if (w === 0 || u === 0) { t = 0.14; z = 0; }
+        else if (w === 1) { t += 0.05; ny = -0.3; }
+        else if (w === 15 || u === 31) { t -= 0.04; ny = 0.4; }
         const c = ramp(EP.stone, t);
         tb.set(x, y, c, MAT.WET, u === 1 ? -0.3 : u === 15 ? 0.3 : 0, ny, z);
       }
@@ -775,18 +777,37 @@ export function building(w, d, H, opts = {}) {
 }
 
 export function canopyRoof(w, d, seed) {
-  // glazed platform canopy: steel ribs and edge beams, translucent rain-streaked glass panes
+  // Glazed platform canopy seen from above at night: wet, dark glass that picks up the lamps beneath it, with
+  // rain running down toward the gutter. A main truss over each pillar, light glazing bars between, a ridge and a
+  // gutter, and the pendant lamps showing through as warm glows. The bars are kept close in tone to the glass so
+  // the roof reads as one surface over the platform instead of a cage.
   const sp = new Sprite(w, d + 3);
+  const ridge = Math.floor(d / 2), lampX = 48, lampY = 46;
   for (let y = 0; y < d + 3; y++) for (let x = 0; x < w; x++) {
-    if (y >= d) { sp.set(x, y, ramp(PAL.livery, 0.25 - (y - d) * 0.06), 46, MAT.METAL, 0, 0.95); continue; } // fascia
-    const rib = x % 24 < 2, beam = y < 2 || (y > d / 2 - 1 && y < d / 2 + 1), purlin = y % 14 === 0;
-    if (rib || beam) { sp.set(x, y, ramp(PAL.metal, rib ? 0.34 + (x % 24) * 0.08 : 0.4), 46, MAT.METAL, 0, -0.2); continue; }
-    if (purlin) { sp.set(x, y, ramp(PAL.metal, 0.3), 46, MAT.METAL, 0, 0, 200); continue; }
-    // glass: faint cool tint, occasional rain streaks and dirt toward the edges
-    const streak = hash2(x, Math.floor(y / 5), seed) > 0.93;
-    const dirt = fbm(x * 0.08, y * 0.08, seed) * 0.6 + (y > d - 8 ? 0.3 : 0);
-    const a = streak ? 105 : Math.round(34 + dirt * 46);
-    sp.set(x, y, streak ? C('#b8c8d8') : mix(C('#5a6a7a'), C('#6a6250'), dirt), 46, MAT.GLASS, 0, 0, a);
+    if (y >= d) { sp.set(x, y, ramp(PAL.livery, 0.3 - (y - d) * 0.08), 46, MAT.METAL, 0, 0.95); continue; } // fascia
+    const tx = ((x - 45) % 96 + 96) % 96;                    // the main truss sits over the pillar (x 45..50)
+    if (tx < 5 || y < 2 || y >= d - 2) {                     // trusses, back beam, gutter
+      const edge = tx === 0 || tx === 4 || y === 0 || y === d - 1;
+      sp.set(x, y, ramp(PAL.metal, edge ? 0.18 : 0.36 + (tx === 1 ? 0.12 : 0)), 46, MAT.METAL, tx === 1 ? -0.4 : 0, y >= d - 2 ? 0.6 : -0.2, 235);
+      continue;
+    }
+    if (y === ridge || y === ridge + 1) { sp.set(x, y, ramp(PAL.metal, y === ridge ? 0.42 : 0.2), 46, MAT.METAL, 0, y === ridge ? -0.4 : 0.4, 220); continue; }
+    if (x % 16 === 13) { sp.set(x, y, ramp(PAL.metal, 0.3), 46, MAT.METAL, -0.2, 0, 150); continue; }   // glazing bars
+    // glass: dark slate with a soft cloudy sheen, rain rivulets running south, beads gathering above the gutter
+    const sheen = fbm(x * 0.05, y * 0.09, seed);
+    const riv = hash2(x, 7, seed) > 0.8 && hash2(x, Math.floor((y + hash2(x, 3, seed) * 40) / 9), seed) > 0.45;
+    const bead = y > d - 9 && hash2(x, y, seed + 2) > 0.93;
+    let c = mix(C('#1c2530'), C('#3c4854'), sheen * 0.8 + (y > d - 10 ? 0.15 : 0));
+    let al = 120 + Math.round(sheen * 50);
+    if (riv) { c = mix(c, C('#8c9cac'), 0.45); al = 175; }
+    if (bead) { c = C('#a8b8c4'); al = 200; }
+    sp.set(x, y, c, 46, MAT.GLASS, 0, riv ? 0.3 : 0, al);
+  }
+  // pendant lamps hanging under the glass: a warm glow with a dark housing ring
+  for (let y = lampY - 3; y <= lampY + 3; y++) for (let x = lampX - 4; x <= lampX + 4; x++) {
+    const r = Math.hypot((x - lampX) * 0.8, y - lampY);
+    if (r < 2.2) { sp.set(x, y, C('#fff0c8'), 46, MAT.METAL, 0, 0, 255); sp.glow(x, y, C('#ffd89a'), 1.0); }
+    else if (r < 3.4) { sp.set(x, y, ramp(PAL.metal, 0.15), 46, MAT.METAL, 0, 0, 255); sp.glow(x, y, C('#a06a30'), 0.5); }
   }
   sp.anchor = { x: 0, y: d + 46 };
   return sp;

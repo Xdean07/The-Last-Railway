@@ -2,7 +2,7 @@
 const g = (o) => ({ exposure: 1.15, bloom: 0.85, sat: 1.0, vig: 0.28, contrast: 1.04, lift: [0.01, 0.012, 0.02], gain: [1, 1, 1], fade: 0, bloomThr: 0.9, ...o });
 export const ENVS = {
   // ordinary evening station: amber canopy, rain-blue reflections
-  station: { ambSky: [0.30, 0.34, 0.50], ambGround: [0.17, 0.18, 0.26], fogCol: [0.05, 0.06, 0.09], fog: 0.14, hazeMul: 1.0, wetRefl: 1.1, emiStr: 1, hazeH: 12, sceneryLights: 1, weather: { rain: 1.0, windX: -14 }, grade: g({ exposure: 1.2, gain: [1.04, 1.0, 0.96] }), fxBase: [0.05, 0.06, 0.08] },
+  station: { ambSky: [0.19, 0.22, 0.36], ambGround: [0.10, 0.11, 0.17], fogCol: [0.05, 0.06, 0.09], fog: 0.14, hazeMul: 1.1, wetRefl: 1.3, emiStr: 1, hazeH: 12, sceneryLights: 1, weather: { rain: 1.0, windX: -14 }, grade: g({ exposure: 1.26, contrast: 1.08, gain: [1.05, 1.0, 0.95] }), fxBase: [0.05, 0.06, 0.08] },
   ordinaryRide: { ambSky: [0.26, 0.30, 0.46], ambGround: [0.15, 0.16, 0.24], fogCol: [0.04, 0.05, 0.08], fog: 0.12, hazeMul: 1.0, wetRefl: 1, emiStr: 1, hazeH: 12, sceneryLights: 1, weather: { rain: 0.8, windX: -18 }, grade: g({ exposure: 1.15, gain: [1.05, 1.0, 0.95] }), fxBase: [0.05, 0.06, 0.08] },
   tunnel: { ambSky: [0.06, 0.06, 0.08], ambGround: [0.04, 0.04, 0.05], fogCol: [0.02, 0.02, 0.02], fog: 0.1, hazeMul: 1.2, wetRefl: 1, emiStr: 1, hazeH: 12, sceneryLights: 1, weather: { rain: 0 }, grade: g({ exposure: 1.1, vig: 0.45 }), fxBase: [0, 0, 0] },
   // awakening: same materials, cooler desaturated, negative space
@@ -21,7 +21,7 @@ export const ENVS = {
   // Concourse: huge warm pools within dark intervals
   concourse: { ambSky: [0.13, 0.12, 0.17], ambGround: [0.08, 0.07, 0.1], fogCol: [0.06, 0.045, 0.04], fog: 0.3, hazeMul: 1.4, wetRefl: 1.3, emiStr: 1.1, hazeH: 16, sceneryLights: 1, weather: { motes: 1 }, grade: g({ exposure: 1.12, sat: 0.95, gain: [1.06, 1.0, 0.92], vig: 0.42, bloom: 1.0 }), fxBase: [0.16, 0.13, 0.09] },
   // apparent reality: healthy warm station pool, no spooky effects
-  linden: { ambSky: [0.32, 0.34, 0.48], ambGround: [0.19, 0.19, 0.26], fogCol: [0.05, 0.06, 0.09], fog: 0.1, hazeMul: 1.0, wetRefl: 1.1, emiStr: 1, hazeH: 12, sceneryLights: 1, weather: { rain: 0.25, windX: -8 }, grade: g({ exposure: 1.24, sat: 1.05, gain: [1.06, 1.0, 0.94] }), fxBase: [0.05, 0.06, 0.08] },
+  linden: { ambSky: [0.23, 0.25, 0.38], ambGround: [0.13, 0.13, 0.19], fogCol: [0.05, 0.06, 0.09], fog: 0.1, hazeMul: 1.0, wetRefl: 1.1, emiStr: 1, hazeH: 12, sceneryLights: 1, weather: { rain: 0.25, windX: -8 }, grade: g({ exposure: 1.24, sat: 1.05, gain: [1.06, 1.0, 0.94] }), fxBase: [0.05, 0.06, 0.08] },
   // last reveal: matched coach frame, colder outside
   final: { ambSky: [0.18, 0.22, 0.34], ambGround: [0.1, 0.12, 0.18], fogCol: [0.04, 0.05, 0.08], fog: 0.2, hazeMul: 1.1, wetRefl: 1, emiStr: 0.9, hazeH: 12, sceneryLights: 0.8, weather: { rain: 0.6, windX: -12 }, grade: g({ exposure: 1.08, sat: 0.75, gain: [0.94, 0.98, 1.06], vig: 0.42 }), fxBase: [0.04, 0.05, 0.07] },
 };
