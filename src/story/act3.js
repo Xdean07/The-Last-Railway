@@ -200,11 +200,44 @@ const C02 = {
     })()) });
     // optional finds: supplies and the abandoned compartment
     for (const s of loc.supplies) g.addInteract({ id: 'sup.' + s.id, x: s.x, y: s.y, r: 14, z: 10, label: { battery: 'Batteries', wrap: 'Insulating wrap', lamp: 'Old brass lamp' }[s.id], enabled: () => !g.has(s.id), act: (g) => { g.give(s.id, { battery: 'Batteries', wrap: 'Insulating wrap (slows the cold)', lamp: 'Brass lamp' }[s.id]); if (s.id === 'battery') g.flashMul = 1.25; } });
+    towerLookout(g, loc);
     g.addInteract({ id: 'oldticket', x: loc.oldTicket.x, y: loc.oldTicket.y, r: 16, z: 14, label: 'Abandoned compartment', act: (g) => g.card('AN OLD TICKET', ['Under the seat, a ticket faded almost white.', '', 'ROUTE L17   GRAYBRIDGE → LINDEN', 'COACH A, SEAT 23', '', 'The date has been rubbed away.'], { paper: true }) });
     yield () => got;
     g.facts.add('module_acquired'); g.facts.add('mara_waits_aboard');
   },
 };
+
+// Optional, while Eli is out in the yard: climb the water tower and look east along the line. Far past the end of the
+// yard there is one lamp lit, and someone standing under it: the waiting figure the remembered landscape returns to.
+function towerLookout(g, loc) {
+  const w = g.world, p = g.player, yx0 = loc.x0 + 100;
+  const tx = yx0 + 1000, ty = 436, fx = loc.x1 + 900, fy = 250;
+  const far = new Loc('c.farlamp', fx - 40, fx + 40, { y0: fy - 30, y1: fy + 20 });
+  far.prop('lamp.station', fx - 12, fy - 2); far.light(fx - 12, fy - 1, 40, 150, [1.0, 0.76, 0.46], 1.15, { haze: 0.1 });
+  far.prop('fig.waiting', fx, fy); far.occlude(fx - 6, fy - 4, 12, 6, 26, { round: true });
+  w.addLocation(far);
+  g.addInteract({ id: 'ny.tower', x: tx, y: ty, r: 20, z: 12, label: 'Climb the water tower',
+    enabled: () => !g.flags.towerLooked && (g.sceneId === 'C02' || g.sceneId === 'C03') && !g.locks.size && !g.overlay.panel,
+    act: (g) => g.director.run('ny.tower', (function* () {
+      g.flags.towerLooked = true; g.lock('tower'); g.director.directed++;
+      g.audio?.sfx('footstep', { surface: 'metal', volume: 0.5 });
+      g.setFade(1, 0.5); yield 0.6;
+      p.hidden = true;
+      g.focusOn({ x: tx, y: ty - 70 }); g.snapCamera?.();
+      g.setFade(0, 0.8); yield 1.0;
+      yield* eli(g, 'You can see the whole line from up here.', { gap: 0.4 });
+      g.focusOn({ x: fx, y: fy - 30 }, { speed: 0.35 });
+      yield 5.5;
+      yield* eli(g, 'There. Right out past the yard.', { gap: 0.6 });
+      yield* eli(g, 'One lamp, lit. Someone standing under it.', { gap: 1.0 });
+      yield* eli(g, 'Waiting for a train, I suppose.', { gap: 1.2 });
+      g.choices.farLamp = true;
+      g.setFade(1, 0.6); yield 0.7;
+      p.hidden = false; g.release(); g.snapCamera?.();
+      g.setFade(0, 0.8); yield 0.6;
+      g.director.directed--; g.unlock('tower');
+    })()) });
+}
 
 // ------------------------------------------------------------------ C03 The passing duplicate
 const C03 = {
