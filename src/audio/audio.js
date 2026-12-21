@@ -159,7 +159,7 @@ export const MUSIC_CUES = ['none', ...Object.keys(CUES)];
 export const SFX_IDS = ['footstep', 'door_open', 'door_close', 'door_locked', 'relay_click', 'switch', 'lever', 'breaker',
   'points_turn', 'signal_chime', 'phone_vibrate', 'phone_call_end', 'pickup', 'inspect', 'item_insert', 'heater_start',
   'whistle_distant', 'train_horn', 'brakes', 'departure_bell', 'announcement_chime', 'tea_pour', 'ui_move', 'ui_select',
-  'ui_back', 'clock_tick', 'radio_tune', 'hug'];
+  'ui_back', 'clock_tick', 'radio_tune', 'hug', 'knock'];
 export const SURFACES = ['wood', 'metal', 'stone', 'snow', 'gravel'];
 
 // ---------------------------------------------------------------------------------------------
@@ -868,6 +868,12 @@ const SFX = {
     e._burst(T + 0.03, { type: 'bandpass', f: 2800, q: 3, tau: 0.007, dur: 0.03, v: 0.22, dest: o });
     e._burst(T + 0.075, { type: 'bandpass', f: 2300, q: 3, tau: 0.007, dur: 0.03, v: 0.16, dest: o });
     return 1;
+  },
+  // one knuckle on cold window glass: a soft low knock with a short bright ring off the pane
+  knock(e, t, o) {
+    e._hit(t, { f0: 240, f1: 150, dur: 0.05, v: 0.26, dest: o });
+    e._burst(t, { type: 'bandpass', f: 3100, q: 6, tau: 0.02, dur: 0.06, v: 0.12, dest: o });
+    return 0.3;
   },
   door_locked(e, t, o) {
     [0, 0.07, 0.17].forEach((d, k) => {

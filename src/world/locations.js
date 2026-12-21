@@ -429,3 +429,36 @@ export function buildConcourse(x0) {
   L.surface = () => 'stone';
   return L;
 }
+
+// Fenwick (L05): the stop before Linden, out of the fog. Eli's train stands at the south face of an island platform;
+// on the far face (track 2) stands the lit duplicate train, the 19:42 as it was. Reached by a boarded crossing just
+// ahead of Eli's train, as at the Concourse. Small, rural, wet: the rain at the real 20:03 Fenwick bleeds through.
+export function buildFenwick(x0) {
+  const X1 = x0 + 1900;
+  const L = new Loc('fenwick', x0 - 300, X1, { y0: -560, y1: 420 });
+  L.trainRear = x0 + 200;
+  L.echoRear = x0 + 200;            // the duplicate stands alongside, coach A beside coach A
+  const CX0 = x0 + 1030, CX1 = x0 + 1090;
+  L.crossing = { x: (CX0 + CX1) / 2, y: 0 };
+  L.region(x0 - 300, 36, X1 - x0 + 300, 150, 't.platform');
+  L.region(x0 - 300, -68, X1 - x0 + 300, 32, 't.platform');
+  L.region(CX0, -40, CX1 - CX0, 80, 't.concrete');
+  L.region(x0 - 300, 186, X1 - x0 + 300, 240, 't.grass');
+  L.trainHere = () => true;
+  // south platform edge (opens at the train's doors) with the crossing gap; a fence behind the platform
+  L.block(x0 - 300, 26, CX0 - x0 + 300, 10, 0, { edge: true });
+  L.block(CX1, 26, X1 - CX1, 10, 0, { edge: true });
+  for (let x = x0 - 300; x < X1; x += 32) { if (x + 32 <= CX0 || x >= CX1) L.decal('t.pedge', x, 36); }
+  L.block(x0 - 300, 180, X1 - x0 + 300, 6, 18);
+  // island: south edge with the crossing gap, north edge opening at the duplicate's doors
+  L.block(x0 - 300, -40, CX0 - x0 + 300, 6, 0); L.block(CX1, -40, X1 - CX1, 6, 0);
+  L.block(x0 - 300, -74, X1 - x0 + 300, 6, 0, { edge: true, track: TRACK2_Y });
+  L.block(x0 - 306, -80, 6, 270, 0); L.block(X1, -80, 6, 270, 0);
+  // lamps: a few on the south platform, more along the island, each a small pool in the wet
+  for (let i = 0; i < 6; i++) { const lx = x0 + 40 + i * 300; L.prop('lamp.station', lx, 150); L.block(lx - 2, 146, 4, 4, 40); L.light(lx, 146, 44, 110, WARM, 1.0, { haze: 0.28, skip: 5 }); }
+  for (let i = 0; i < 8; i++) { const lx = x0 - 120 + i * 260; if (Math.abs(lx - (CX0 + CX1) / 2) < 60) continue; L.light(lx, -52, 36, 96, WARM, 0.85, { haze: 0.3 }); }
+  L.prop('sign.fenwick', x0 + 1240, -48, { ay: 11 + 34 });
+  L.prop('sign.fenwick', x0 + 640, 140, { ay: 11 + 34 });
+  for (const bx of [x0 + 300, x0 + 900]) { L.prop('cc.bench', bx, 120); L.block(bx, 112, 40, 8, 10); }
+  return L;
+}
