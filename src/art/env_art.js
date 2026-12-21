@@ -229,11 +229,17 @@ export function groundTiles(atlas) {
       for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
         const gx = (hf(x + 1, y) - hf(x - 1, y)) * 3, gy = (hf(x, y + 1) - hf(x, y - 1)) * 3;
         let t = 0.62 + (hf(x, y) - 0.5) * 0.22 - gx * 0.22 - gy * 0.3 + (hash2(x, y, s + 1) - 0.5) * 0.03;
+        // wind ripples (sastrugi) in patches: low ridges across the wind with a soft windward slope and a sharp
+        // lee edge, wavering; integer ridge counts per tile keep them seamless
+        const patch = tfbm(wrap(x), wrap(y), 2, 720 + v, 2), ph = (x * 7 + y * 2) / T + (tfbm(wrap(x), wrap(y), 4, 730, 2) - 0.5) * 1.6;
+        const saw = ph - Math.floor(ph), rip = Math.max(0, Math.min(1, (patch - 0.47) * 4));
+        let rx = 0;
+        if (rip > 0) { const lee = saw > 0.86; t += rip * (lee ? -0.07 : (saw - 0.43) * 0.08); rx = rip * (lee ? 0.5 : -0.15); }
         const h = hash2(x, y, s);
         if (h > 0.992) t = 0.98;
-        tb.set(x, y, ramp(EP.snow, t), MAT.SNOW, -gx, 0.2 - gy, hf(x, y) * 2);
+        tb.set(x, y, ramp(EP.snow, t), MAT.SNOW, -gx + rx, 0.2 - gy, hf(x, y) * 2);
       }
-      for (let k = 0; k < (v % 2 ? 3 : 1); k++) { const x = 6 + R() * 52, y = 8 + R() * 50; for (let j = 0; j < 2 + R() * 2; j++) tb.set(x + (j > 1 ? 1 : 0), y - j, ramp(EP.bark, 0.4 + j * 0.2), MAT.WOOD, 0, 0.3, 1 + j); }
+      for (let k = 0; k < (v === 1 ? 1 : 0); k++) { const x = 6 + R() * 52, y = 8 + R() * 50; for (let j = 0; j < 2 + R() * 2; j++) tb.set(x + (j > 1 ? 1 : 0), y - j, ramp(EP.bark, 0.5 + j * 0.2), MAT.WOOD, 0, 0.3, 1 + j); }   // a rare twig: many read as dirt specks
       for (let k = 0; k < 3; k++) { const x = 6 + R() * 52, y = 6 + R() * 52; tb.tint(x, y, (c) => shade(c, 0.86)); tb.tint(x + 1, y, (c) => shade(c, 0.9)); }
       atlas.add(`t.snow.${v}`, keepT('snow', v, tb).sprite());
     }

@@ -234,6 +234,7 @@ export function buildNorthYard(x0) {
   const sx = x0 + 760, sy = 300;
   L.prop('ny.store', sx, sy); L.block(sx, sy - 40, 50, 40, 34); L.block(sx + 70, sy - 40, 20, 40, 34);
   L.roof(sx, sy - 40, 90, 40);
+  L.light(sx + 16, sy + 6, 16, 80, [1.0, 0.6, 0.28], 0.9, { haze: 0.12 });   // the store's lit window spilling onto the snow
   L.prop('ny.locker', sx + 30, sy + 60); L.block(sx + 30, sy + 46, 26, 14, 30);
   L.locker = { x: sx + 43, y: sy + 64 };
   L.light(sx + 60, sy + 4, 30, 110, [0.7, 0.82, 1.0], 0.0, { k: (w) => w.flags?.genOn ? 1.2 : 0.0, haze: 0.25 });
@@ -258,6 +259,7 @@ export function buildNorthYard(x0) {
   L.prop('ny.drift.0', wx + 2, wy + 12, { layer: 'ground' }); L.prop('ny.drift.1', wx + 122, wy + 12, { layer: 'ground' });
   L.prop('ny.drift.2', sx - 104, sy + 12, { layer: 'ground' });
   L.prop('ny.prints', x0 + 300, 74 + 230, { layer: 'ground' });
+  L.prop('ny.prints.store', x0 + 740, 96 + 280, { layer: 'ground' });
   // water tower out in the yard, south-east of the store (off the act 3 routes); colliders on its footings only
   L.prop('ny.tower', x0 + 1000, 430); L.block(x0 + 978, 424, 8, 6, 30); L.block(x0 + 1016, 424, 8, 6, 30);
   L.light(x0 + 1026, 438, 62, 130, [1.0, 0.6, 0.26], 0.8, { haze: 0.2 });   // a work lamp on the ladder leg
