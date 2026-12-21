@@ -31,6 +31,7 @@ export function buildLocationArt(at) {
   at.add('af.shed', E.building(96, 44, 36, { wall: ['#1e1812', '#2a2018', '#3a2c20', '#4a3a2a'], roof: ['#2a1e16', '#3a2a1e', '#4a3828', '#5a4632'], seed: 7, wallKind: 'board', roofKind: 'tin',
     windows: [{ x: 14, z: 12, w: 16, h: 14, lit: true, col: '#ffc77a' }, { x: 66, z: 12, w: 16, h: 14, lit: true, col: '#ffc77a' }], doors: [{ x: 38, w: 20, h: 24, open: true }] }));
   at.add('sign.ashfield', E.sign('ASHFIELD JUNCTION', { bg: '#3a3e22', fg: '#e8e0c0', z: 34 }));
+  at.add('sign.fenwick', E.sign('FENWICK', { bg: '#1d3a5a', fg: '#e8eef4', z: 34, lit: true, post: true }));   // island nameboard on posts (L05)
   at.add('af.board', departureBoard([['--:--', 'NORTH YARD', '1'], ['20:16', 'LINDEN', '2'], ['18:06', 'HALEWOOD', '3'], ['??:??', 'CONCOURSE', '-']], true));
   at.add('af.diagram', routeDiagram('ash'));
   at.add('af.cabinet', boxSpr(18, 6, 24, (u, v) => ramp(['#2a2c1e', '#3a3e28', '#4a5032'], 0.5), (u, v) => (v > 3 && v < 8 && u > 3 && u < 14 ? C('#c8b030') : ramp(['#2a2c1e', '#3a3e28', '#4a5032', '#5a6040'], 0.5 + (u === 0 ? -0.3 : 0))), MAT.METAL));

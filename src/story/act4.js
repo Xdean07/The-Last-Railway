@@ -5,7 +5,9 @@ import { CRUISE } from './act0.js';
 import { liminalRide, giveFlashlight } from './act1.js';
 import { spawnMara, maraFollow } from './act2.js';
 import { placeBrassLamp } from './act3.js';
-import { buildListening } from '../world/locations.js';
+import { buildListening, buildFenwick } from '../world/locations.js';
+import { BODY_D } from '../world/consts.js';
+import { SEAT } from './common.js';
 import { PowerPanel, ReceiverPanel, RoutePanel, DepartPanel } from '../game/puzzles.js';
 import { pathBrain, faceTo } from '../game/npc.js';
 import { ANCHORS, UNITS, TOTAL } from '../world/train.js';
@@ -422,4 +424,185 @@ const L04 = {
   },
 };
 
-export const SCENES = { L01, L02, L03, L04 };
+// ------------------------------------------------------------------ L05 Fenwick
+// The stop before Linden. On the other line stands the lit 19:42 as it was: the nurse who asked to be woken at
+// Fenwick, the old man and his crossword, the student drawing, and someone asleep at the third table. Eli wakes the
+// nurse, and she gets off, home. The sleeper is only ever a shape against the glass (the ending's reveal is R03's).
+const FW_PAX = [['fw.p2', 'p2', 48, 57, 'left', 'sleep'], ['fw.p3', 'p3', 185, 18, 'right', 'sit'], ['fw.p4', 'p4', 168, 57, 'left', 'sit'], ['fw.p5', 'p5', 225, 57, 'right', 'sleep'], ['fw.eli', 'eli', SEAT.x, SEAT.y, 'right', 'sleep']];
+function fenwickCleanup(g) {
+  g.actors = g.actors.filter(a => !String(a.id).startsWith('fw.'));
+  for (const id of ['fw.knock', 'fw.sleeper']) g.removeInteract(id);
+  const e = g.world.trains.echo; e.visible = false; e.viewInside = 0;
+}
+const L05 = {
+  setup(g) {
+    warmRide(g, 96000, { speed: CRUISE });
+    spawnMara(g, 'main', DESK.x - 2, 32, { dir: 'up', pose: 'operate' });
+    const p = g.player; p.parent = 'main'; p.x = CAB.x + 30; p.y = 36; p.dir = 'up';
+    g.setEnv('warmRain', 0.01);
+  },
+  *run(g) {
+    const p = g.player, t = g.train, w = g.world, m = actor(g, 'mara');
+    const met = g.choices.met || {};
+    g.sceneTick = envTick;
+    // played straight on from L04, Eli is still at the desk: Mara takes it, and he steps back
+    if (m.pose !== 'operate') {
+      g.lock('handover');
+      yield* mara(g, 'My turn. You keep staring out of the side windows anyway.', { color: 'mara', gap: 0.2 });
+      const step = pathBrain([{ parent: 'main', x: DESK.x - 20, y: 36 }, { parent: 'main', x: CAB.x + 30, y: 36, dir: 'up' }], { speed: 40 });
+      let stepped = false;
+      g.sceneTick = (g) => { envTick(g); if (!stepped) step(g, p, 1 / 60); };
+      m.brain = pathBrain([{ parent: 'main', x: DESK.x - 12, y: 38 }, { parent: 'main', x: DESK.x - 2, y: 32, dir: 'up' }], { speed: 36, onDone: (a) => { a.brain = null; a.pose = 'operate'; a.dir = 'up'; } });
+      yield () => m.pose === 'operate' || m.brain == null;
+      stepped = true; g.sceneTick = envTick; p.pose = 'idle';
+      g.unlock('handover');
+    }
+    if (g.loc.listening) { w.removeLocation('listening'); g.loc.listening = null; }
+    // Fenwick out of the fog, far enough ahead to stop gently
+    const loc = buildFenwick(Math.round(t.x + 2600) - 200);
+    w.addLocation(loc); g.loc.fenwick = loc;
+    const echo = w.trains.echo;
+    echo.visible = true; echo.x = loc.echoRear; echo.prevX = echo.x; echo.speed = 0; echo.target = 0; echo.windowsLit = true;
+    echo.power = { ...t.power }; echo.viewInside = 0;
+    for (const id in echo.doors) { echo.doors[id].open = 0; echo.doors[id].target = 0; }
+    for (const [id, cast, x, y, dir, pose] of FW_PAX) { const a = spawn(g, id, cast, 'echo', x, y, { seated: true, dir, pose }); a.sortBias = 6; }
+    // the train slows by itself
+    yield 2.0;
+    const stopX = loc.trainRear;
+    let said = false;
+    g.director.run('fw.brake', (function* () {
+      while (stopX - t.x > 1.5) { t.target = Math.max(5, Math.min(CRUISE, (stopX - t.x) * 0.22)); yield null; }
+      t.speed = 0; t.target = 0; t.x = stopX; t.prevX = stopX;
+    })());
+    yield* mara(g, "I'm not touching anything. It's slowing on its own.", { color: 'mara', gap: 0.6 });
+    yield () => stopX - t.x < 700;
+    yield* eli(g, 'A platform. Two lines.', { gap: 0.4 });
+    yield () => t.speed === 0;
+    g.audio?.sfx('brakes');
+    yield 0.8;
+    // the other line: coach A, lit, every seat as it was
+    g.director.directed++; g.lock('fw.see');
+    g.focusOn({ x: echo.x + 160, y: echo.y0 + 30 }, { speed: 0.8 });
+    yield 1.6;
+    yield* mara(g, "...There's a train on the other line.", { color: 'mara', gap: 0.6 });
+    yield* eli(g, 'Coach A. All lit up. Like the one that passed me in the snow.', { gap: 0.4 });
+    g.focusOn({ x: loc.x0 + 300 + 1240, y: -60 }, { speed: 0.9 });
+    yield 1.4;
+    yield* eli(g, 'Fenwick. The stop before Linden.', { gap: 0.8 });
+    g.release(); g.unlock('fw.see'); g.director.directed--;
+    for (const id of ['door.v1.S', 'door.v2.S']) { t.doors[id].locked = false; t.doors[id].target = 1; }
+    yield* mara(g, "Go on. Doors are open. I'll keep us ready.", { color: 'mara' });
+    g.setObjective('Look at the other train', ['Over the boards past the front of the train, onto the island platform.']);
+    // seen from the island, the lit coach opens like a lantern (roof half-veiled, rain on the glass)
+    const onIsland = () => p.parent === 'world' && p.y < -30 && p.y > -80;
+    g.sceneTick = (g) => {
+      envTick(g);
+      const near = onIsland() && p.x > echo.x - 120 && p.x < echo.x + 900 ? 1 : 0;
+      echo.viewInside += ((near * 0.72) - echo.viewInside) * Math.min(1, (1 / 60) * 2.2);
+    };
+    yield () => onIsland();
+    g.setObjective('Look at the other train', ['Walk along the lit windows.']);
+    // the windows, one by one, as Eli passes them
+    const ex = (x) => echo.x + x;
+    let seenP3 = false, seenP4 = false;
+    g.director.run('fw.windows', (function* () {
+      while (g.sceneId === 'L05') {
+        if (!seenP3 && onIsland() && Math.abs(p.x - ex(190)) < 40) { seenP3 = true; g.bark('Eli', g.facts.has('crossword_seen') || met.p3 ? 'The old man. He got fourteen across. He\'s still looking at it.' : 'An old man with a newspaper. Not reading it. Just holding it.'); }
+        if (!seenP4 && onIsland() && Math.abs(p.x - ex(168)) < 30) {
+          seenP4 = true;
+          const st = actor(g, 'fw.p4'); if (st) st.dir = 'down';
+          g.bark('Eli', g.choices.sketchFound ? "The student's looking right at me. There's a page torn out of the sketchbook." : "The student's looking right at me. Still drawing.");
+        }
+        yield 0.2;
+      }
+    })());
+    // the nurse: "Wake me at Fenwick."
+    let knocked = false;
+    g.setObjective('Look at the other train', [met.p2 ? '"Wake me at Fenwick."' : 'Someone is asleep by the window at the end of the coach.']);
+    g.addInteract({ id: 'fw.knock', x: () => ex(48), y: -50, r: 22, z: 20, label: 'Knock on the glass', enabled: () => !knocked && onIsland() && !g.locks.size, act: () => { knocked = true; } });
+    yield () => knocked;
+    g.removeInteract('fw.knock'); g.clearObjective();
+    g.director.directed++; g.lock('fw.nurse');
+    p.dir = 'up';
+    g.audio?.sfx('knock');
+    yield 0.6; g.audio?.sfx('knock'); yield 0.3; g.audio?.sfx('knock');
+    yield 0.6;
+    yield* eli(g, met.p2 ? 'Fenwick. You said to wake you at Fenwick.' : "Hey. It's Fenwick. Is this your stop?", { gap: 0.6 });
+    const n = actor(g, 'fw.p2');
+    n.pose = 'sit'; yield 0.8; n.dir = 'down'; yield 0.7;
+    n.seated = false; n.sortBias = 0; n.pose = 'idle';
+    const DOOR = 336;
+    echo.doors['door.v1.S'].locked = false; echo.doors['door.v1.S'].target = 1;
+    g.audio?.sfx('door_open');
+    const outY = echo.y0 + BODY_D + 8;
+    n.brain = pathBrain([{ parent: 'echo', x: 60, y: 40 }, { parent: 'echo', x: DOOR, y: 40 }, { parent: 'echo', x: DOOR, y: 60 }, { parent: 'world', x: echo.x + DOOR, y: outY },
+      { parent: 'world', x: echo.x + DOOR + 18, y: -54, wait: 0.6, dir: 'left' }], { speed: 30 });
+    g.focusOn({ x: echo.x + 200, y: -40 }, { speed: 0.9 });
+    yield () => n.brain && n.parent === 'world' && Math.abs(n.y + 54) < 2;
+    yield 0.4;
+    yield* g.say('Nurse', 'Fenwick. Oh, thank God.', { gap: 0.4 });
+    yield* g.say('Nurse', '...Hello? Somebody knocked.', { gap: 0.8 });
+    n.dir = 'right'; yield 0.6;
+    yield* g.say('Nurse', 'Well. Thank you, whoever you are.', { gap: 0.3 });
+    echo.doors['door.v1.S'].target = 0; g.audio?.sfx('door_close');
+    n.brain = pathBrain([{ parent: 'world', x: loc.x0 + 300 + 1500, y: -54 }], { speed: 34, onDone: (a) => { a.hidden = true; } });
+    yield 2.4;
+    yield* eli(g, 'She walked right past me.', { gap: 0.4 });
+    g.choices.nurseWoken = true;
+    g.release(); g.unlock('fw.nurse'); g.director.directed--;
+    // the 19:42 leaves for Linden, calling at Linden only; the third table slides past
+    yield 1.2;
+    g.audio?.sfx('whistle_distant');
+    yield* g.say('Announcement', 'The train at platform one is the nineteen forty-two to Linden. Calling at Linden only.', { italic: true, color: 'pa', gap: 0.6 });
+    g.director.directed++; g.lock('fw.leave');
+    p.dir = 'up';
+    echo.accel = 3; echo.target = 40;
+    const seatWX = () => echo.x + SEAT.x;
+    g.focusOn({ x: p.x, y: -50 }, { speed: 0.6 });
+    yield () => seatWX() > p.x - 40;
+    yield* eli(g, "There's someone asleep at the third table.", { gap: 0.3 });
+    yield* eli(g, 'In my seat.', { gap: 0.6 });
+    const c = (yield* g.choose(['Knock on the glass.', 'Let him sleep.'])) === 0 ? 'knock' : 'let';
+    g.choices.fenwickSleeper = c;
+    if (c === 'knock') {
+      g.audio?.sfx('knock'); yield 0.4; g.audio?.sfx('knock');
+      yield 0.8;
+      yield* eli(g, "He doesn't wake up.", { gap: 0.4 });
+      yield* eli(g, 'Not yet.', { gap: 0.8 });
+    } else {
+      yield 0.8;
+      yield* eli(g, 'Wake up at Linden. Please.', { gap: 0.8 });
+    }
+    echo.target = CRUISE; echo.accel = 10;
+    g.focusOn({ x: p.x + 120, y: -60 }, { speed: 0.5 });
+    yield () => echo.x > p.x + 600;
+    yield 1.4;
+    fenwickCleanup(g);
+    g.release(); g.unlock('fw.leave'); g.director.directed--;
+    g.sceneTick = envTick;
+    g.setObjective('Back to the train', ['Mara is waiting at the desk.']);
+    yield () => p.parent === 'main';
+    g.clearObjective();
+    yield 1.0;
+    for (const id of ['door.v1.S', 'door.v2.S']) t.doors[id].target = 0;
+    g.audio?.sfx('door_close');
+    // Mara saw it all from the cab
+    g.director.directed++; g.lock('fw.talk');
+    yield () => p.y < 50;
+    yield* mara(g, 'Was it you?', { color: 'mara', gap: 0.6 });
+    yield* eli(g, 'Someone asleep. In my seat.', { gap: 0.8 });
+    yield* mara(g, 'And the woman? I saw her get off.', { color: 'mara', gap: 0.4 });
+    if (met.p2) yield* eli(g, 'She asked me to wake her at Fenwick. Back at the start. Nobody did.', { gap: 0.4 });
+    else yield* eli(g, 'It was her stop. She was asleep.', { gap: 0.4 });
+    yield* eli(g, 'So I did.', { gap: 0.6 });
+    yield* mara(g, "Good. Somebody should get where they're going.", { color: 'mara', gap: 0.8 });
+    g.unlock('fw.talk'); g.director.directed--;
+    t.accel = 10; t.target = CRUISE;
+    yield () => t.x > loc.x1 + 400;
+    w.removeLocation('fenwick'); g.loc.fenwick = null;
+    g.actors = g.actors.filter(a => a.id !== 'fw.p2');
+    g.facts.add('fenwick_passed');
+  },
+};
+
+export const SCENES = { L01, L02, L03, L04, L05 };

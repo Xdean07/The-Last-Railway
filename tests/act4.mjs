@@ -1,6 +1,7 @@
-// Act 4: L01 broadcast -> stop -> enter station; L02 breaker, receiver, log, logbook; L03 phone; L04 route, radio, depart.
+// Act 4: L01 broadcast -> stop -> enter station; L02 breaker, receiver, log, logbook; L03 phone; L04 route, radio, depart; L05 Fenwick.
 const keys = async (api, ks) => { for (const k of ks) await api.press(k); };
 const G = (f) => f;
+import fenwick from './fenwick.mjs';
 export default async (api) => {
   await api.step(30);
   await api.until(() => window.__game.overlay.caption?.speaker === 'Grandpa', 1200);
@@ -74,10 +75,12 @@ export default async (api) => {
   await api.press('KeyE'); await api.step(4);
   await keys(api, ['KeyE', 'ArrowRight', 'KeyE', 'ArrowRight', 'KeyE']);
   await api.step(300); await api.shot('l04_05_depart');
-  await api.until(() => window.__game.sceneId === 'F01', 3000);
-  // straight on into F01: Mara takes the desk, Eli steps back
+  await api.until(() => window.__game.sceneId === 'L05', 3000);
+  // straight on into L05: Mara takes the desk, Eli steps back
   const ok = await api.until(() => window.__game.actors.find(a => a.id === 'mara')?.pose === 'operate' && !window.__game.locks.has('handover'), 900);
-  await api.step(30); await api.shot('f01_handover');
-  console.log(ok ? 'PASS F01 handover: Mara at the desk' : 'FAIL F01 handover');
+  await api.step(30); await api.shot('l05_handover');
+  console.log(ok ? 'PASS L05 handover: Mara at the desk' : 'FAIL L05 handover');
+  // L05 Fenwick, on to F01
+  await fenwick(api);
   console.log(JSON.stringify(await api.state()));
 };
