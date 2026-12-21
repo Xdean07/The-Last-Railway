@@ -47,7 +47,7 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   L.clockProp = L.prop((w) => `clock.${w.clockText || '19:41'}${w.clockSec != null ? ':' + w.clockSec : ''}`, x0 + 560, 150, { ax: 7, ay: 15 + 30 });
   L.clockAnchor = { x: x0 + 560, y: 150 };
   // signage & board
-  L.prop(opts.sign || 'sign.graybridge', x0 + 657, 156, { ay: 11 + 46 });   // hangs at the canopy's front edge, in front of it
+  L.prop(opts.sign || 'sign.graybridge', x0 + 657, 156, { ay: 11 + 46, layer: 'fwd', sort: 401 });   // hangs from the canopy's front edge: drawn over the roof and pillars
   L.prop('sign.p2', x0 + 426, 150, { ay: 11 + 26 });
   L.prop(opts.board || 'gb.board', x0 + 260, 186, { ay: 37 + 24 });
   L.block(x0 + 262, 180, 70, 6, 0);
@@ -94,7 +94,7 @@ export function buildAshfield(x0) {
   L.roof(x0 + 440, 54, 576, 98);
   L.clockAnchor = { x: x0 + 720, y: 150 };
   L.prop((w) => `clock.20:16:${w.ashClockSec ?? 0}`, x0 + 720, 150, { ax: 7, ay: 45 });
-  L.prop('sign.ashfield', x0 + 520, 156, { ay: 11 + 36 });
+  L.prop('sign.ashfield', x0 + 520, 156, { ay: 11 + 36, layer: 'fwd', sort: 401 });
   L.prop('af.board', x0 + 860, 186, { ay: 37 + 24 }); L.block(x0 + 862, 180, 70, 6, 0);
   L.boardAnchor = { x: x0 + 896, y: 190 };
   // small things on the platform: a payphone by the house, a bench with an umbrella, the notice case

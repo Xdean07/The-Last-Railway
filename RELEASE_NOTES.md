@@ -1,5 +1,22 @@
 # The Last Railway: release notes
 
+## v0.9.3
+
+There's more to find now, all of it optional. A curious first play adds about four minutes.
+
+- **Prologue:** talk to the other passengers in coach A: a nurse off a long shift, an old man stuck on 14 across, a
+  student drawing the carriage, and a sleeper going the whole way to Linden.
+- **The Empty Carriage:** each empty seat holds one thing its passenger had, and what Eli makes of it depends on whether
+  they spoke.
+- **Ashfield:**
+  - a payphone where Grandpa's number is "not yet connected";
+  - a dry umbrella;
+  - a notice about a lost minute;
+  - the clock.
+- **Linden:** the same passengers wait on the platform, awake. Each says one thing a little too close to Eli's night.
+- **Fixed:** the station name signs are no longer cut by pillars or the canopy edge.
+- **Tested:** the full scripted run, with every optional item, reaches the title unbroken.
+
 ## v0.9.2
 
 Played from start to finish in one unbroken run (P01 to the title after the credits) by the scripted chain test, with no
