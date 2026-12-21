@@ -62,6 +62,7 @@ export function buildLocationArt(at) {
   at.add('mem.ground.square', E.fragmentGround(112, 84, 'paving', 32));
   at.add('mem.ground.busstop', E.fragmentGround(118, 34, 'pavement', 33));
   at.add('cc.lamp', ccLamp());
+  at.add('cc.pendant', ccPendant());
   at.add('cc.clock', ccClock());
   at.add('cc.band', ccBand());
   at.add('cc.medal', ccMedal());
@@ -639,6 +640,40 @@ export function ccLamp() {
   }
   sp.anchor = { x: 7, y: 58 };
   return sp;
+}
+
+// Hanging corona for the Concourse vault: a brass rod dropping out of the dark, a gilt ring with four small globes
+// round a big opal one. 19x56, anchor set so the opal globe hangs at z 56 over the floor point (no collider: it is
+// up in the air). Its light is placed at the same height, so each warm pool on the marble has a visible source.
+export function ccPendant() {
+  const O = 300, sp0 = new Sprite(19, 56 + O);
+  const A = 100 + O, zOf = (y) => A - y;
+  const sp = { set: (x, y, ...r) => sp0.set(x, y + O, ...r), glow: (x, y, ...r) => sp0.glow(x, y + O, ...r) };   // head drawn in its own coordinates, below the long rod
+  for (let y = -O; y < 38; y++) {                                                            // rod and chain links
+    const link = y % 5 === 0;
+    px(sp0, 9, y + O, Gt(link ? 0.75 : 0.55), zOf(y), MAT.METAL, -0.3, 0.6);
+    if (link) px(sp0, 10, y + O, Gt(0.35), zOf(y), MAT.METAL, 0.3, 0.6);
+  }
+  for (let x = 1; x < 18; x++) {                                                            // gilt ring
+    const e = Math.abs(x - 9) / 8;
+    px(sp, x, 41 + Math.round(e * e * 2), Gt(x < 9 ? 0.85 : 0.45), zOf(41), MAT.METAL, (x - 9) / 9, -0.2);
+  }
+  for (let x = 6; x < 13; x++) px(sp, x, 38, Gt(x < 9 ? 0.8 : 0.4), zOf(38), MAT.METAL, 0, 0.5);   // crown
+  for (let x = 8; x < 11; x++) { px(sp, x, 39, Gt(0.6), zOf(39), MAT.METAL); px(sp, x, 40, Gt(0.5), zOf(40), MAT.METAL); }
+  const globe = (gx, gy, R, hot) => {
+    for (let y = Math.floor(gy - R - 1); y <= gy + R + 1; y++) for (let x = Math.floor(gx - R - 1); x <= gx + R + 1; x++) {
+      const r = Math.hypot(x + 0.5 - gx, y + 0.5 - gy); if (r > R) continue;
+      const k = Math.min(1, r / R + (x + 0.5 > gx ? 0.2 : 0) + (y + 0.5 > gy ? 0.1 : 0));
+      px(sp, x, y, mix(C(hot ? '#fff6e2' : '#ffe8c0'), C('#c89050'), k), zOf(y), MAT.UNLIT);
+      sp.glow(x, y, '#ffd890', (hot ? 1.1 : 0.85) - r / R * 0.5);
+    }
+  };
+  for (const [gx, gy] of [[2.5, 43.5], [16.5, 43.5]]) globe(gx, gy, 1.8, false);
+  for (const [gx, gy] of [[6, 45], [13, 45]]) globe(gx, gy, 1.9, false);
+  globe(9.5, 47.5, 3.6, true);
+  px(sp, 9, 52, Gt(0.6), zOf(52), MAT.METAL); px(sp, 9, 53, Gt(0.4), zOf(53), MAT.METAL);   // finial
+  sp0.anchor = { x: 9, y: A };
+  return sp0;
 }
 
 // New: hanging two-faced station clock in a gilt case. 20x34, anchor (10, 34) at the floor point under it
