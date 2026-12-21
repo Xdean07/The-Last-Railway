@@ -683,9 +683,11 @@ export function building(w, d, H, opts = {}) {
     if (!snow && roofKind !== 'flat' && !back && ((x * 2 + y * 3 + Math.floor(hash2(Math.floor(x / 7), 0, seed) * 9)) % 23 === 0)) c = shade(c, 1.18);
     if (snow) {
       const n = fbm(x * 0.12, y * 0.2, seed + 9);
-      const bare = roofKind === 'tin' && x % 6 === 0 && n > 0.68 && hash2(x, y, seed + 11) > 0.6; // a few ribs show through
+      // an even, unbroken blanket. Bases sit mid-step in the 6-tone ramp (steps at .1/.3/.5/.7): a base on a step
+      // boundary lets the faint fbm flip pixels between two tones in hard islands, which read as camouflage blotches
+      const bare = false;
       if (!bare) {
-        c = ramp(EP.snow, (back ? 0.4 : 0.5) + (n - 0.5) * 0.07 + (back ? 0 : (y - r) / Math.max(1, d - r) * 0.05) + (y === r - 1 ? 0.12 : 0) - (x === w - 1 ? 0.12 : 0) + (hash2(x, y, seed + 12) > 0.985 ? 0.2 : 0));
+        c = ramp(EP.snow, (back ? 0.4 : 0.6) + (n - 0.5) * 0.07 + (back ? 0 : (y - r) / Math.max(1, d - r) * 0.05) + (y === r - 1 ? 0.4 : 0) - (y === 0 ? 0.2 : 0) - (x === w - 1 ? 0.12 : 0) + (hash2(x, y, seed + 12) > 0.985 ? 0.2 : 0));
         m = MAT.SNOW;
       } else c = shade(c, 0.9);
     }
