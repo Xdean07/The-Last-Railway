@@ -153,7 +153,12 @@ function lindenTalks(g) {
     act: (g) => g.director.run('ld.' + id, (function* () { const a = actor(g, id); g.lock('ldtalk'); faceTo(a, p.x, p.y); faceTo(p, a.x, a.y); g.flags['ld.' + id] = true; yield* lines(g); g.unlock('ldtalk'); })()) });
   talk('p2', 'Talk', function* (g) {
     yield* g.say('Nurse', met.p2 ? 'I slept straight through Fenwick. Nobody kicked my bag.' : 'Slept the whole way. Missed my stop by three.');
-    yield* g.say('Nurse', 'Strangest thing. I dreamed the carriage was empty. Just the lights on, and the rain.', { gap: 0.4 });
+    if (g.choices.nurseWoken) {
+      // L05: in the night, Eli woke her at Fenwick and she got off
+      yield* g.say('Nurse', 'Strangest thing. I dreamed somebody knocked on the window and told me it was my stop.', { gap: 0.4 });
+      yield* g.say('Nurse', 'I even got off. Walked right out into the rain.', { gap: 0.6 });
+      yield* g.say('Nurse', 'And then I woke up here.', { gap: 0.4 });
+    } else yield* g.say('Nurse', 'Strangest thing. I dreamed the carriage was empty. Just the lights on, and the rain.', { gap: 0.4 });
     yield* g.say('Eli', '...Yeah. Strange.');
   });
   talk('p3', 'Talk', function* (g) {
