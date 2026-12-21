@@ -62,7 +62,7 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   L.light(x0 + 1220, 176, 14, 60, [1.0, 0.85, 0.6], 1.0, { haze: 0.1 });
   // lamp standards on the open platform past each end of the canopy (clear of the train's doors), so the
   // uncovered ends don't fall away into black; flagged art-thread placement
-  for (const lx of [x0 + 30, x0 + 1290, x0 + 1470]) { L.prop('lamp.station', lx, 76); L.block(lx - 2, 72, 4, 4, 42); L.light(lx, 77, 56, 150, WARM, 1.1, { haze: 0.2 }); }
+  for (const lx of [x0 + 30, x0 + 1290, x0 + 1470]) { L.prop('lamp.station', lx, 76); L.block(lx - 2, 72, 4, 4, 42); L.light(lx, 77, 56, 150, WARM, 1.1, { haze: 0.2, skip: 5 }); }   // skip: the post doesn't shadow its own lamp
   // street lamps
   for (const lx of [x0 + 150, x0 + 640, x0 + 1000, x0 + 1380]) { L.prop('lamp.station', lx, 262); L.block(lx - 2, 258, 4, 4, 42); L.light(lx, 263, 56, 150, WARM, 1.2, { haze: 0.2 }); }   // light well above the post top, so the post doesn't shadow its own pool
   L.prop('sign.exit', x0 + 395, 178, { ay: 11 + 30, layer: 'fwd', sort: 401 });   // hangs in front of the station-house roof instead of half behind it
@@ -210,7 +210,7 @@ export function buildNorthYard(x0) {
   L.block(x0 - 100, 26, 1250, 10, 0, { edge: true });
   L.block(x0 + 1190, 26, 510, 10, 0, { edge: true });
   for (let x = x0 - 100; x < x0 + 1700; x += 32) if (x < x0 + 1140 || x >= x0 + 1190) L.decal('t.pedge', x, 36);
-  L.region(x0 + 1150, -64, 40, 100, 't.concrete');
+  L.prop('ny.crossing', x0 + 1142, 36, { layer: 'ground' });   // boarded, snow-dusted plank crossing (was a bare concrete pad)
   L.crossing = { x: x0 + 1170, y: 0 };
   for (let x = x0 - 100; x < x0 + 1280; x += 32) L.prop('fence.snow', x, -80);
   L.block(x0 - 100, -86, 1380, 6, 0);
