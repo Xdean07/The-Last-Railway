@@ -48,7 +48,7 @@ const E01 = {
     g.director.directed++;
     g.lock('wake'); g.fade = 1; g.setFade(1, 0.01);
     // the world quietly changes while the screen is black
-    for (const id of ['p2', 'p3', 'p4', 'p5', 'conductor', 'p1', 'child']) g.actors = g.actors.filter(a => a.id !== id);
+    for (const id of ['p2', 'p3', 'p4', 'p5', 'conductor', 'p1', 'child', 'gb.w1', 'gb.w2']) g.actors = g.actors.filter(a => a.id !== id);
     w.locations = w.locations.filter(l => l.id !== 'graybridge'); w.chunks.clear();
     if (w.biomeAt(t.x) !== 'tunnel' && w.biomeAt(t.x) !== 'liminal') { w.setBiomeFrom(t.x - 400, 'tunnel'); w.setBiomeFrom(t.x + 2400, 'liminal'); }
     w.phoneTime = '20:16'; w.phoneSignal = false; w.phoneMessages = [];

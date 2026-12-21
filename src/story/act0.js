@@ -31,8 +31,23 @@ export function graybridgeWorld(g) {
   tableProps(g);
   // board + clock inspection (optional)
   g.addInteract({ id: 'gb.board', x: loc.boardAnchor.x, y: loc.boardAnchor.y + 4, r: 22, label: 'Read departures', act: (g) => g.card('DEPARTURES — PLATFORM 2', ['19:42  L17  LINDEN ........ PLATFORM 2  ON TIME', '19:55  R4   MARSH END ..... PLATFORM 1', '20:10  N2   NORTH COAST ... PLATFORM 3', '', 'L17 calls at Marrow Hill, Fenwick and Linden.']) });
+  forecourtLife(g);
   g.addInteract({ id: 'gb.clock', x: loc.clockAnchor.x, y: loc.clockAnchor.y + 6, r: 18, label: 'Look at the clock', act: (g) => g.bark('Eli', `${g.world.clockText}. Plenty of time.`) });
   return loc;
+}
+
+// An ordinary evening on the street outside: someone hurrying in for a train, someone walking home along the
+// pavement. They loop out of sight, so the forecourt is never quite empty.
+export const FORECOURT_IDS = ['gb.w1', 'gb.w2'];
+function forecourtLife(g) {
+  const loop = (pts, wait, speed) => { let go = null, t = wait * 0.5; return (g, a, dt) => {
+    if (!go) { a.hidden = true; t += dt; if (t < wait) return; t = 0; a.hidden = false; a.x = pts[0].x; a.y = pts[0].y; go = pathBrain(pts.slice(1), { speed, onDone: () => { go = null; } }); }
+    go?.(g, a, dt);
+  }; };
+  // in through the passage for the 19:55
+  spawn(g, 'gb.w1', 'pass1', 'world', 640, 520, { brain: loop([{ x: 640, y: 520 }, { x: 470, y: 300 }, { x: 420, y: 250 }, { x: 418, y: 214 }, { x: 418, y: 190 }], 14, 42) });
+  // home along the far pavement, west to east, unhurried
+  spawn(g, 'gb.w2', 'pass2', 'world', -120, 372, { brain: loop([{ x: -120, y: 372 }, { x: 980, y: 380 }], 9, 22) });
 }
 
 // station clock seconds: tick normally but never roll past the departure minute before departure
