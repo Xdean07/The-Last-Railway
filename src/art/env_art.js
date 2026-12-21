@@ -370,6 +370,7 @@ export function groundTiles(atlas) {
 
 // Layered pine: drooping tiers lit from the upper left, dark undersides, moonlit branch tips so trees read
 // against dark ground. Sprite w=34, h=h+6, anchor at the trunk base (cx, h+1).
+const MOON_RIM = C('#9cb4d4');
 export function pine(seed, h = 52, snow = false) {
   const w = 34;
   const sp = new Sprite(w, h + 6);
@@ -420,6 +421,9 @@ export function pine(seed, h = 52, snow = false) {
           if (cap || ledge) c = mix(c, ramp(EP.snow, 0.42 + (0.2 - dx * 0.15)), cap ? 0.85 : 0.65);
         }
         put(x, yy, c, dx * 0.7, 0.15 + f * 0.5);
+        // a faint cool moon-rim on the lit slope and the top of each tier: emissive and very low, so the crowns
+        // separate from the dark forest floor even where no lamp reaches, without looking lit
+        if (yy < h + 6 && (edgeL || (y === 0 && dx < 0.4)) && hash2(x, yy, seed + 8) > 0.35) sp.glow(x, yy, mix(c, MOON_RIM, 0.7), edgeL ? 0.18 : 0.1);
       }
     }
   }

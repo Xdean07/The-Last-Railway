@@ -138,7 +138,12 @@ float shadowRay(vec3 p, vec3 l, float tStart, float steps){
       bool gap = (q.z >= o.y && q.z < o.z && o.z > o.y);
       if (!gap){
         float clear = q.z - o.x;
-        s = min(s, clamp(0.5 + clear*0.35*(12.0/max(dist,6.0)), 0.0, 1.0));
+        float sv = clamp(0.5 + clear*0.35*(12.0/max(dist,6.0)), 0.0, 1.0);
+        // small occluders (people, benches, posts' feet: top below 30px) cast contact-length shadows that fade out
+        // with distance, so a low light never throws a long stair-stepped wedge from a figure; tall ones (trees,
+        // buildings, the coach) keep their full shadows
+        if (o.x < 30.0) sv = max(sv, smoothstep(4.0, 30.0, dist));
+        s = min(s, sv);
         if (s <= 0.0) return 0.0;
       }
     }
@@ -236,7 +241,9 @@ void main(){
   vec3 amb = mix(u_ambGround, u_ambSky, nz*0.7+0.3);
   if (mat==10.0) amb = vec3(1.0); // unlit (sky / pure emissive backdrops)
   vec3 c = a.rgb * (amb + L) + e*u_emiStr;
-  if ((mat==3.0 || mat==7.0) && u_wetRefl > 0.0){
+  // mirror streaks only on low wet surfaces (ground, platforms, puddles): a raised wet roof would otherwise show
+  // ghosts of the signs and boards that stand behind it
+  if ((mat==3.0 || mat==7.0) && u_wetRefl > 0.0 && g.r*128.0 < 14.0){
     // vertical streak reflection of emitters above this wet pixel
     vec3 r = vec3(0.); float wsum = 0.;
     float px = 1.0/u_screen.y;

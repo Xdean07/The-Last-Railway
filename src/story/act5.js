@@ -82,7 +82,7 @@ function addLindenMemory(g, x) {
   L.prop('bench', x + 48, 92);
   g.world.addLocation(L);
   const gp = spawn(g, 'mem.grandpa', 'grandpa', 'world', x, 104, { dir: 'left' });
-  gp.lantern = { on: true, r: 120, i: 1.15 };   // unshadowed now, so softer: at 1.7 the two figures beside it blew out
+  gp.lantern = { on: true, r: 130, i: 0.95, haze: 0.14 };   // a soft pool with little veil, so both faces read inside the glow
   spawn(g, 'mem.eli', 'eliYoung', 'world', x - 9, 106, { dir: 'left' });
   return x;
 }
