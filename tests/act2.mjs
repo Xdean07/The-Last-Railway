@@ -3,6 +3,8 @@ export default async (api) => {
   await api.step(30);
   const L = await api.eval(() => window.__game.loc.ashfield.x0);
   const T = await api.eval(() => window.__game.train.x);
+  // arriving from E03 Eli is still at the cab desk: along the corridor first, then out of the v2 door
+  if (await api.eval(() => window.__game.player.x > 740)) await api.walk([{ parent: 'main', x: 784, y: 36 }, { parent: 'main', x: 688, y: 36 }]);
   await api.walk([{ parent: 'main', x: 688, y: 60 }, { parent: 'main', x: 688, y: 76 }, { x: T + 688, y: 60 }]);
   await api.step(90); await api.shot('j01_00_clock');
   await api.until(() => !window.__game.locks.size, 1500);

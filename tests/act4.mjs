@@ -75,5 +75,9 @@ export default async (api) => {
   await keys(api, ['KeyE', 'ArrowRight', 'KeyE', 'ArrowRight', 'KeyE']);
   await api.step(300); await api.shot('l04_05_depart');
   await api.until(() => window.__game.sceneId === 'F01', 3000);
+  // straight on into F01: Mara takes the desk, Eli steps back
+  const ok = await api.until(() => window.__game.actors.find(a => a.id === 'mara')?.pose === 'operate' && !window.__game.locks.has('handover'), 900);
+  await api.step(30); await api.shot('f01_handover');
+  console.log(ok ? 'PASS F01 handover: Mara at the desk' : 'FAIL F01 handover');
   console.log(JSON.stringify(await api.state()));
 };

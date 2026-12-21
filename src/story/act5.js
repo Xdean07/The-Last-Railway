@@ -89,6 +89,18 @@ const F01 = {
     g.audio?.music('discovery', 8);
     const marks = placeMemory(g, t.x + TOTAL + 600);
     g.flags.windowRain = 0;
+    // played straight on from L04, Eli is still at the desk: Mara takes over, and he steps back to the windows
+    if (m.pose !== 'operate') {
+      g.lock('handover');
+      yield* g.say('Mara', 'My turn. Go and look out. You keep staring past me anyway.', { color: 'mara', gap: 0.2 });
+      const step = pathBrain([{ parent: 'main', x: DESK.x - 20, y: 36 }, { parent: 'main', x: CAB.x + 30, y: 36, dir: 'up' }], { speed: 40 });
+      let stepped = false;
+      g.sceneTick = (g) => { envTick(g); if (!stepped) step(g, p, 1 / 60); };
+      m.brain = pathBrain([{ parent: 'main', x: DESK.x - 12, y: 38 }, { parent: 'main', x: DESK.x - 2, y: 32, dir: 'up' }], { speed: 36, onDone: (a) => { a.brain = null; a.pose = 'operate'; a.dir = 'up'; } });
+      yield () => m.pose === 'operate' || m.brain == null;
+      stepped = true; g.sceneTick = envTick; p.pose = 'idle';
+      g.unlock('handover');
+    }
     g.setObjective('Ride on to the Concourse', ['Mara is driving. Look out of the windows.']);
     // the waiting figure under its lamp recurs; each line waits for the next one to come into view
     const mid = () => t.x + TOTAL * 0.5;

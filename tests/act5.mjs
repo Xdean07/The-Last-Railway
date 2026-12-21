@@ -18,7 +18,7 @@ export default async (api) => {
   await api.press('KeyE'); await api.step(4); await keys(api, ['ArrowRight', 'ArrowRight', 'KeyE']);
   await api.until(() => window.__game.sceneId === 'F02', 600);
   const T = await api.eval(() => window.__game.train.x);
-  await api.walk([{ parent: 'main', x: 688, y: 40 }, { parent: 'main', x: 688, y: 62 }, { x: T + 688, y: 80 }]);
+  await api.walk([{ parent: 'main', x: 784, y: 36 }, { parent: 'main', x: 688, y: 36 }, { parent: 'main', x: 688, y: 62 }, { x: T + 688, y: 80 }]);
   await api.step(240); await api.shot('f02_00_concourse');
   await api.until(() => window.__game.objective?.text?.startsWith('Set both'), 2400);
   const L = await api.eval(() => { const l = window.__game.loc.concourse; return { board: l.boardAnchor, dg: l.diagramAt, cons: l.console, x0: l.x0 }; });
