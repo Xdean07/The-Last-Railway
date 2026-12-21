@@ -170,6 +170,8 @@ const C02 = {
     yield* mara(g, 'Spare battery for your torch. And take the little radio. Come back when you have it, okay?');
     yield* eli(g, 'I will.');
     g.choices.leftRadio = true;
+    // the emergency heat has had time to work while they talked: he goes out warm, never straight back
+    g.survival.warmth = Math.max(g.survival.warmth, 0.9);
     g.unlock('plan'); g.director.directed--; g.release();
     g.setObjective('Find an HR-2 heat regulator', ['The workshop is the big building south of the platform.', 'Read the manual on the workshop shelf before starting the generator.']);
     // workshop: manual and generator; store: lift power; locker: the module

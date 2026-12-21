@@ -25,9 +25,10 @@ export default async (api) => {
   await api.until(() => window.__game.objective?.text?.startsWith('Find an HR-2'), 1500);
   await api.shot('c02_00_plan');
   const L = await api.eval(() => { const l = window.__game.loc.yard; return { x0: l.x0 + 100, man: l.manual, gen: l.genAnchor, lk: l.locker, T: window.__game.train.x }; });
-  await api.walk([{ parent: 'main', x: 688, y: 60 }, { parent: 'main', x: 688, y: 76 }, { x: L.T + 688, y: 80 }]);
+  await api.walk([{ parent: 'main', x: 760, y: 36 }, { parent: 'main', x: 688, y: 40 }, { parent: 'main', x: 688, y: 76 }, { x: L.T + 688, y: 80 }]);
   await api.step(30); await api.shot('c02_01_outside');
-  await api.walk([{ x: L.gen.x, y: 220 }, { x: L.gen.x - 40, y: 250 }]);
+  // round the east end of the depot to its south-facing door
+  await api.walk([{ x: L.T + 688, y: 220 }, { x: L.x0 + 480, y: 220 }, { x: L.x0 + 480, y: 400 }, { x: L.gen.x, y: 400 }]);
   await api.shot('c02_02_workshop');
   await api.tp(L.man.x, L.man.y + 12); await api.press('KeyE'); await api.step(6); await api.shot('c02_03_manual'); await api.press('KeyE');
   await api.tp(L.gen.x, L.gen.y + 12); await api.press('KeyE'); await api.step(4);

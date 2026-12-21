@@ -133,7 +133,7 @@ export function buildNorthYard(x0) {
   L.trainRear = x0 + 200;
   L.region(x0 - 100, 36, 1800, 60, 't.concrete');
   L.region(x0 - 100, 96, 1800, 500, 't.snow');
-  L.region(x0 + 300, 120, 220, 160, 't.concrete');
+  L.region(x0 + 262, 300, 196, 80, 't.concrete');   // swept pad in front of the workshop
   L.trainHere = (w) => { const t = w.trains.main; return t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1500; };
   // platform edge with a boarded foot crossing beyond the train's front (to the observation barrier)
   L.block(x0 - 100, 26, 1250, 10, 0, { edge: true });
