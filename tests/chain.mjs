@@ -215,14 +215,14 @@ export default async (api) => {
       await wrap.walk([{ x: x0 + 800, y: 120 }, { x: x0 + 1000, y: 120 }]);
     } });
     // Talk to Mara (src/story/mara_talk.js): each topic as it unlocks. The menu lists the open topics in order
-    // and the chain takes the first, so: nell, watch and halewood in J03/C01, scared in C04 once the heater
-    // is fixed, lamp in L03/L04, words in F01 (F02 if F01 never has a free moment).
+    // and the chain takes the first, so: nell, watch, halewood, grandpa and howlong in J03/C01, scared in C04 once
+    // the heater is fixed, lamp in L03/L04, then words and fenwick (after Fenwick is passed) in L05/F01/F02.
     const maraReady = () => G(() => { const g = window.__game, it = g.interactables.find((i) => i.id === 'mara.chat');
       return !!it && it.enabled(g) && !g.overlay.caption && !g.overlay.choice; });
     const talks = () => G(() => (window.__game.choices.maraTalks || []).length);
     const maraStop = (scenes, upto) => detours.push({ scenes, scene: scenes.join('/'), only: 'walk', ready: maraReady, async run() {
       const home = await G(() => { const p = window.__game.player; return { parent: p.parent, x: p.x, y: p.y, dir: p.dir }; });
-      for (let i = 0; i < 4 && (await talks()) < upto && (await maraReady()); i++) {
+      for (let i = 0; i < 6 && (await talks()) < upto && (await maraReady()); i++) {
         const m = await G(() => { const a = window.__game.actors.find((q) => q.id === 'mara'); return { parent: a.parent, x: a.x, y: a.y }; });
         const n = await talks(), tag = `mara.chat_${detourScene}_${n + 1}`;
         if (m.parent === 'world') {
@@ -261,10 +261,10 @@ export default async (api) => {
       await visit('ny.tower', { x: T.x, y: T.y + 10 }, 'up');
       await api.tp(home.x, home.y, 'world', home.dir); await api.step(2);
     } });
-    maraStop(['J03', 'C01'], 3);      // nell, watch, halewood
-    maraStop(['C04'], 4);             // scared
-    maraStop(['L03', 'L04'], 5);      // lamp
-    maraStop(['F01', 'F02'], 6);      // words
+    maraStop(['J03', 'C01'], 5);      // nell, watch, halewood, grandpa, howlong
+    maraStop(['C04'], 6);             // scared
+    maraStop(['L03', 'L04'], 7);      // lamp
+    maraStop(['L05', 'F01', 'F02'], 9);   // words, fenwick
     // R02: before finding Grandpa, the three passengers on the platform (once they have stopped walking)
     detours.push({ scene: 'R02', ready: () => G(() => window.__game.player.parent === 'world'), async run() {
       await wrap.until(() => { const g = window.__game; return !g.locks.size && ['ld.p2', 'ld.p3', 'ld.p4'].every((id) => { const it = g.interactables.find((i) => i.id === id); return it && (!it.enabled || it.enabled(g)); }); }, 1800);
@@ -346,7 +346,11 @@ export default async (api) => {
   const len = await api.eval(() => ({ scenes: window.__len, used: window.__lenUsed }));
   const farLamp = await G(() => ({ choice: !!window.__game.choices.farLamp, line: !!window.__said && [...window.__said].some((t) => t.startsWith('Even the one out past the yard')) }));
   if (CURIOUS) console.log(`[chain] far lamp: choice ${farLamp.choice}, F01 line ${farLamp.line ? 'played' : 'NOT played'}`);
-  const detourInfo = { curious: CURIOUS, farLamp, detours: detours.map((d) => ({ scene: d.scene, done: !!d.done, s: d.s ?? null })), visits: detourRuns };
+  // L05 -> R02: the nurse Eli woke at Fenwick dreams of it (the curious run talks to her in R02)
+  const nurse = await G(() => ({ woken: !!window.__game.choices.nurseWoken, line: !!window.__said && [...window.__said].some((t) => t.startsWith('Strangest thing. I dreamed somebody knocked')) }));
+  const maraTalks = await G(() => [...(window.__game.choices.maraTalks || [])]);
+  if (CURIOUS) console.log(`[chain] nurse woken ${nurse.woken}, R02 dream line ${nurse.line ? 'played' : 'NOT played'}; Mara talks (${maraTalks.length}): ${maraTalks.join(', ')}`);
+  const detourInfo = { curious: CURIOUS, farLamp, nurse, maraTalks, detours: detours.map((d) => ({ scene: d.scene, done: !!d.done, s: d.s ?? null })), visits: detourRuns };
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ total, issues, scenes: rows, perf, len, detourInfo }, null, 1));
   fs.writeFileSync(path.join(OUT, 'report.md'), report(rows, issues, total, perfOn) + '\n' + lengthReport(rows, len, detourInfo) + '\n' + leakReport(rows));
   const bad = issues.length + rows.reduce((n, r) => n + r.errors.length + r.walks.length + r.waits.length, 0);
