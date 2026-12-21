@@ -769,6 +769,11 @@ export function smallProp(kind) {
     sp = pixmap(['cccccccccccc', 'cwlwlwywlwlc', 'cwwwwwywwwwc', 'cwlwlwywlwwc', 'cwwwwwswwwwc', 'dddddddddddd'], {
       c: ['#6a2420', 1.5, F], w: ['#ded6c0', 1.5, MT], l: ['#8a8474', 1.5, MT], y: ['#d8a838', 2, MT], s: ['#9a9282', 1.2, MT], d: ['#3a1612', 0.5, F, 0, 0.9],
     });
+  } else if (kind === 'glove') {
+    // a dropped glove, palm down, fingers splayed a little
+    sp = pixmap(['.f.f.f', 'ffffff', 'gGGGGg', '.gGGg.', '..dd..'], {
+      f: ['#3a2418', 1, F, 0, 0.3], G: ['#5a3a26', 1.2, F, 0, 0.3], g: ['#2e1c12', 1, F, 0, 0.3], d: ['#7a6a5a', 0.8, F, 0, 0.6],
+    });
   } else if (kind === 'cap') {
     // the driver's cap on its hook: navy crown, gold-piped band, brass badge, a glossy black peak
     sp = pixmap(['....k....', '....k....', '..nnnnn..', '.nNNbNNn.', '.nNNNNNn.', '.ggggggg.', '..ppppp..'], {
