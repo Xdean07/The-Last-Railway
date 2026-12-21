@@ -84,12 +84,24 @@ export function collectGround(dl, world, cam) {
     }
   }
   // rails
-  const snowy = (x) => { const b = world.biomeAt(x); return b === 'snow' || b === 'yard'; };
+  // rails take their snow from the ground under them, so where the bed blends between snowy and bare the rails
+  // change in the same patches instead of at one straight x
+  const snowy = (x, y) => {
+    const k = groundKey(world, x + 16, y);
+    if (k && /^t\.(dirtsnow|snow|ballast|grass|forest)\./.test(k)) return k.includes('snow');
+    const b = world.biomeAt(x); return b === 'snow' || b === 'yard';   // authored ground: go by the biome
+  };
   for (let tx = Math.floor(cam.x / 32) - 1; tx <= Math.floor((cam.x + cam.w) / 32) + 1; tx++) {
     const x = tx * 32;
-    const key = snowy(x) ? 't.tracksnow' : 't.track';
-    if (TRACK_Y - 13 < cam.y + cam.h + 40 && TRACK_Y + 13 > cam.y - 40) { const r = dl.spr(key, x - cam.x, TRACK_Y - 13 - cam.y); if (r) dl.ground.push(r); }
-    if (world.hasTrack2(x + 16) && TRACK2_Y - 13 < cam.y + cam.h + 40 && TRACK2_Y + 13 > cam.y - 40) { const r = dl.spr(key, x - cam.x, TRACK2_Y - 13 - cam.y); if (r) dl.ground.push(r); }
+    for (const ty of [TRACK_Y, TRACK2_Y]) {
+      if (ty === TRACK2_Y && !world.hasTrack2(x + 16)) continue;
+      if (ty - 13 >= cam.y + cam.h + 40 || ty + 13 <= cam.y - 40) continue;
+      const here = snowy(x, ty);
+      const r = dl.spr(here ? 't.tracksnow' : 't.track', x - cam.x, ty - 13 - cam.y); if (r) dl.ground.push(r);
+      if (here) continue;
+      // a bare segment beside a snowy one takes a ragged tongue of snow from that side
+      for (const [dx, side] of [[-32, 'L'], [32, 'R']]) if (snowy(x + dx, ty)) { const f = dl.spr(`t.tracksnow.${side}`, x - cam.x, ty - 13 - cam.y); if (f) dl.ground.push(f); }
+    }
   }
   // location ground decals (platform edges etc.)
   for (const loc of world.locations) {

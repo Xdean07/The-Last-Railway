@@ -3,6 +3,7 @@
 import { Loc } from './loc.js';
 import { TRACK_Y, TRACK2_Y } from './world.js';
 import { TOTAL } from './train.js';
+import { vnoise } from '../core/rng.js';
 
 const WARM = [1.0, 0.74, 0.44], COOL = [0.7, 0.82, 1.0], AMBER = [1.0, 0.62, 0.3];
 
@@ -74,7 +75,8 @@ export function buildAshfield(x0) {
   const L = new Loc('ashfield', x0 - 100, x0 + 1500, { y0: -400, y1: 600 });
   L.trainRear = x0 + 200;
   L.region(x0 - 100, 36, 1600, 170, 't.platform');
-  L.region(x0 - 100, 206, 1600, 360, 't.forest');
+  // forest floor with mossy grass clearings in soft patches (the ground blend rounds their edges)
+  L.region(x0 - 100, 206, 1600, 360, (wx, wy) => (vnoise(wx / 150, wy / 90, 17) > 0.6 ? 't.grass.' : 't.forest.') + (((Math.floor(wx / 64) * 7 + Math.floor(wy / 64) * 13) % 4 + 4) % 4));
   for (let x = x0 - 100; x < x0 + 1500; x += 32) L.decal('t.pedge', x, 36);
   L.trainHere = (w) => { const t = w.trains.main; return t.speed === 0 && t.x > x0 - 400 && t.x < x0 + 1300; };
   L.block(x0 - 100, 26, 1600, 10, 0, { edge: true });
@@ -86,7 +88,7 @@ export function buildAshfield(x0) {
   // canopy over central platform, worn: some lamps out
   for (let i = 0; i < 6; i++) {
     const sx = x0 + 440 + i * 96;
-    L.prop('gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.7, sort: 400 });
+    L.prop(i === 2 || i === 5 ? 'af.canopy.out' : 'af.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.55, sort: 400 });   // worn glass; dark pendants where the lamps are out
     L.prop('pillar', sx + 45, 152); L.block(sx + 45, 146, 6, 6, 46);
     L.occlude(sx, 54, 96, 98, 49, { lo: 0, hi: 46, vol: true });
     if (i !== 2 && i !== 5) L.light(sx + 48, 100, 42, 140, [1.0, 0.7, 0.38], i === 4 ? 0.7 : 1.15, { haze: 0.28, flick: i === 4 });
@@ -132,6 +134,14 @@ export function buildAshfield(x0) {
   // distant unused lamps across the second track
   for (const lx of [x0 + 300, x0 + 900]) { L.prop('lamp.station', lx, -150); L.light(lx, -149, 40, 140, [1.0, 0.72, 0.4], 0.7, { haze: 0.25 }); }
   for (let i = 0; i < 6; i++) L.prop('bush.' + (i % 3), x0 + 80 + i * 230, 240 + (i % 2) * 40);
+  // undergrowth across the dark ground south of the fence, kept off the shed path: ferns, stones and the odd bush
+  // so the wide forest floor has texture at gameplay zoom (art pass 2; props only, no colliders)
+  for (let i = 0; i < 34; i++) {
+    const h1 = Math.abs(Math.sin(i * 12.9898 + 3.1) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 78.233 + 1.7) * 24634.6345) % 1;
+    const ux = x0 - 60 + h1 * 1520, uy = 232 + h2 * 320;
+    if (ux > x0 + 1020 && ux < x0 + 1200 && uy < 330) continue;
+    L.prop((i % 5 === 0 ? 'rock.' : i % 3 === 0 ? 'bush.' : 'fern.') + (i % 3), Math.round(ux), Math.round(uy));
+  }
   L.surface = (x, y) => (y < 206 ? 'stone' : 'gravel');
   return L;
 }

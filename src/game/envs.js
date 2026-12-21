@@ -4,7 +4,7 @@ export const ENVS = {
   // ordinary evening station: amber canopy, rain-blue reflections
   station: { ambSky: [0.19, 0.22, 0.36], ambGround: [0.10, 0.11, 0.17], fogCol: [0.05, 0.06, 0.09], fog: 0.14, hazeMul: 1.1, wetRefl: 1.3, emiStr: 1, hazeH: 12, sceneryLights: 1, weather: { rain: 1.0, windX: -14 }, grade: g({ exposure: 1.26, contrast: 1.08, gain: [1.05, 1.0, 0.95] }), fxBase: [0.05, 0.06, 0.08] },
   ordinaryRide: { ambSky: [0.26, 0.30, 0.46], ambGround: [0.15, 0.16, 0.24], fogCol: [0.04, 0.05, 0.08], fog: 0.12, hazeMul: 1.0, wetRefl: 1, emiStr: 1, hazeH: 12, sceneryLights: 1, weather: { rain: 0.8, windX: -18 }, grade: g({ exposure: 1.15, gain: [1.05, 1.0, 0.95] }), fxBase: [0.05, 0.06, 0.08] },
-  tunnel: { ambSky: [0.06, 0.06, 0.08], ambGround: [0.04, 0.04, 0.05], fogCol: [0.02, 0.02, 0.02], fog: 0.1, hazeMul: 1.2, wetRefl: 1, emiStr: 1, hazeH: 12, sceneryLights: 1, weather: { rain: 0 }, grade: g({ exposure: 1.1, vig: 0.45 }), fxBase: [0, 0, 0] },
+  tunnel: { ambSky: [0.08, 0.085, 0.11], ambGround: [0.05, 0.05, 0.065], fogCol: [0.02, 0.02, 0.02], fog: 0.1, hazeMul: 1.2, wetRefl: 1, emiStr: 1, hazeH: 12, sceneryLights: 1, weather: { rain: 0 }, grade: g({ exposure: 1.1, vig: 0.45 }), fxBase: [0, 0, 0] },
   // awakening: same materials, cooler desaturated, negative space
   awake: { ambSky: [0.22, 0.27, 0.40], ambGround: [0.12, 0.14, 0.2], fogCol: [0.05, 0.07, 0.1], fog: 0.22, hazeMul: 1.1, wetRefl: 1, emiStr: 0.9, hazeH: 12, sceneryLights: 0.8, weather: { rain: 0.7, windX: -10 }, grade: g({ exposure: 1.1, sat: 0.78, gain: [0.94, 0.99, 1.06], vig: 0.36 }), fxBase: [0.04, 0.05, 0.07] },
   // emergency dark coach
