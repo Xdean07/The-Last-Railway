@@ -5,6 +5,10 @@ import { EP } from './env_art.js';
 import { PAL } from './train_art.js';
 import { paintText, measure } from '../ui/font.js';
 
+// The Ashfield station house's facade openings, shared by the house and the tally marks scratched around them.
+const AF_WINDOWS = [{ x: 12, z: 14, w: 12, h: 16, lit: false }, { x: 32, z: 14, w: 12, h: 16, lit: false }, { x: 106, z: 14, w: 12, h: 16, lit: false }, { x: 126, z: 14, w: 12, h: 16, lit: true, col: '#d8c890' }];
+const AF_DOORS = [{ x: 62, w: 26, h: 24, lit: false }];
+
 export function buildLocationArt(at) {
   // Graybridge (ordinary origin): warm brick station house with lit windows, entrance arch.
   at.add('gb.house', E.building(220, 40, 44, { brick: true, wall: ['#2a1612', '#3e2018', '#53291e', '#683426', '#7c412e'], trim: PAL.cream, seed: 3, roofKind: 'tile', chimney: true,
@@ -26,8 +30,8 @@ export function buildLocationArt(at) {
   at.add('gb.board', departureBoard([['19:42', 'LINDEN', '2'], ['19:55', 'MARSH END', '1'], ['20:10', 'NORTH COAST', '3']]));
   // Ashfield Junction: olive worn wooden station, maintenance shed with warm room.
   at.add('af.house', E.building(150, 36, 40, { wall: ['#26281a', '#323420', '#3e4228', '#4c5032', '#5c603c'], trim: ['#3a2a18', '#4e3a22', '#6a4e2c', '#866438'], seed: 5, wallKind: 'board', roofKind: 'slate', chimney: true,
-    windows: [{ x: 12, z: 14, w: 12, h: 16, lit: false }, { x: 32, z: 14, w: 12, h: 16, lit: false }, { x: 106, z: 14, w: 12, h: 16, lit: false }, { x: 126, z: 14, w: 12, h: 16, lit: true, col: '#d8c890' }],
-    doors: [{ x: 62, w: 26, h: 24, lit: false }], sign: 'ASHFIELD JUNCTION', signCol: '#d8d0a8' }));
+    windows: AF_WINDOWS, doors: AF_DOORS, sign: 'ASHFIELD JUNCTION', signCol: '#d8d0a8' }));
+  at.add('af.tallies', afTallies(150, 40, AF_WINDOWS, AF_DOORS));   // J01: scratched into the same facade, drawn over af.house
   at.add('af.shed', E.building(96, 44, 36, { wall: ['#1e1812', '#2a2018', '#3a2c20', '#4a3a2a'], roof: ['#2a1e16', '#3a2a1e', '#4a3828', '#5a4632'], seed: 7, wallKind: 'board', roofKind: 'tin',
     windows: [{ x: 14, z: 12, w: 16, h: 14, lit: true, col: '#ffc77a' }, { x: 66, z: 12, w: 16, h: 14, lit: true, col: '#ffc77a' }], doors: [{ x: 38, w: 20, h: 24, open: true }] }));
   at.add('sign.ashfield', E.sign('ASHFIELD JUNCTION', { bg: '#3a3e22', fg: '#e8e0c0', z: 34 }));
@@ -1218,5 +1222,30 @@ function waterTower() {
   // footing blocks with snow
   for (const fx of [6, 44]) for (let y = H - 4; y < H; y++) for (let x = fx; x < fx + 6; x++) sp.set(x, y, y === H - 4 ? ramp(SNOWC, 0.7) : ramp(EP.stone, 0.4), zAt(y), y === H - 4 ? MAT.SNOW : MAT.MATTE, 0, 0.5);
   sp.anchor = { x: 28, y: H };
+  return sp;
+}
+
+// Tally marks in neat groups of five, scratched into a board facade of w x H (a building() front wall) in rows
+// around its windows and door and below its fascia sign. Freshest at the right-hand end, by the payphone, fading
+// toward the left. Same size and anchor as the facade rows of the building, so it lays straight over them.
+export function afTallies(w, H, windows, doors) {
+  const sp = new Sprite(w, H);
+  const holes = [...windows.map(o => ({ x: o.x, z: o.z, w: o.w, h: o.h })), ...doors.map(o => ({ x: o.x, z: 0, w: o.w, h: o.h }))];
+  const free = (x0, z0, gw, gh) => x0 >= 3 && x0 + gw <= w - 3 && z0 + gh <= H - 11 &&
+    holes.every(o => x0 + gw < o.x - 1 || x0 > o.x + o.w || z0 + gh < o.z - 1 || z0 > o.z + o.h);
+  const GW = 9, GH = 4;   // strokes at 1, 3, 5, 7 and a slash from 0 to 8
+  for (let z0 = 2; z0 + GH <= H; z0 += 5) for (let x0 = 3; x0 + GW <= w; x0 += 10) {
+    if (!free(x0, z0, GW, GH)) continue;
+    const age = 0.35 + 0.65 * (x0 / w) + (hash2(x0, z0, 77) - 0.5) * 0.15;   // older to the left
+    const cut = mix(C('#4a4c30'), C('#a8a47a'), Math.max(0, Math.min(1, age)));
+    const deep = mix(C('#181a10'), cut, 0.35);
+    const put = (x, z, c) => { const v = Math.round(H - z - 0.5); px(sp, x, v, c, z, MAT.WOOD, 0, 0.95); };
+    for (const sx of [1, 3, 5, 7]) {
+      const top = GH - (hash2(x0 + sx, z0, 78) > 0.75 ? 1 : 0);   // a hand-cut stroke, now and then a row short
+      for (let k = 0; k < top; k++) put(x0 + sx, z0 + k, k === 0 ? deep : cut);
+    }
+    for (let k = 0; k <= 8; k++) put(x0 + k, z0 + Math.round(k * (GH - 1) / 8), cut);
+  }
+  sp.anchor = { x: 0, y: H };
   return sp;
 }
