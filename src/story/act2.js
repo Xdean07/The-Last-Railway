@@ -39,7 +39,26 @@ function ashExtras(g, loc) {
   const x0 = loc.x0 + 100; // buildAshfield stores x0 - 100 as loc.x0
   g.addInteract({ id: 'af.board', x: loc.boardAnchor.x, y: loc.boardAnchor.y + 4, r: 22, label: 'Read departures', act: (g) => g.card('ASHFIELD JUNCTION  DEPARTURES', ['--:--  NORTH YARD ......... PLATFORM 1', '20:16  LINDEN ............. PLATFORM 2   ARRIVED', '18:06  HALEWOOD ........... PLATFORM 3', '??:??  CONCOURSE .......... -', '', 'Some of these trains have already arrived. None of them have left.']) });
   g.addInteract({ id: 'af.sign', x: x0 + 540, y: 156, r: 22, label: 'Station sign', act: (g) => g.bark('Eli', "Ashfield Junction. That's not a stop on the L17.") });
-  g.addInteract({ id: 'af.phone', x: 0, y: 0, r: 0, label: '', enabled: () => false, act: () => { } });
+  // the payphone: Grandpa's number, and a recorded voice that has never heard of tonight
+  let dialled = 0;
+  g.addInteract({ id: 'af.phone', x: loc.payphone.x, y: loc.payphone.y, r: 16, z: 26, label: 'Payphone', act: (g) => g.director.run('payphone', (function* () {
+    g.lock('payphone');
+    if (dialled++ === 0) {
+      yield* eli(g, "A payphone. With a dial tone. My phone's got nothing here.", { gap: 0.3 });
+      yield* eli(g, "Grandpa's number. Worth a try.", { gap: 0.6 });
+      g.audio?.sfx('relay_click'); yield 0.8;
+      g.audio?.phoneVoice(true, 'phone');
+      yield* g.say('Recorded voice', 'The number you are calling has not yet been connected.', { italic: true, color: 'pa' });
+      yield* g.say('Recorded voice', 'Please hold. Your call is important. Your call has not yet been made.', { italic: true, color: 'pa' });
+      g.audio?.phoneVoice(false);
+      yield* eli(g, "Not yet. Everything here is 'not yet'.", { gap: 0.2 });
+      g.choices.payphone = true;
+    } else yield* eli(g, 'Same message. Not yet connected.');
+    g.unlock('payphone');
+  })()) });
+  g.addInteract({ id: 'af.umbrella', x: loc.umbrella.x, y: loc.umbrella.y, r: 22, z: 14, label: 'Umbrella', act: (g) => g.bark('Eli', "A black umbrella, folded, bone dry. Grandpa's got one just like it. He never opens his either.") });
+  g.addInteract({ id: 'af.notice', x: loc.notice.x, y: loc.notice.y, r: 22, z: 24, label: 'Notice case', act: (g) => g.card('NOTICES', ['Passengers are reminded that the times shown are times of departure.', 'Arrival cannot be guaranteed.', '', 'LOST PROPERTY', 'One (1) minute, mislaid between 20:16 and 20:17.', 'If found, please hand it in at the booking office.']) });
+  g.addInteract({ id: 'af.clock', x: loc.clockAnchor.x, y: loc.clockAnchor.y + 30, r: 18, z: 40, label: 'Clock', act: (g) => g.bark('Eli', '20:16. The second hand gets to the top, and the minute just... doesn\'t.') });
 }
 
 // ------------------------------------------------------------------ J01 Ashfield Junction

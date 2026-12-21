@@ -66,6 +66,8 @@ export function buildLocationArt(at) {
   at.add('ld.notice', ldNotice());
   at.add('ld.planter', ldPlanter());
   at.add('ld.bike', ldBike());
+  at.add('af.payphone', afPayphone());
+  at.add('prop.umbrella', umbrella());
   at.add('sign.linden', E.sign('LINDEN', { bg: '#1d3a5a', z: 34, lit: true }));
   at.add('tunnel.wall', tunnelWall());
   at.add('tunnel.lamp', tunnelLamp());
@@ -782,5 +784,43 @@ function ccMedal() {
     }
     sp.set(x, y, c, 0, m);
   }
+  return sp;
+}
+
+// Ashfield: an old payphone under a little hood on a post. 14x34, anchor (7, 34).
+export function afPayphone() {
+  const sp = new Sprite(14, 34);
+  const hood = (t) => ramp(['#2a1010', '#4a1a16', '#6e2620', '#923428', '#b4483a'], t);
+  for (let y = 0; y < 20; y++) for (let x = 0; x < 14; x++) {
+    const edge = x === 0 || x === 13, top = y < 3;
+    if (top) { px(sp, x, y, hood(0.75 - y * 0.15 + (x < 3 ? 0.1 : 0)), 34 - y * 0.2, MAT.METAL, 0, -0.6); continue; }
+    if (edge) { px(sp, x, y, hood(x === 0 ? 0.55 : 0.25), 34 - y, MAT.METAL, x === 0 ? -0.6 : 0.6); continue; }
+    let c = mix(C('#1a1612'), C('#262019'), y / 20);
+    if (y >= 6 && y < 15 && x >= 3 && x < 11) c = ramp(PAL.metal, 0.3 + (x === 3 ? 0.2 : 0));           // the phone body
+    if (y >= 7 && y < 10 && x >= 4 && x < 10) c = C('#0e0e0e');                                       // display
+    if (y === 8 && x >= 5 && x < 9) { c = C('#7ad08a'); }
+    if (y >= 11 && y < 14 && x >= 5 && x < 9 && (x + y) % 2 === 0) c = ramp(PAL.metal, 0.75);          // keys
+    if (x === 2 && y >= 5 && y < 13) c = C('#101010');                                                // handset
+    px(sp, x, y, c, 30 - y * 0.5, MAT.METAL);
+    if (y === 8 && x >= 5 && x < 9) sp.glow(x, y, '#7ad08a', 0.8);
+  }
+  for (let y = 20; y < 34; y++) { px(sp, 6, y, ramp(PAL.metal, 0.45), 34 - y, MAT.METAL, -0.4); px(sp, 7, y, ramp(PAL.metal, 0.2), 34 - y, MAT.METAL, 0.4); }
+  for (let x = 4; x < 10; x++) px(sp, x, 33, ramp(PAL.metal, 0.3), 0.5, MAT.METAL);
+  sp.anchor = { x: 7, y: 34 };
+  return sp;
+}
+// A folded black umbrella leaning against something, dry. 5x15, anchor (2, 15).
+export function umbrella() {
+  const sp = new Sprite(5, 15);
+  for (let y = 0; y < 15; y++) {
+    const w = y < 2 ? 1 : y < 11 ? 3 - (y < 4 ? 1 : 0) : 1;
+    for (let x = 0; x < 5; x++) {
+      const cx = 2 - Math.round(y * 0.08);
+      if (Math.abs(x - cx) * 2 >= w + (y < 2 ? 0 : 1)) continue;
+      const c = y < 2 ? ramp(PAL.wood, 0.5) : y >= 13 ? ramp(PAL.metal, 0.6) : (x < cx ? C('#2a2a32') : C('#121218'));
+      px(sp, x, y, c, 15 - y, y < 2 ? MAT.WOOD : MAT.FABRIC, x < cx ? -0.5 : 0.3);
+    }
+  }
+  sp.anchor = { x: 2, y: 15 };
   return sp;
 }
