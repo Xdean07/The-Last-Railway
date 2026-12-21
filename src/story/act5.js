@@ -173,6 +173,8 @@ const F01 = {
     g.lock('memory');
     g.focusOn({ parent: 'world', x: memX - 20, y: 60 }, { speed: 0.6 });
     yield 1.6;
+    // they turn to watch the train go by, as if it were the one they came to meet
+    for (const id of ['mem.grandpa', 'mem.eli']) { const a = actor(g, id); if (a) a.dir = 'up'; }
     yield* eli(g, '...Grandpa.', { gap: 1.0 });
     yield* g.say('Mara', 'The man under the lamp?', { color: 'mara', gap: 0.6 });
     yield* eli(g, 'It was him. Every time.', { gap: 0.8 });
