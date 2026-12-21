@@ -58,8 +58,8 @@ function ashExtras(g, loc) {
   })()) });
   // the waiting-room wall by the payphone: tally marks (seen here, Eli can ask Mara about them in J02)
   if (loc.tallies) g.addInteract({ id: 'af.tallies', x: loc.tallies.x, y: loc.tallies.y, r: 18, z: 20, label: 'Marks on the wall', act: (g) => {
-    g.choices = { ...(g.choices || {}), tallies: true };
-    g.bark('Eli', "Tally marks. Hundreds of them. Someone's been counting something.");
+    g.choices.tallies = true;
+    g.bark('Eli', "Tally marks, in fives. About a hundred of them. And then they just stop.");
   } });
   g.addInteract({ id: 'af.umbrella', x: loc.umbrella.x, y: loc.umbrella.y, r: 22, z: 14, label: 'Umbrella', act: (g) => g.bark('Eli', "A black umbrella, folded, bone dry. Grandpa's got one just like it. He never opens his either.") });
   g.addInteract({ id: 'af.notice', x: loc.notice.x, y: loc.notice.y, r: 22, z: 24, label: 'Notice case', act: (g) => g.card('NOTICES', ['Passengers are reminded that the times shown are times of departure.', 'Arrival cannot be guaranteed.', '', 'LOST PROPERTY', 'One (1) minute, mislaid between 20:16 and 20:17.', 'If found, please hand it in at the booking office.']) });
