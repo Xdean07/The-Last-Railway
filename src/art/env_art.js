@@ -143,7 +143,10 @@ export function groundTiles(atlas) {
       for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
         // shared low-contrast litter field (joins any variant); variety comes from decals below
         const n = tfbm(x, y, 2, 410) * 0.5 + tfbm(x, y, 4, 415) * 0.5;
-        const c = mix(ramp(EP.soil, 0.5 + (hash2(x, y, s) - 0.5) * 0.45), ramp(EP.needle, 0.32 + (hash2(x, y, s + 1) - 0.5) * 0.5), 0.35 + (n - 0.5) * 0.5);
+        let c = mix(ramp(EP.soil, 0.5 + (hash2(x, y, s) - 0.5) * 0.45), ramp(EP.needle, 0.32 + (hash2(x, y, s + 1) - 0.5) * 0.5), 0.35 + (n - 0.5) * 0.5);
+        // toned toward brown-grey leaf litter, with small-scale damp and dry variation so a patch isn't one flat red
+        const m2 = tfbm(x, y, 8, 420);
+        c = shade(mix(c, ramp(EP.stone, 0.32 + (m2 - 0.5) * 0.3), 0.52), 0.9 + (m2 - 0.5) * 0.35);
         tb.set(x, y, c, MAT.FOLIAGE, (hash2(x, y, s + 4) - 0.5) * 0.4, 0.35, 0.2);
       }
       // moss patches: soft irregular blobs, fully inside the tile
@@ -1018,7 +1021,7 @@ export function earthPath(w, h, pts, o = {}) {
     const pv = vnoise(s * 0.06, side * 0.3, seed + 3) + (vnoise(x * 0.2, y * 0.3, seed + 4) - 0.5) * 0.35;
     if (puddles > 0 && pv > 1 - puddles && k < 0.75) {
       const rim = pv < 1 - puddles + 0.05;
-      sp.set(x, y, rim ? ramp(EP.soil, 0.2) : mix(C('#4a4860'), C('#7a6470'), Math.min(1, Math.max(0, (vnoise(x * 0.15, y * 0.4, seed + 14) - 0.3))) )   /* dusk sky in the water */, 0, rim ? MAT.WET : MAT.WATER, 0, 0);
+      sp.set(x, y, rim ? ramp(EP.soil, 0.2) : mix(C('#46484f'), C('#6e6a6c'), Math.min(1, Math.max(0, (vnoise(x * 0.15, y * 0.4, seed + 14) - 0.3))) )   /* dusk sky in the water */, 0, rim ? MAT.WET : MAT.WATER, 0, 0);
       continue;
     }
     let t = 0.55 + (fbm(x * 0.12, y * 0.12, seed + 6) - 0.5) * 0.3 + (hash2(x, y, seed + 7) - 0.5) * 0.12;
