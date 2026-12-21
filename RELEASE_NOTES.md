@@ -23,7 +23,25 @@ The last ride and the arrival carry more of the story, and the world got three a
   - Ashfield's ground and canopy;
   - the tunnel wall cut down so the train stays visible;
   - the memory fragments stand on worn pieces of real places.
+- **Lighting:**
+  - Light now spills and bounces into the scene instead of sitting on it as a disc. Pools have a hot core and a long,
+    soft tail, and bounce light carries their colour onto walls, floors and people.
+  - Characters cast soft shadows.
+  - Haze gathers around light sources.
+  - Moonlight lies over the snow.
+  - Doorways shape the light that falls out of them.
+- **Places:**
+  - Graybridge's street has a taxi rank, a shelter and passers-by.
+  - Ashfield sits in a dusk light, with worn footpaths through rough meadow.
+  - The Concourse greets you with an avenue of brass lamps.
+  - The North Yard has sodium lamps, a water tower and drifted snow.
 - **Fixed:** the parting at Mara's train no longer throws dark shadows over her carriage.
+- **Tested:** two unbroken scripted runs from P01 to the title, with 0 page errors. One is a plain run; the other takes
+  every optional item and all six Mara conversations. Estimated play length is about 40 minutes for a plain play and
+  about 43 for a curious one.
+- **Performance note:** the new lighting costs more GPU time. In the software renderer used for testing, frames take
+  about 70% longer. The game has not yet been timed on real Windows hardware.
+- **Windows:** this build has not been run on Windows yet.
 
 ## v0.9.3
 

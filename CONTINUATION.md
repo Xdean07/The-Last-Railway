@@ -11,8 +11,8 @@ file covers where the game stands, how the code is put together, and what is lef
 - **Each act has a scripted play-through test** under `tests/`, and each one passes on its own with 0 page errors in
   headless Chrome.
 - **One continuous run, P01 to the title, passes** (`tests/chain.mjs`, about 33 minutes wall time in SwiftShader; add `--curious` to take every optional item too). Its
-  report covers per-scene timings and a play-length estimate: about 36 minutes at reading pace, and realistically 40 to
-  50 minutes for a first play.
+  report covers per-scene timings and a play-length estimate: about 39 minutes at reading pace for a plain run (v0.9.4), about 43 for a curious
+  one, and realistically 45 to 55 minutes for a first play.
 - **The Windows x64 portable zip builds** with `tools/package-win.mjs`. Its hashes are in `SHA256SUMS.txt`, `unzip -t`
   passes, and the bundled `game.js` is byte-identical to `build/game.js`.
 - **Windows status:** the zip has **not been run on real Windows hardware**. Until someone does, treat the desktop
@@ -136,5 +136,5 @@ node tools/play.mjs tests/act6.mjs --out=shots/a6 --query=scene=R01 > /tmp/a6.lo
    - Linden now has incidental locals (`lindenLocals` in act6.js); Graybridge's forecourt could use the same.
 4. **Collaboration.** See `docs/COLLABORATION.md`. An external R&D collaborator (ChatGPT) works through issue 17 and
    `chatgpt/*` branches; the lead reviews and merges.
-5. **Length.** The target is about 60 minutes, and the estimate is 40 to 50. The best places to add depth are more
+5. **Length.** The target is about 60 minutes, and the estimate is 45 to 55. The best places to add depth are more
    optional exploration at Ashfield and Linden, and a longer remembered-landscape ride in F01.
