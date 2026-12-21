@@ -38,7 +38,7 @@ export function buildLocationArt(at) {
   // North Yard: snow, workshop with generator, locker lift.
   at.add('ny.workshop', E.building(200, 60, 46, { wall: ['#1a1e24', '#222830', '#2c343e', '#38424e', '#465260'], roof: ['#2a2e34', '#3a3e44', '#4a4e54'], snowRoof: true, seed: 11, wallKind: 'metal', roofKind: 'tin',
     windows: [{ x: 16, z: 18, w: 20, h: 14, lit: true, col: '#ffb860' }, { x: 160, z: 18, w: 20, h: 14, lit: false }], doors: [{ x: 84, w: 34, h: 30, open: true }], sign: 'NORTH YARD  DEPOT 4', signCol: '#c8d0d8' }));
-  at.add('ny.store', E.building(90, 40, 34, { wall: ['#3a3430', '#4e443a', '#62564a'], snowRoof: true, seed: 13, wallKind: 'board', roofKind: 'tile', windows: [{ x: 10, z: 12, w: 12, h: 10, lit: false }], doors: [{ x: 50, w: 20, h: 22, open: true }] }));
+  at.add('ny.store', E.building(90, 40, 34, { wall: ['#3a3430', '#4e443a', '#62564a'], snowRoof: true, seed: 13, wallKind: 'board', roofKind: 'tile', windows: [{ x: 10, z: 12, w: 12, h: 10, lit: true, col: '#ffb060' }], doors: [{ x: 50, w: 20, h: 22, open: true }] }));   // a paraffin lamp left burning in the store window
   at.add('ny.generator', boxSpr(28, 16, 18, (u, v) => ramp(['#3a2a1a', '#5a3e22', '#7a5428', '#9a6a30'], 0.5 + (v % 4 === 0 ? -0.2 : 0)), (u, v) => (v > 4 && v < 12 && u > 3 && u < 12 ? ((u + v) % 2 ? C('#1a1a1a') : C('#3a3a3a')) : ramp(['#3a2a1a', '#5a3e22', '#7a5428', '#9a6a30'], 0.45)), MAT.METAL));
   at.add('ny.locker', boxSpr(26, 14, 30, (u, v) => ramp(['#76849a', '#94a2b8', '#b4c0d2', '#d4dce8'], 0.55 + (v < 2 ? 0.3 : 0) + (hash2(u, v, 71) - 0.5) * 0.08),   /* snow lying on the lid */ (u, v) => (u % 13 === 0 ? ramp(PAL.metal, 0.15) : (v === 14 && u % 13 === 10) ? ramp(PAL.metal, 0.8) : ramp(['#24343a', '#2e4048', '#3a5058', '#466068'], 0.5)), MAT.METAL));
   at.add('ny.shelf', boxSpr(30, 8, 24, (u, v) => ramp(PAL.wood, 0.4), (u, v) => (v % 8 === 0 ? ramp(PAL.wood, 0.5) : (u % 7 < 4 && v % 8 > 3) ? ramp(['#5a4a30', '#6a5a38', '#7a6a40'], hash2(u, v, 4)) : ramp(PAL.wood, 0.15)), MAT.WOOD));
@@ -1009,10 +1009,10 @@ function yardArt(at) {
     }
     sp.anchor = { x: 0, y: H }; at.add('ny.drift.' + i, sp);
   }
-  // footprints: paired boot dents along the way from the platform to the workshop door (ground layer)
-  {
-    const W = 120, H = 230, sp = new Sprite(W, H);
-    const pts = [[100, 4], [92, 60], [76, 120], [66, 170], [60, 226]];
+  // footprints (ground layer): paired boot dents from the platform to the workshop door, and Eli's trail from the
+  // platform through the store's doorway to the locker lift
+  const trail = (W, H, pts) => {
+    const sp = new Sprite(W, H);
     let s = 0;
     for (let i = 0; i + 1 < pts.length; i++) {
       const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / L, ny = (bx - ax) / L;
@@ -1021,8 +1021,11 @@ function yardArt(at) {
         for (const [ox, oy, sh] of [[0, 0, 0.12], [1, 0, 0.18], [0, 1, 0.1], [1, 1, 0.16], [0, 2, 0.22]]) sp.set(Math.round(px + ox), Math.round(py + oy), ramp(SNOWC, sh), 0, MAT.SNOW, 0, 0.6);
       }
     }
-    sp.anchor = { x: 0, y: H }; at.add('ny.prints', sp);
-  }
+    sp.anchor = { x: 0, y: H };
+    return sp;
+  };
+  at.add('ny.prints', trail(120, 230, [[100, 4], [92, 60], [76, 120], [66, 170], [60, 226]]));
+  at.add('ny.prints.store', trail(120, 280, [[100, 4], [90, 70], [82, 134], [80, 204], [72, 240], [65, 266]]));
   // boarded foot crossing over the main line beyond the train's front (ground layer, world x0+1142, y -64..36):
   // weathered planks laid along the rails, cut round them with a flangeway gap inside each rail, dusted with snow
   // and trodden grey down the middle; a packed path of boot-worn snow leads to it from the platform and away north.
