@@ -1024,6 +1024,52 @@ function yardArt(at) {
     sp.anchor = { x: 0, y: H };
     return sp;
   };
+  // buried sidings (ground layer): only what pokes through a deep, even snowfall: two rail heads catching the light
+  // where the cover thins, the low ridge the snow keeps over each rail (lit north face, shadowed south face) and
+  // a sleeper end every 8px showing as a soft bump. Transparent elsewhere, so the field's own snow shows between.
+  const siding = (W, seed) => {
+    const H = 26, sp = new Sprite(W, H);
+    for (let x = 0; x < W; x++) {
+      const fade = Math.min(1, x / 24, (W - 1 - x) / 24);                 // rails run out under deeper snow at each end
+      for (const ry of [7, 18]) {
+        const cover = fbm(x * 0.035, ry * 0.1, seed) - (1 - fade) * 0.5;
+        if (cover > 0.62) continue;                                        // fully buried here
+        const bare = cover < 0.44 && (hash2(x, ry, seed + 1) > 0.08);
+        if (bare) {
+          sp.set(x, ry, ramp(PAL.metal, 0.7 + (hash2(x, ry, seed + 2) > 0.85 ? 0.12 : 0)), 1.2, MAT.METAL, 0, -0.4);
+          sp.set(x, ry + 1, ramp(PAL.metal, 0.28), 0.8, MAT.METAL, 0, 0.6);
+        } else {
+          sp.set(x, ry, ramp(SNOWC, 0.78), 1.6, MAT.SNOW, 0, -0.5);         // snow ridge over the rail
+        }
+        const hw = hash2(x >> 2, ry, seed + 3);                            // ridge width wanders in 4px runs
+        if (hw > 0.35) sp.set(x, ry - 1, ramp(SNOWC, 0.7), 1.0, MAT.SNOW, 0, -0.6);   // lit north shoulder
+        sp.set(x, ry + 2, ramp(SNOWC, 0.4), 0.4, MAT.SNOW, 0, 0.6);         // its shadowed south face
+        if (hw > 0.6) sp.set(x, ry + 3, ramp(SNOWC, 0.46), 0.2, MAT.SNOW, 0, 0.4);
+        if (x % 8 === 3 && cover < 0.56) for (const sy of [ry === 7 ? 4 : 21]) {
+          sp.set(x, sy, ramp(SNOWC, 0.72), 0.8, MAT.SNOW, 0, -0.4); sp.set(x + 1, sy, ramp(SNOWC, 0.72), 0.8, MAT.SNOW, 0, -0.4);
+          sp.set(x, sy + 1, ramp(SNOWC, 0.45), 0.3, MAT.SNOW, 0, 0.5); sp.set(x + 1, sy + 1, ramp(SNOWC, 0.45), 0.3, MAT.SNOW, 0, 0.5);
+        }
+      }
+    }
+    sp.anchor = { x: 0, y: H };
+    return sp;
+  };
+  // a hand points lever beside the buried siding: timber ground frame, a quadrant plate, the lever thrown over and
+  // painted red with a white-banded grip, snow capping the frame
+  {
+    const sp = new Sprite(16, 24), WOODC = EP.bark;
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 16; x++) sp.set(x, 23 - y, ramp(WOODC, 0.45 + (y === 3 ? 0.2 : 0) + (hash2(x >> 2, y, 4) - 0.5) * 0.1), y, MAT.WOOD, 0, y === 3 ? -0.5 : 0.5);
+    for (let x = 4; x < 12; x++) for (let y = 0; y < 3; y++) sp.set(x, 19 - y, ramp(PAL.metal, 0.38 + (y === 2 ? 0.2 : 0)), 4 + y, MAT.METAL, 0, y === 2 ? -0.5 : 0.4);
+    for (let i = 0; i < 15; i++) {                                     // the lever, leaning toward the siding
+      const x = 6 + Math.round(i * 0.42), y = 18 - i, grip = i > 11;
+      const c = grip ? C(i % 2 ? '#d8d0c4' : '#a83028') : C(i % 3 === 0 ? '#7a2420' : '#9a2c24');
+      sp.set(x, y, c, 6 + i, MAT.METAL, -0.3, 0.2); sp.set(x + 1, y, shade(c, 0.7), 6 + i, MAT.METAL, 0.3, 0.2);
+    }
+    for (let x = 0; x < 16; x++) for (let k = 0; k < 2; k++) if (hash2(x, k, 31) > k * 0.45 && !(x >= 6 && x <= 8)) sp.set(x, 19 - k, ramp(SNOWC, 0.7 + k * 0.08), 4 + k, MAT.SNOW, 0, -0.6);
+    sp.anchor = { x: 0, y: 24 }; at.add('ny.lever', sp);
+  }
+  at.add('ny.siding.a', siding(520, 71));
+  at.add('ny.siding.b', siding(640, 83));
   at.add('ny.prints', trail(120, 230, [[100, 4], [92, 60], [76, 120], [66, 170], [60, 226]]));
   at.add('c.far.prints', trail(250, 24, [[246, 6], [180, 12], [120, 9], [60, 14], [4, 16]], 0.22));   // the far figure's own trail, in from the east
   // a newspaper left open on the marble: two spread pages, columns of grey type, a headline, one page lifted
