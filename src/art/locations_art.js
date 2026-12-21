@@ -11,8 +11,12 @@ export function buildLocationArt(at) {
     windows: [{ x: 14, z: 14, w: 14, h: 18, lit: true }, { x: 38, z: 14, w: 14, h: 18, lit: true }, { x: 150, z: 14, w: 14, h: 18, lit: true }, { x: 174, z: 14, w: 14, h: 18, lit: true }, { x: 198, z: 14, w: 14, h: 18, lit: false }],
     doors: [{ x: 84, w: 52, h: 26, lit: true }], sign: 'GRAYBRIDGE' }));
   at.add('gb.canopy', E.canopyRoof(96, 98, 4));
+  at.add('gb.canopy.l', E.canopyRoof(96, 98, 4, { endL: true }));
+  at.add('gb.canopy.r', E.canopyRoof(96, 98, 4, { endR: true }));
   at.add('af.canopy', E.canopyRoof(96, 98, 5, { worn: true }));
   at.add('af.canopy.out', E.canopyRoof(96, 98, 6, { worn: true, lamp: false }));
+  at.add('af.canopy.l', E.canopyRoof(96, 98, 5, { worn: true, endL: true }));
+  at.add('af.canopy.r', E.canopyRoof(96, 98, 6, { worn: true, lamp: false, endR: true }));
   at.add('gb.kiosk', E.building(40, 22, 24, { wall: ['#1c2c3c', '#24384c', '#2e4660', '#3a5674'], trim: PAL.cream, seed: 9, roofKind: 'tin', windows: [{ x: 6, z: 8, w: 28, h: 10, lit: true, col: '#ffe2b0' }] }));
   at.add('sign.graybridge', E.sign('GRAYBRIDGE', { bg: '#1d3a5a', z: 34, lit: true }));
   at.add('sign.p2', E.sign('2  LINDEN  L17', { bg: '#20262e', fg: '#f2c46a', z: 34, lit: true }));

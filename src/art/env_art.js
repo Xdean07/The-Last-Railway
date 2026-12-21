@@ -537,15 +537,28 @@ export function lampPost(style = 'station') {
   return sp;
 }
 
-export function pillar(h = 46) {
-  const sp = new Sprite(6, h + 6);
-  sp.box(0, 0, 6, 6, h, (u, v) => ramp(PAL.metal, 0.5), (u, v) => {
+export function pillar(h = 46, opts = {}) {
+  // Cast-iron canopy column in the station livery with a cream band. With brackets: open spandrel brackets curving
+  // out from the column head to carry the canopy beam, each pierced with a ring.
+  const B = opts.brackets ? 11 : 0, BD = 17;
+  const sp = new Sprite(6 + B * 2, h + 6);
+  sp.box(B, 0, 6, 6, h, (u, v) => ramp(PAL.metal, 0.5), (u, v) => {
     let c = ramp(PAL.livery, 0.35 + (u === 0 ? -0.15 : u === 5 ? -0.1 : 0.05));
     if (v === 4 || v === 5) c = ramp(PAL.cream, 0.5);
+    if (B && v === BD + 1) c = ramp(PAL.cream, 0.4);             // collar where the brackets spring from
     if (v > h - 3) c = ramp(PAL.metal, 0.25);
     return c;
   }, MAT.METAL);
-  sp.anchor = { x: 0, y: h + 6 };
+  if (B) for (const side of [-1, 1]) for (let dx = 1; dx <= B; dx++) for (let v = 0; v <= BD; v++) {
+    const f = 1 - dx / (B + 1), vb = 1.5 + (BD - 1.5) * Math.pow(f, 1.7);   // underside curve: deep at the column, thin at the tip
+    const ring = Math.abs(Math.hypot(dx - 4.5, v - 5) - 2.2) < 0.6;
+    const solid = v <= 1 || Math.abs(v - vb) < 0.75 || (v < vb && ring) || (dx <= 1 && v < vb);
+    if (!solid) continue;
+    const x = side < 0 ? B - dx : B + 5 + dx;
+    const t = v <= 1 ? 0.42 : v === Math.round(vb) ? 0.3 : 0.38;
+    sp.set(x, 6 + v, ramp(PAL.livery, t), h - v - 0.5, MAT.METAL, side * 0.3, v === Math.round(vb) ? 0.4 : 0.92);
+  }
+  sp.anchor = { x: B, y: h + 6 };
   return sp;
 }
 
@@ -806,27 +819,47 @@ export function building(w, d, H, opts = {}) {
 }
 
 export function canopyRoof(w, d, seed, opts = {}) {
-  const lit = opts.lamp ?? true, worn = !!opts.worn;
+  const lit = opts.lamp ?? true, worn = !!opts.worn, endL = !!opts.endL, endR = !!opts.endR;
   // Glazed platform canopy seen from above at night: wet, dark glass that picks up the lamps beneath it, with
   // rain running down toward the gutter. A main truss over each pillar, light glazing bars between, a ridge and a
   // gutter, and the pendant lamps showing through as warm glows. The bars are kept close in tone to the glass so
-  // the roof reads as one surface over the platform instead of a cage.
-  const sp = new Sprite(w, d + 3);
+  // the roof reads as one surface over the platform instead of a cage. Below the gutter hangs a painted timber
+  // valance of pointed boards (the classic station fringe), which catches the pendants' light from underneath.
+  // endL/endR close the run with a heavier hipped end frame.
+  const VAL = 7;                                             // valance depth below the fascia
+  const sp = new Sprite(w, d + 3 + VAL);
   const ridge = Math.floor(d / 2), lampX = 48, lampY = 46;
-  for (let y = 0; y < d + 3; y++) for (let x = 0; x < w; x++) {
-    if (y >= d) { sp.set(x, y, ramp(PAL.livery, 0.3 - (y - d) * 0.08), 46, MAT.METAL, 0, 0.95); continue; } // fascia
+  const cream = (t) => ramp(PAL.cream, t);
+  for (let y = 0; y < d + 3 + VAL; y++) for (let x = 0; x < w; x++) {
+    if (y >= d + 3) {
+      // valance: boards 4px wide with a pointed (dagger) tip, a dark joint between boards
+      const k = y - d - 3, u = x % 4, tip = u === 1 || u === 2 ? VAL - 1 : VAL - 3;
+      if (k >= tip) continue;
+      if (worn && hash2(x >> 2, 0, seed + 9) > 0.86 && k > 1) continue;            // a few boards broken off
+      let t = u === 3 ? 0.1 : u === 0 ? 0.38 : 0.55 - k * 0.03;                  // joint, shaded side, face
+      if (k === tip - 1) t -= 0.08;
+      let c = cream(Math.max(0, t));
+      if (worn) c = mix(c, C('#3e3c26'), 0.35 + fbm(x * 0.2, k * 0.3, seed + 4) * 0.3);
+      sp.set(x, y, c, 45 - k, MAT.WOOD, u === 3 ? 0.4 : 0, 0.95);
+      continue;
+    }
+    if (y >= d) {                                            // fascia over the gutter, with a cream bead along its top
+      sp.set(x, y, y === d ? cream(0.32) : ramp(PAL.livery, 0.3 - (y - d) * 0.08), 46, y === d ? MAT.WOOD : MAT.METAL, 0, y === d ? 0.2 : 0.95);
+      continue;
+    }
     const tx = ((x - 45) % 96 + 96) % 96;                    // the main truss sits over the pillar (x 45..50)
-    if (tx < 5 || y < 2 || y >= d - 2) {                     // trusses, back beam, gutter
-      const edge = tx === 0 || tx === 4 || y === 0 || y === d - 1;
-      sp.set(x, y, ramp(PAL.metal, edge ? 0.18 : 0.36 + (tx === 1 ? 0.12 : 0)), 46, MAT.METAL, tx === 1 ? -0.4 : 0, y >= d - 2 ? 0.6 : -0.2, 235);
+    const endBeam = (endL && x < 4) || (endR && x >= w - 4);
+    if (tx < 5 || y < 2 || y >= d - 2 || endBeam) {          // trusses, back beam, gutter, end frames
+      const edge = tx === 0 || tx === 4 || y === 0 || y === d - 1 || (endL && x === 0) || (endR && x === w - 1);
+      const lightSide = tx === 1 || (endL && x === 1) || (endR && x === w - 3);
+      sp.set(x, y, ramp(PAL.metal, edge ? 0.18 : 0.36 + (lightSide ? 0.14 : 0)), 46, MAT.METAL, lightSide ? -0.4 : 0, y >= d - 2 ? 0.6 : -0.2, 235);
       continue;
     }
     if (y === ridge || y === ridge + 1) { sp.set(x, y, ramp(PAL.metal, y === ridge ? 0.42 : 0.2), 46, MAT.METAL, 0, y === ridge ? -0.4 : 0.4, 220); continue; }
     if (x % 16 === 13) { sp.set(x, y, ramp(PAL.metal, 0.3), 46, MAT.METAL, -0.2, 0, 150); continue; }   // glazing bars
-    // glass: dark slate with a soft cloudy sheen, rain rivulets running south, beads gathering above the gutter
+    // glass: dark slate with a soft cloudy sheen and faint rain rivulets running south toward the gutter
     const sheen = fbm(x * 0.05, y * 0.09, seed);
-    const riv = hash2(x, 7, seed) > 0.8 && hash2(x, Math.floor((y + hash2(x, 3, seed) * 40) / 9), seed) > 0.45;
-    const bead = y > d - 9 && hash2(x, y, seed + 2) > 0.93;
+    const riv = hash2(x, 7, seed) > 0.84 && hash2(x, Math.floor((y + hash2(x, 3, seed) * 40) / 9), seed) > 0.45;
     let c = mix(C('#1c2530'), C('#3c4854'), sheen * 0.8 + (y > d - 10 ? 0.15 : 0));
     let al = 120 + Math.round(sheen * 50);
     if (worn) {
@@ -836,8 +869,7 @@ export function canopyRoof(w, d, seed, opts = {}) {
       const grime = fbm(x * 0.12, y * 0.12, seed + 3) * 0.7 + (y > d - 14 ? 0.35 : 0);
       c = mix(c, C('#3e3c26'), Math.min(0.75, grime)); al = Math.min(235, al + Math.round(grime * 60));
     }
-    if (riv) { c = mix(c, C('#8c9cac'), 0.45); al = 175; }
-    if (bead) { c = C('#a8b8c4'); al = 200; }
+    if (riv) { c = mix(c, C('#7c8c9c'), 0.22); al += 20; }
     sp.set(x, y, c, 46, MAT.GLASS, 0, riv ? 0.3 : 0, al);
   }
   // pendant lamps hanging under the glass: a warm glow with a dark housing ring
