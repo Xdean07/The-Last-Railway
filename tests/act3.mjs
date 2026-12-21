@@ -46,6 +46,17 @@ export default async (api) => {
   await api.tp(cr.x, 50); await api.walk([{ x: cr.x, y: -40 }, { x: cr.x + 200, y: -50 }]);
   await api.step(60); await api.shot('c03_01_pass');
   await api.step(90); await api.shot('c03_02_pass2');
+  await api.until(() => window.__game.objective?.text === 'Go back to the train', 2400);
+  await api.shot('c03_02b_radio_done');
+  const SK = await api.eval(() => { const i = window.__game.interactables.find(i => i.id === 'c03.sketch'); return { x: i.x, y: i.y }; });
+  await api.walk([{ x: SK.x - 10, y: SK.y }]); await api.face('right');
+  await api.until(() => window.__game.focus?.id === 'c03.sketch', 120);
+  await api.press('KeyE');
+  await api.until(() => !!window.__game.overlay.card, 300); await api.shot('c03_02c_sketch');
+  await api.press('KeyE');
+  await api.until(() => !!window.__game.choices.sketchFound, 900);
+  console.log(await api.eval(() => window.__game.choices.sketchFound) ? 'PASS sketch found' : 'FAIL sketch');
+  await api.walk([{ x: cr.x, y: -40 }, { x: cr.x, y: 40 }]);
   await api.until(() => window.__game.sceneId === 'C04', 2400);
   await api.shot('c03_03_after');
   await api.tp(560, 36, 'main', 'up'); await api.walk([{ parent: 'main', x: 576, y: 30 }]); await api.face('up');
