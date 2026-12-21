@@ -178,6 +178,7 @@ const F01 = {
     yield* eli(g, '...Grandpa.', { gap: 1.0 });
     yield* g.say('Mara', 'The man under the lamp?', { color: 'mara', gap: 0.6 });
     yield* eli(g, 'It was him. Every time.', { gap: 0.8 });
+    if (g.choices?.farLamp) yield* eli(g, 'Even the one out past the yard, in the snow.', { gap: 0.8 });
     yield* eli(g, "That's Linden. I was six. He brought his own lamp to the platform, even though the platform had lights.");
     yield* g.say('Mara', 'Why?', { color: 'mara', gap: 0.4 });
     yield* eli(g, "So I'd see him first.", { gap: 1.2 });
