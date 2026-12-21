@@ -1,5 +1,17 @@
 # The Last Railway: release notes
 
+## v0.9.2
+
+Played from start to finish in one unbroken run (P01 to the title after the credits) by the scripted chain test, with no
+breaks, no page errors and no stuck walks.
+
+- **Fixed:** the Cold Mile's cold kept draining Eli's warmth through the later chapters on a continuous run. On the
+  Concourse it could carry him back aboard after Mara had left.
+- **Fixed:** after the listening post, Mara now takes over the driving desk, as the objective says.
+- **Fixed:** Graybridge's crowd murmur no longer follows Eli into the liminal railway.
+- **Fixed:** the heater hum is now heard only aboard.
+- **Fixed:** the Empty Carriage's small finds no longer stay clickable in later chapters.
+
 ## v0.9.1
 
 - **Fixed:** playing straight through from the last tunnel into the arrival at Linden left the train running forever.

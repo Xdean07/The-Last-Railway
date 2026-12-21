@@ -44,6 +44,7 @@ const E01 = {
   },
   *run(g) {
     const p = g.player, t = g.train, w = g.world;
+    g.crowd = 0;   // Graybridge's murmur stays behind in the waking world
     g.director.directed++;
     g.lock('wake'); g.fade = 1; g.setFade(1, 0.01);
     // the world quietly changes while the screen is black
@@ -86,16 +87,17 @@ const E01 = {
     g.unlock('wake'); g.release();
     g.facts.add('liminal_awake'); g.facts.add('clock_2016');
     g.setObjective('Find someone', ['Stand up and look around the carriage.', 'The door to the next carriage is at the east (right) end.']);
-    // interactions
+    // interactions (the coach's small finds belong to the Empty Carriage only; they don't linger into later acts)
+    const inE = () => (g.sceneId || '').startsWith('E');
     g.addInteract({ id: 'seat', parent: 'main', x: SEAT.x + 2, y: 24, r: 10, z: 20, priority: 3, label: () => (p.seated ? 'Stand up' : 'Sit'), act: () => { if (p.seated) standPlayer(g); else seatPlayer(g); } });
-    g.addInteract({ id: 'cup', parent: 'main', x: 118, y: 22, r: 9, z: 22, label: 'Tea', act: (g) => g.bark('Eli', "Still warm. How long was I out?") });
-    g.addInteract({ id: 'paper', parent: 'main', x: 112, y: 25, r: 9, z: 22, label: 'Newspaper', act: (g) => g.card('THE GRAYBRIDGE EVENING POST', ['RAIN TO CONTINUE THROUGH THE WEEKEND', '', 'The same page. Folded where you left it.'], { paper: true }) });
+    g.addInteract({ id: 'cup', parent: 'main', x: 118, y: 22, r: 9, z: 22, label: 'Tea', enabled: inE, act: (g) => g.bark('Eli', "Still warm. How long was I out?") });
+    g.addInteract({ id: 'paper', parent: 'main', x: 112, y: 25, r: 9, z: 22, label: 'Newspaper', enabled: inE, act: (g) => g.card('THE GRAYBRIDGE EVENING POST', ['RAIN TO CONTINUE THROUGH THE WEEKEND', '', 'The same page. Folded where you left it.'], { paper: true }) });
     let doorTried = false;
     g.addInteract({ id: 'doorAE', parent: 'main', x: 304, y: 36, r: 12, z: 22, label: 'Door', enabled: () => t.doors['door.A.E'].locked, act: (g) => { doorTried = true; g.audio?.sfx('door_locked'); g.bark('Eli', "It won't open. No power to the release?"); } });
     t.doors['door.A.E'].locked = true;
     // other seats: nobody
     let empties = 0;
-    for (const [sx, sy] of [[48, 57], [185, 18], [225, 57], [168, 57]]) g.addInteract({ id: 'empty' + sx, parent: 'main', x: sx, y: sy < 30 ? 32 : 42, r: 10, z: 18, label: 'Empty seat', act: (g) => { empties++; g.bark('Eli', ['There was someone here.', 'Their bag is gone too.', 'Everyone got off? Where?', 'Nobody.'][Math.min(3, empties - 1)]); } });
+    for (const [sx, sy] of [[48, 57], [185, 18], [225, 57], [168, 57]]) g.addInteract({ id: 'empty' + sx, parent: 'main', x: sx, y: sy < 30 ? 32 : 42, r: 10, z: 18, label: 'Empty seat', enabled: inE, act: (g) => { empties++; g.bark('Eli', ['There was someone here.', 'Their bag is gone too.', 'Everyone got off? Where?', 'Nobody.'][Math.min(3, empties - 1)]); } });
     // emergency cabinet (south wall, east end): flashlight
     t.power.indicator = 1;
     let gotLight = false;
@@ -104,7 +106,7 @@ const E01 = {
       g.card('EMERGENCY CABINET', ['A torch on a charging clip, fully charged.', '', `Flashlight: press [${g.input.label('light')}] to switch it on or off.`]);
     } });
     // optional: the window reflection shows a lit lamp where the lamp is dark (unconfirmed, quiet)
-    g.addInteract({ id: 'window', parent: 'main', x: 200, y: 24, r: 10, z: 22, label: 'Window', enabled: () => !p.seated, act: (g) => g.bark('Eli', 'Trees. Just trees, and my own reflection.') });
+    g.addInteract({ id: 'window', parent: 'main', x: 200, y: 24, r: 10, z: 22, label: 'Window', enabled: () => inE() && !p.seated, act: (g) => g.bark('Eli', 'Trees. Just trees, and my own reflection.') });
     yield () => gotLight;
     g.removeInteract('emerg'); g.clearObjective();
     yield () => !g.overlay.card;

@@ -467,7 +467,7 @@ export class Game {
   _audioUpdate(dt) {
     if (!this.audio) return;
     const e = this.env;
-    this.audio.update(dt, { trainSpeed: this.train.speed, inside: this.world.insideFade, rain: e.weather?.rain || 0, snow: e.weather?.snow || 0, wind: e.wind ?? (e.weather?.snow ? 0.6 : 0.2), tunnel: this.world.biomeAt(this.train.x + 400) === 'tunnel' && this.inTrain() ? 1 : 0, liminal: this.fact('liminal_awake') && !this.fact('apparent_awake') ? 1 : 0, heaterHum: this.heaterHum || 0, radioStatic: this.radioStatic || 0, crowd: (this.crowd || 0) * (this.inTrain() ? 0.6 * Math.max(0, 1 - this.train.speed / 15) : 1), paused: this.paused });
+    this.audio.update(dt, { trainSpeed: this.train.speed, inside: this.world.insideFade, rain: e.weather?.rain || 0, snow: e.weather?.snow || 0, wind: e.wind ?? (e.weather?.snow ? 0.6 : 0.2), tunnel: this.world.biomeAt(this.train.x + 400) === 'tunnel' && this.inTrain() ? 1 : 0, liminal: this.fact('liminal_awake') && !this.fact('apparent_awake') ? 1 : 0, heaterHum: (this.heaterHum || 0) * this.world.insideFade, radioStatic: this.radioStatic || 0, crowd: (this.crowd || 0) * (this.inTrain() ? 0.6 * Math.max(0, 1 - this.train.speed / 15) : 1), paused: this.paused });
   }
 
   // ---------- pause ----------

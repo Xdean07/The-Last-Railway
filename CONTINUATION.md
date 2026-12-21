@@ -3,14 +3,16 @@
 This is the hand-over for whoever picks the project up next. The README covers playing, building and packaging. This
 file covers where the game stands, how the code is put together, and what is left.
 
-## Where it stands (v0.9.1)
+## Where it stands (v0.9.2)
 
 - **The whole story is playable end to end.** All 24 scenes, P01 to R03, run in one seamless world with no loading
   screens. The credits roll at the end, and the game then returns to the title, which changes slightly once the game
   has been finished.
 - **Each act has a scripted play-through test** under `tests/`, and each one passes on its own with 0 page errors in
   headless Chrome.
-- **A single continuous P01 to R03 run** is the next thing to verify. See "Next steps".
+- **One continuous run, P01 to the title, passes** (`tests/chain.mjs`, about 33 minutes wall time in SwiftShader). Its
+  report covers per-scene timings and a play-length estimate: about 36 minutes at reading pace, and realistically 40 to
+  50 minutes for a first play.
 - **The Windows x64 portable zip builds** with `tools/package-win.mjs`. Its hashes are in `SHA256SUMS.txt`, `unzip -t`
   passes, and the bundled `game.js` is byte-identical to `build/game.js`.
 - **Windows status:** the zip has **not been run on real Windows hardware**. Until someone does, treat the desktop
@@ -123,12 +125,14 @@ node tools/play.mjs tests/act6.mjs --out=shots/a6 --query=scene=R01 > /tmp/a6.lo
 
 ## Next steps
 
-1. **Continuous run.** Do one P01 to R03 run without scene jumps, and record timings and frame cost per scene. A
-   helper is writing `tests/chain.mjs` for this. Fix whatever it finds.
+1. **Continuous-play state.** `resetForScene()` only runs on checkpoint and chapter starts. Anything a scene sets up
+   (survival, crowd, interactables, sceneTick, extraDraw) must be cleared by the scene that follows it, or it leaks.
+   Re-run `tests/chain.mjs` after any story change.
 2. **Real Windows check.** Unzip, run, play the first ten minutes and the ending, and check saves in `%APPDATA%`. Then
    update the status lines in this file, the README, `RELEASE_NOTES.md` and `docs/PACKAGING.md`.
 3. **Polish candidates:**
    - The station canopy grid is busy over the train at Graybridge and Linden. It eases to 45% when you look into the
      train; consider an art pass.
    - Add more incidental crowd figures at Linden. Only audio carries the crowd right now.
-4. **Length check.** The target is about 60 minutes. Measure it in the continuous run, at an unhurried pace.
+4. **Length.** The target is about 60 minutes, and the estimate is 40 to 50. The best places to add depth are more
+   optional exploration at Ashfield and Linden, and a longer remembered-landscape ride in F01.
