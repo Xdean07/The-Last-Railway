@@ -371,7 +371,7 @@ export function buildConcourse(x0) {
     L.prop('cc.column', cx + 40, 420); L.block(cx + 40, 410, 14, 10, 70);
     const px_ = cx + 75 - x0;
     if (!(px_ > 430 && px_ < 545) && !(px_ > 680 && px_ < 845)) L.prop('cc.pendant', cx + 75, 290);   // each warm pool hangs from a visible corona (not over the console desk or the board)
-    L.light(cx + 75, 290, 56, 150, [1.0, 0.72, 0.42], i % 3 === 1 ? 1.35 : 0.95, { haze: 0.2 });
+    L.light(cx + 75, 290, 56, 150, [1.0, 0.72, 0.42], i % 3 === 1 ? 1.65 : 1.2, { haze: 0.2, core: 46 });   // hot centres on the polished marble, the hall falling away into dusk between them
   }
   // the first sight from the train: brass three-globe standards along the arrival platform, so the walk off the
   // train is under lamplight and the marble shines back (small bases, kept clear of the console, board and signs)
@@ -395,11 +395,13 @@ export function buildConcourse(x0) {
   L.console = { x: x0 + 494, y: 230 };
   L.light(x0 + 494, 240, 22, 60, [1.0, 0.8, 0.5], 0.9, { haze: 0.1 });
   for (const bxx of [x0 + 260, x0 + 1160, x0 + 1460, x0 + 1960]) { L.prop('cc.bench', bxx, 330); L.block(bxx, 322, 40, 8, 10); }
-  L.prop('sign.concourse', x0 + 560, 150, { ay: 11 + 36 });
-  L.prop('sign.plat4', x0 + 300, 140, { ay: 11 + 26 });
+  // the hanging signs sit in the gaps between the north column row (columns at x0+290, 440, 590, 740), so no column
+  // stands in front of a sign's lettering (flagged art-thread placement)
+  L.prop('sign.concourse', x0 + 490, 150, { ay: 11 + 36 });
+  L.prop('sign.plat4', x0 + 330, 140, { ay: 11 + 26 });
   L.prop('sign.plat5', L.maraRear + 300, -44, { ay: 11 + 26 });
   // destination indicators (blank until the routes are set)
-  L.prop((w) => (w.flags.ccSet ? 'cc.dest.linden' : 'cc.dest.blank'), x0 + 640, 130, { ay: 11 + 34, emis: 1.2 });
+  L.prop((w) => (w.flags.ccSet ? 'cc.dest.linden' : 'cc.dest.blank'), x0 + 622, 130, { ay: 11 + 34, emis: 1.2 });
   L.prop((w) => (w.flags.ccSet ? 'cc.dest.halewood' : 'cc.dest.blank'), L.maraRear + 520, -44, { ay: 11 + 34, emis: 1.2 });
   // successive signals ahead of both trains: they clear one after another once the routes are set
   L.signalX = L.maraRear + 860;

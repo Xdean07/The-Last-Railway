@@ -244,8 +244,11 @@ export class Renderer {
         const a = L.cone.dir;
         gl.uniform4f(pl.u.u_cone, Math.cos(a), Math.sin(a), Math.cos(L.cone.outer), Math.cos(L.cone.inner));
       } else gl.uniform4f(pl.u.u_cone, 1, 0, -2, -2);
-      gl.uniform1f(pl.u.u_steps, L.shadow === false ? 0 : (L.steps || q.shadowSteps));
-      gl.uniform1f(pl.u.u_shadow, L.shadow === false ? 0 : 1);
+      // shadow march length follows the light's reach (a small lamp needs few steps to draw a clean shadow); very
+      // small glows (windows, tiny lamps) throw no readable shadow and skip the march, unless asked for one
+      const shadowOn = L.shadow === true || (L.shadow !== false && r >= 40);
+      gl.uniform1f(pl.u.u_steps, shadowOn ? (L.steps || Math.min(q.shadowSteps, Math.max(12, Math.round(r / 5)))) : 0);
+      gl.uniform1f(pl.u.u_shadow, shadowOn ? 1 : 0);
       gl.uniform1f(pl.u.u_haze, q.haze ? (L.haze ?? 0) * (env.hazeMul ?? 1) : 0);
       gl.uniform1f(pl.u.u_skip, L.skip ?? 0);
       gl.uniform1f(pl.u.u_core, L.core ?? r * 0.424);   // default matches the shipped falloff; set per fixture to tighten a hot spot

@@ -192,7 +192,8 @@ void main(){
     float a = atten(d) * coneW(cd);
     if (a > 0.002 && diff > 0.0){
       float sh = 1.0;
-      if (u_shadow > 0.5) sh = shadowRay(P + N*1.5, u_lp, mat==6.0 ? 5.0 : 0.5, u_steps);
+      // no shadow march where the light's contribution is below what can show (the far tail of a pool)
+      if (u_shadow > 0.5 && a * max(u_lc.r, max(u_lc.g, u_lc.b)) * (diff + 0.3) > 0.0015) sh = shadowRay(P + N*1.5, u_lp, mat==6.0 ? 5.0 : 0.5, u_steps);
       // specular
       vec3 V = normalize(vec3(0.0, 0.55, 1.0));
       vec3 H = normalize(Ld+V);
@@ -217,8 +218,12 @@ void main(){
     if (dq < u_lr){
       vec2 cq = Q.xy-u_lp.xy; if (dot(cq,cq)<0.01) cq = vec2(1.,0.);
       float a = atten(dq)*coneW(cq);
-      float sh = (u_shadow>0.5) ? shadowRay(Q, u_lp, 0.5, max(8.0,u_steps*0.5)) : 1.0;
-      hz = u_lc * a * a * sh * u_haze * 1.6;   // squared: the veil gathers round the source instead of filling the pool
+      float hk = a * a * u_haze * 1.6;   // squared: the veil gathers round the source instead of filling the pool
+      // the veil is soft: a short march (6-10 steps) is enough to shape it, and where it is too faint to see we skip it
+      if (hk * max(u_lc.r, max(u_lc.g, u_lc.b)) > 0.0006) {
+        float sh = (u_shadow>0.5) ? shadowRay(Q, u_lp, 0.5, clamp(u_steps*0.5, 6.0, 10.0)) : 1.0;
+        hz = u_lc * hk * sh;
+      }
     }
   }
   o_l = vec4(col, 1.0);
@@ -268,8 +273,11 @@ void main(){
     // vertical streak reflection of emitters above this wet pixel
     vec3 r = vec3(0.); float wsum = 0.;
     float px = 1.0/u_screen.y;
+    // the taps start at a per-pixel jittered offset: evenly spaced, they print stacked copies of a sign's lettering
+    // down the floor; jittered, the copies dissolve into one soft dithered streak (same tap count)
+    float rj = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     for (int k=1;k<=10;k++){
-      float dd = float(k)*3.0;
+      float dd = (float(k) - rj)*3.0;
       float rip = (vnoise(vec2((v_uv.x*u_screen.x+u_cam.x)*0.35, ((1.0-v_uv.y)*u_screen.y+u_cam.y)*0.9 + u_time*3.0))-0.5)*2.0;
       vec2 uv2 = v_uv + vec2(rip/u_screen.x, dd*px);
       float w = exp(-dd*0.05);
