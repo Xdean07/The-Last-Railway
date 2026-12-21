@@ -190,6 +190,9 @@ export default async (api) => {
       await visit('af.umbrella', { x: x0 + 655, y: 197 }, 'up');
       await visit('af.clock', { x: x0 + 720, y: 186 }, 'up');
       await visit('af.notice', { x: x0 + 790, y: 190 }, 'up');
+      // back out past the canopy pillars (x0+485 + 96n, y 146..152) before act2.mjs walks on to x0+1076, 150:
+      // walk() closes the y gap first, then runs level at y 150 into whichever pillar is in the way
+      await wrap.walk([{ x: x0 + 800, y: 120 }, { x: x0 + 1000, y: 120 }]);
     } });
     // R02: before finding Grandpa, the three passengers on the platform (once they have stopped walking)
     detours.push({ scene: 'R02', ready: () => G(() => window.__game.player.parent === 'world'), async run() {
