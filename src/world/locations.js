@@ -458,9 +458,17 @@ export function buildFenwick(x0) {
   L.block(x0 - 306, -80, 6, 270, 0); L.block(X1, -80, 6, 270, 0);
   // lamps: a few on the south platform, more along the island, each a small pool in the wet
   for (let i = 0; i < 6; i++) { const lx = x0 + 40 + i * 300; L.prop('lamp.station', lx, 150); L.block(lx - 2, 146, 4, 4, 40); L.light(lx, 146, 44, 110, WARM, 1.0, { haze: 0.28, skip: 5 }); }
-  for (let i = 0; i < 8; i++) { const lx = x0 - 120 + i * 260; if (Math.abs(lx - (CX0 + CX1) / 2) < 60) continue; L.light(lx, -52, 36, 96, WARM, 0.85, { haze: 0.3 }); }
-  L.prop('sign.fenwick', x0 + 1240, -48, { ay: 11 + 34 });
-  L.prop('sign.fenwick', x0 + 640, 140, { ay: 11 + 34 });
+  // island lamps (art pass): slim posts on the island's centre line, each over its own pool on the wet stone
+  for (let i = 0; i < 8; i++) { const lx = x0 - 120 + i * 260; if (Math.abs(lx - (CX0 + CX1) / 2) < 60) continue; L.prop('lamp.station', lx, -56); L.block(lx - 2, -60, 4, 4, 40); L.light(lx, -55, 40, 124, WARM, 1.15, { haze: 0.3, skip: 5 }); }
+  const fwh = (a, b, c) => { const v = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return v - Math.floor(v); };
+  // puddles on the island and the south platform: dark water that mirrors the lit windows and lamps above
+  for (let i = 0; i < 16; i++) { const px = x0 - 260 + i * 131 + Math.floor(fwh(i, 3, 41) * 60); L.prop('fw.puddle.' + (i % 3), px, -58 + Math.floor(fwh(i, 4, 41) * 14), { layer: 'ground' }); }
+  for (let i = 0; i < 12; i++) { const px = x0 - 220 + i * 173 + Math.floor(fwh(i, 5, 41) * 70); L.prop('fw.puddle.' + ((i + 1) % 3), px, 60 + Math.floor(fwh(i, 6, 41) * 90), { layer: 'ground' }); }
+  // stair head at the island's east end: the way down under the lines, where the nurse goes home
+  L.prop('fw.stairs', x0 + 1504, -40); L.block(x0 + 1504, -62, 64, 22, 9);
+  L.prop('sign.fenwick', x0 + 1240, -48);
+  L.prop('sign.fenwick', x0 + 652, 140);   // beside the platform lamp, which lights it
+  L.light(x0 + 1272, -50, 40, 46, WARM, 0.9, { haze: 0.1, shadow: false });   // the island board's own hooded lamp (small, unshadowed)
   for (const bx of [x0 + 300, x0 + 900]) { L.prop('cc.bench', bx, 120); L.block(bx, 112, 40, 8, 10); }
   return L;
 }

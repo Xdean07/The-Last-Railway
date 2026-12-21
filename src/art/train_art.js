@@ -933,3 +933,46 @@ export function console_(w = 40) {
   for (let u = 17; u <= 19; u++) sp.set(u, 6, C(u === 17 ? '#e04a3a' : '#a02a20'), h + 2, MAT.METAL);
   return sp;
 }
+
+// Rain on glass, laid over a coach seen from outside while its roof is opened (a scene's viewInside): a mottled
+// mist, rivulets that wander down and end in a bead, and scattered droplets. Drawn translucent in the forward pass,
+// lit by whatever light is behind it, so it warms over lit seats and keeps faces soft. Tiles every 128px.
+export function rainVeil(W, H, seed) {
+  const sp = new Sprite(W, H);
+  const MIST = C('#76828f'), STREAK = C('#d8e2ec'), EDGE = C('#6a7686');
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const n = fbm(x * 0.045, y * 0.06, seed);
+    const pool = Math.max(0, (y - H * 0.72) / (H * 0.28));           // condensation gathers low on the pane
+    sp.set(x, y, MIST, 0, MAT.UNLIT, 0, 0, Math.round(44 + (n - 0.5) * 56 + pool * 40));
+    if (hash2(x, y, seed + 7) > 0.988) sp.set(x, y, STREAK, 0, MAT.UNLIT, 0, 0, 170);   // droplets
+  }
+  for (let x = 0; x < W; x++) {
+    if (hash2(x, 0, seed + 1) < 0.84) continue;
+    const y0 = Math.floor(hash2(x, 1, seed) * H * 0.55), len = 12 + Math.floor(hash2(x, 2, seed) * 52);
+    let cx = x;
+    for (let y = y0; y < Math.min(H, y0 + len); y++) {
+      if (hash2(x, y, seed + 3) > 0.9) cx += hash2(x, y, seed + 4) > 0.5 ? 1 : -1;   // the rivulet wanders
+      const px = ((cx % W) + W) % W;
+      sp.set(px, y, STREAK, 0, MAT.UNLIT, 0, 0, 120);
+      sp.set((px + W - 1) % W, y, EDGE, 0, MAT.UNLIT, 0, 0, 90);
+    }
+    const ey = Math.min(H - 2, y0 + len), px = ((cx % W) + W) % W;
+    sp.set(px, ey, STREAK, 0, MAT.UNLIT, 0, 0, 210); sp.set(px, ey + 1, EDGE, 0, MAT.UNLIT, 0, 0, 150);
+  }
+  return sp;
+}
+
+// One pane fogged thick: a soft oval of condensation, dense at the middle, with a couple of runs cutting through it.
+// Laid over a seat a scene must never show clearly (the sleeper at the third table, L05).
+export function fogPane(W, H, seed) {
+  const sp = new Sprite(W, H);
+  const MIST = C('#a49886'), RUN = C('#6a6258');
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const u = (x - W / 2) / (W / 2), v = (y - H / 2) / (H / 2), r = Math.sqrt(u * u + v * v) + (fbm(x * 0.2, y * 0.2, seed) - 0.5) * 0.35;
+    if (r >= 1) continue;
+    const a = Math.round(215 * Math.min(1, (1 - r) * 1.8));
+    sp.set(x, y, MIST, 0, MAT.UNLIT, 0, 0, a);
+  }
+  for (const rx of [Math.floor(W * 0.3), Math.floor(W * 0.68)]) for (let y = Math.floor(H * 0.35); y < H - 2; y++) sp.set(rx + (y % 7 === 0 ? 1 : 0), y, RUN, 0, MAT.UNLIT, 0, 0, 150);
+  return sp;
+}

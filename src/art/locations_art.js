@@ -35,7 +35,6 @@ export function buildLocationArt(at) {
   at.add('af.shed', E.building(96, 44, 36, { wall: ['#1e1812', '#2a2018', '#3a2c20', '#4a3a2a'], roof: ['#2a1e16', '#3a2a1e', '#4a3828', '#5a4632'], seed: 7, wallKind: 'board', roofKind: 'tin',
     windows: [{ x: 14, z: 12, w: 16, h: 14, lit: true, col: '#ffc77a' }, { x: 66, z: 12, w: 16, h: 14, lit: true, col: '#ffc77a' }], doors: [{ x: 38, w: 20, h: 24, open: true }] }));
   at.add('sign.ashfield', E.sign('ASHFIELD JUNCTION', { bg: '#3a3e22', fg: '#e8e0c0', z: 34 }));
-  at.add('sign.fenwick', E.sign('FENWICK', { bg: '#1d3a5a', fg: '#e8eef4', z: 34, lit: true, post: true }));   // island nameboard on posts (L05)
   at.add('af.board', departureBoard([['--:--', 'NORTH YARD', '1'], ['20:16', 'LINDEN', '2'], ['18:06', 'HALEWOOD', '3'], ['??:??', 'CONCOURSE', '-']], true));
   at.add('af.diagram', routeDiagram('ash'));
   at.add('af.cabinet', boxSpr(18, 6, 24, (u, v) => ramp(['#2a2c1e', '#3a3e28', '#4a5032'], 0.5), (u, v) => (v > 3 && v < 8 && u > 3 && u < 14 ? C('#c8b030') : ramp(['#2a2c1e', '#3a3e28', '#4a5032', '#5a6040'], 0.5 + (u === 0 ? -0.3 : 0))), MAT.METAL));
@@ -1072,6 +1071,55 @@ function yardArt(at) {
     }
     for (let x = 0; x < 16; x++) for (let k = 0; k < 2; k++) if (hash2(x, k, 31) > k * 0.45 && !(x >= 6 && x <= 8)) sp.set(x, 19 - k, ramp(SNOWC, 0.7 + k * 0.08), 4 + k, MAT.SNOW, 0, -0.6);
     sp.anchor = { x: 0, y: 24 }; at.add('ny.lever', sp);
+  }
+  // ---- Fenwick (L05) ----
+  // running-in nameboard: a long cream enamel board in a dark green frame on two posts, black lettering, rust
+  // weeping from the bolts and rain running down the face; a small hooded lamp on top lights it from above
+  {
+    const text = 'FENWICK', tw = measure(text), W = tw + 26, BH = 13, PH = 20, H = BH + PH + 3, Z = 36;
+    const sp = new Sprite(W, H);
+    const FR = ['#14241c', '#1e3428', '#2a4434'], CREAM = ['#8a8270', '#b0a88e', '#d2c8aa', '#e6dec2'];
+    for (const px of [5, W - 7]) for (let y = 3 + BH; y < H; y++) { const z = H - y; sp.set(px, y, ramp(FR, 0.7), z, MAT.METAL, -0.4, 0.6); sp.set(px + 1, y, ramp(FR, 0.2), z, MAT.METAL, 0.4, 0.6); }
+    for (let y = 3; y < 3 + BH; y++) for (let x = 0; x < W; x++) {
+      const frame = y === 3 || y === 2 + BH || x < 2 || x >= W - 2, z = Z - (y - 3) * 0.1;
+      if (frame) { sp.set(x, y, ramp(FR, y === 3 ? 0.95 : x < 2 ? 0.7 : 0.35), z, MAT.METAL, 0, y === 3 ? -0.4 : 0.9); continue; }
+      let t = 0.72 + (fbm(x * 0.2, y * 0.4, 61) - 0.5) * 0.18 - (y > BH - 2 ? 0.08 : 0);
+      if (hash2(x, 0, 62) > 0.86 && y > 4 + hash2(x, 1, 62) * 4) t -= 0.12;                 // rain runs down the enamel
+      sp.set(x, y, ramp(CREAM, t), z, MAT.WET, 0, 0.95);
+    }
+    for (const bx of [4, W - 5]) { sp.set(bx, 5, C('#3a2a1e'), Z, MAT.METAL); sp.set(bx, 6, C('#7a4a2a'), Z, MAT.MATTE, 0, 0.95); sp.set(bx, 7, C('#6a4a32'), Z, MAT.MATTE, 0, 0.95); }   // bolts weeping rust
+    paintText(sp, text, Math.floor((W - tw) / 2), 6, '#141412', Z, MAT.MATTE, null, 0.6);
+    for (let x = Math.floor(W / 2) - 3; x <= Math.floor(W / 2) + 3; x++) sp.set(x, 2, ramp(FR, 0.5), Z + 3, MAT.METAL, 0, -0.3);   // hood
+    for (let x = Math.floor(W / 2) - 1; x <= Math.floor(W / 2) + 1; x++) { sp.set(x, 1, ramp(FR, 0.8), Z + 4, MAT.METAL, 0, -0.5); }
+    sp.anchor = { x: 0, y: H }; at.add('sign.fenwick', sp);
+  }
+  // island stair head: an opening in the platform where steps go down under the lines, iron railings round three
+  // sides, the treads darkening as they drop away east; the way out the nurse takes
+  {
+    const W = 64, D = 22, RH = 9, H = D + RH, sp = new Sprite(W, H);
+    for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) {
+      const gy = y + RH, step = Math.floor(x / 5), depth = x / W;
+      if (y < 2 || y >= D - 2 || x < 2) { sp.set(x, gy, ramp(EP.stone, y < 2 ? 0.62 : 0.5), 0, MAT.WET, 0, 0.5); continue; }   // stone kerb
+      const nose = x % 5 === 0;
+      sp.set(x, gy, ramp(EP.stone, Math.max(0.02, (nose ? 0.42 : 0.28) - depth * 0.3)), -depth * 18, MAT.WET, 0, nose ? -0.6 : 0.3);
+    }
+    const M = (t) => ramp(PAL.metal, t);
+    const rail = (x, y0, len, dx) => { for (let i = 0; i < len; i++) { const xx = x + i * dx; sp.set(xx, y0, M(0.6), RH, MAT.METAL, 0, -0.5); if (i % 8 === 0) for (let k = 1; k <= RH; k++) sp.set(xx, y0 + k, M(k < 3 ? 0.4 : 0.22), RH - k, MAT.METAL, 0, 0.5); } };
+    rail(1, RH - 9 + 1, W - 2, 1);             // north rail (back)
+    for (let y = 0; y < D; y++) { sp.set(1, RH - 8 + y, M(0.55), RH, MAT.METAL, -0.3, 0); if (y % 8 === 0) for (let k = 1; k <= RH; k++) sp.set(1, RH - 8 + y + k, M(0.3), RH - k, MAT.METAL); }   // west rail, across the head
+    for (let i = 0; i < W - 2; i++) { const xx = 1 + i; sp.set(xx, D - 1, M(0.62), RH, MAT.METAL, 0, -0.5); if (i % 8 === 0) for (let k = 1; k <= RH; k++) sp.set(xx, D - 1 + k, M(k < 3 ? 0.42 : 0.2), RH - k, MAT.METAL, 0, 0.5); }   // south rail (front)
+    sp.anchor = { x: 0, y: H }; at.add('fw.stairs', sp);
+  }
+  // rain puddles for the platforms: shallow, irregular, mirror-dark with a pale lip (MAT.WATER streak-reflects the
+  // lit windows and lamps above them)
+  for (let i = 0; i < 3; i++) {
+    const W = [26, 18, 34][i], H = [6, 5, 7][i], sp = new Sprite(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = (x - W / 2) / (W / 2), v = (y - H / 2) / (H / 2), r = u * u + v * v + (fbm(x * 0.3, y * 0.6, 70 + i) - 0.5) * 0.7;
+      if (r > 1) continue;
+      sp.set(x, y, r > 0.75 ? C('#4a525c') : C('#262e38'), 0, r > 0.75 ? MAT.WET : MAT.WATER, 0, 0);
+    }
+    sp.anchor = { x: 0, y: H }; at.add('fw.puddle.' + i, sp);
   }
   at.add('ny.siding.a', siding(520, 71));
   at.add('ny.siding.b', siding(640, 83));
