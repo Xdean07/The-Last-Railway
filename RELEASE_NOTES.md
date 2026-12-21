@@ -1,5 +1,27 @@
 # The Last Railway: release notes
 
+## v0.9.5
+
+More to find, and a faster renderer.
+
+- **The Cold Mile:** after the second train passes, Eli tells Mara over the radio what he saw: his own carriage, lit,
+  with someone asleep in his seat. In the snow where it went by, a curious player can find a page from a sketchbook.
+- **The North Yard:** climb the water tower and look down the line. Far past the yard there is one lamp lit, and
+  someone waiting under it. Eli remembers it later, on the last ride.
+- **The empty cab:** the driver's log stops at 20:16, and his cap is still wet from the rain at Graybridge.
+- **Art:**
+  - a timber canopy valance at the stations;
+  - a plank crossing in the yard;
+  - wind-rippled snow and cleaner snow roofs;
+  - the Concourse signs hang between the columns, and its floor reflects like wet marble;
+  - things left behind on the Concourse floor;
+  - calmer ground on the last ride.
+- **Faster:** the lighting does the same work for less. In testing, the busiest scenes render up to 40% faster, and they
+  look the same.
+- **Tested:** two unbroken scripted runs from P01 to the title, with 0 page errors. One is a plain run; the other takes
+  every optional item. Estimated play length is about 41 minutes for a plain play, and more for a curious one.
+- **Windows:** this build has not been run on Windows yet.
+
 ## v0.9.4
 
 The last ride and the arrival carry more of the story, and the world got three art passes.

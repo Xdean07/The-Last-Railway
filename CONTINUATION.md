@@ -3,7 +3,7 @@
 This is the hand-over for whoever picks the project up next. The README covers playing, building and packaging. This
 file covers where the game stands, how the code is put together, and what is left.
 
-## Where it stands (v0.9.4)
+## Where it stands (v0.9.5)
 
 - **The whole story is playable end to end.** All 24 scenes, P01 to R03, run in one seamless world with no loading
   screens. The credits roll at the end, and the game then returns to the title, which changes slightly once the game
@@ -11,7 +11,7 @@ file covers where the game stands, how the code is put together, and what is lef
 - **Each act has a scripted play-through test** under `tests/`, and each one passes on its own with 0 page errors in
   headless Chrome.
 - **One continuous run, P01 to the title, passes** (`tests/chain.mjs`, about 33 minutes wall time in SwiftShader; add `--curious` to take every optional item too). Its
-  report covers per-scene timings and a play-length estimate: about 39 minutes at reading pace for a plain run (v0.9.4), about 43 for a curious
+  report covers per-scene timings and a play-length estimate: about 41 minutes at reading pace for a plain run (v0.9.5), about 43 for a curious
   one, and realistically 45 to 55 minutes for a first play.
 - **The Windows x64 portable zip builds** with `tools/package-win.mjs`. Its hashes are in `SHA256SUMS.txt`, `unzip -t`
   passes, and the bundled `game.js` is byte-identical to `build/game.js`.
@@ -19,15 +19,12 @@ file covers where the game stands, how the code is put together, and what is lef
   build as untested on Windows. The desktop shell itself has been run under Electron for Linux (see
   `docs/PACKAGING.md`).
 
-## Since v0.9.4 (on main, not yet packaged)
+## Recent additions (v0.9.5)
 
-- **New optional content:** a sketchbook page in the snow and a radio talk about the duplicate train (C03); a
-  water-tower lookout to a far lamp with someone waiting, recalled at the F01 reveal (C02); the driver's log and cap
-  in the empty cab (E03). Tests: `tests/act3.mjs`, `tests/tower.mjs`, `tests/cablog.mjs`.
-- **Art and renderer:** station canopy valance, yard crossing, snow ripples, far-lamp glow, cab props, Concourse signs
-  between columns; a performance pass (PR 36) took up to 40% off the busiest frames with no visible change.
-- **Next:** the helper is adding the new optional items to `tests/chain.mjs --curious`. After a clean plain and curious
-  chain on main, package v0.9.5 the same way as v0.9.4.
+- Optional: C03 sketchbook page and radio talk; C02 water-tower lookout (recalled in F01); E03 driver's log and cap.
+  Tests: `tests/act3.mjs`, `tests/tower.mjs`, `tests/cablog.mjs`; all are in `tests/chain.mjs --curious`.
+- Renderer performance pass (PR 36): haze and shadow steps scale with light size; tiny lights cast no shadows.
+  Any new per-pixel cost needs before/after numbers from `/mnt/project-files/helper/perf/` harness.
 
 ## Story anchors (do not change)
 
