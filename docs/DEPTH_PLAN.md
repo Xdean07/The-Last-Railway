@@ -5,7 +5,7 @@ a first play takes 45 to 55 minutes. The target is about 60 minutes for a first 
 adding where they mean something. Every addition must deepen a thread the story already has, and none may be
 filler. The ending anchors stay untouched.
 
-## 1. Fenwick (new scene L05, lead): about 4 to 5 minutes, mainline
+## 1. Fenwick (new scene L05, lead): about 4 to 5 minutes, mainline. Built (tests/fenwick.mjs); art dressing pending
 
 The C03 sketch says "still asleep at Fenwick". Fenwick is the stop before Linden. After L04, the train slows by
 itself and stops at Fenwick, an island platform in fog and light rain. On the other line stands the lit duplicate
@@ -43,10 +43,10 @@ In J01, there are tally marks scratched into the waiting-room wall by the paypho
 too many to count. If Eli saw them, J02 offers a choice line: "The marks on the waiting-room wall. Are they yours?"
 Mara: "...I stopped at a hundred. It seemed rude to keep going."
 
-## 4. More Mara talks (lead, later): about 2 minutes, optional
+## 4. More Mara talks (lead): about 2 minutes, optional. Built
 
-Two more `mara.chat` topics between L01 and F01: what Eli's Grandpa is like, and what Mara will say to her
-daughter first.
+Three more `mara.chat` topics: Grandpa (from J03), how long she has been here (from J02's clocks), and why she
+stayed aboard at Fenwick (after L05). L05 is now a talk scene.
 
 ## Not doing
 

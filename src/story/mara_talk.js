@@ -25,6 +25,18 @@ const TOPICS = [
     yield* mara(g, 'And a bus stop with a bench we painted yellow. Without asking anyone.', { gap: 0.3 });
     yield* mara(g, 'It\'s not much. It\'s where she is.', { gap: 0.6 });
   } },
+  { id: 'grandpa', label: 'Tell her about Grandpa', when: (g) => g.fact('mara_aboard'), *run(g) {
+    yield* eli(g, 'He meets every train I\'m on. Even when I tell him not to.');
+    yield* eli(g, 'He brings an umbrella and never opens it. He says rain\'s only water.', { gap: 0.4 });
+    yield* mara(g, 'He sounds like he\'d wait all night.');
+    yield* eli(g, '...He would.', { gap: 0.8 });
+  } },
+  { id: 'howlong', label: 'Ask how long she\'s been here', when: (g) => g.fact('clocks_differ'), *run(g) {
+    yield* mara(g, 'I counted, at first. Sleeps, not days. There\'s no night here. Just more of the evening.');
+    yield* mara(g, 'Then I stopped. Counting made it a sentence.', { gap: 0.6 });
+    yield* eli(g, 'And now?');
+    yield* mara(g, 'Now there\'s you. And a train that stops if you ask it nicely.', { gap: 0.6 });
+  } },
   { id: 'scared', label: 'Ask if she\'s scared', when: (g) => g.fact('heater_repaired'), *run(g) {
     yield* mara(g, 'Of the cold? No. The cold\'s honest.', { gap: 0.3 });
     yield* mara(g, 'Of getting there and it not being there. Of the door being the wrong colour.', { gap: 0.6 });
@@ -39,6 +51,11 @@ const TOPICS = [
     yield* eli(g, 'Every time.', { gap: 0.8 });
     yield* mara(g, '...Good. Keep it that way.', { gap: 0.4 });
   } },
+  { id: 'fenwick', label: 'Ask why she stayed aboard at Fenwick', when: (g) => g.fact('fenwick_passed'), *run(g) {
+    yield* mara(g, 'Somebody had to keep us ready.');
+    yield* mara(g, 'And I didn\'t want to look in the windows.', { gap: 0.4 });
+    yield* mara(g, 'In case none of them were mine.', { gap: 0.8 });
+  } },
   { id: 'words', label: 'Ask what she\'ll say to Nell', when: (g) => g.fact('concourse_departure'), *run(g) {
     yield* mara(g, '"Sorry I\'m late." No.', { gap: 0.6 });
     yield* mara(g, 'I\'ll tell her I saw her bus stop. Out of a train window, in the middle of a forest.', { gap: 0.3 });
@@ -46,7 +63,7 @@ const TOPICS = [
   } },
 ];
 
-export const MARA_TALK_SCENES = new Set(['J03', 'C01', 'C02', 'C03', 'C04', 'L01', 'L02', 'L03', 'L04', 'F01', 'F02']);
+export const MARA_TALK_SCENES = new Set(['J03', 'C01', 'C02', 'C03', 'C04', 'L01', 'L02', 'L03', 'L04', 'L05', 'F01', 'F02']);
 
 export function maraTalk(g) {
   const done = () => (g.choices.maraTalks = g.choices.maraTalks || []);
