@@ -45,18 +45,42 @@ export class DrawList {
   }
 }
 
+// Natural grounds that blend into each other; a higher number lies over a lower one.
+const FAM_PRI = { ballast: 1, forest: 2, grass: 3, dirtsnow: 4, snow: 5 };
+
 export function collectGround(dl, world, cam) {
   const G = 64;
   const tx0 = Math.floor(cam.x / G) - 1, tx1 = Math.floor((cam.x + cam.w) / G) + 1;
   const ty0 = Math.floor(cam.y / G) - 1, ty1 = Math.floor((cam.y + cam.h + 70) / G) + 1;
-  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-    // sample 4 quadrants: allows 32px-granular authored regions while using 64px seamless textures
-    for (let q = 0; q < 4; q++) {
-      const qx = q & 1, qy = q >> 1;
-      const k = groundKey(world, tx * G + qx * 32 + 16, ty * G + qy * 32 + 16);
-      if (!k) continue;
-      const r = dl.spr(k, tx * G + qx * 32 - cam.x, ty * G + qy * 32 - cam.y, { cu: qx * 32, cv: qy * 32, cw: 32, ch: 32 });
-      if (r) dl.ground.push(r);
+  // Each 32px cell takes its key from its centre. Natural grounds (FAM_PRI) also look at the cell's four corners:
+  // where those differ, the cell shows the lowest family's tile with each higher family laid over it through an
+  // organic mask (t.bl.<family>.<corner bits>), so seams between biomes and verges never read as straight steps.
+  // Authored grounds (platforms, paving, floors) keep their exact 32px edges.
+  const cx0 = tx0 * 2, cy0 = ty0 * 2, cw = (tx1 - tx0 + 1) * 2, ch = (ty1 - ty0 + 1) * 2;
+  const corner = new Array((cw + 1) * (ch + 1));
+  for (let j = 0; j <= ch; j++) for (let i = 0; i <= cw; i++) corner[j * (cw + 1) + i] = groundKey(world, (cx0 + i) * 32, (cy0 + j) * 32);
+  const fam = (k) => { if (!k) return null; const a = k.indexOf('.', 2); return a < 0 ? null : k.slice(2, a); };
+  const fams = [];
+  for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
+    const cx = cx0 + i, cy = cy0 + j, qx = ((cx % 2) + 2) % 2, qy = ((cy % 2) + 2) % 2;
+    const sx = cx * 32 - cam.x, sy = cy * 32 - cam.y, o = { cu: qx * 32, cv: qy * 32, cw: 32, ch: 32 };
+    const k = groundKey(world, cx * 32 + 16, cy * 32 + 16);
+    if (!k) continue;
+    const kf = fam(k);
+    if (FAM_PRI[kf] == null) { const r = dl.spr(k, sx, sy, o); if (r) dl.ground.push(r); continue; }
+    const ck = [corner[j * (cw + 1) + i], corner[j * (cw + 1) + i + 1], corner[(j + 1) * (cw + 1) + i], corner[(j + 1) * (cw + 1) + i + 1]];
+    const cf = ck.map(c => { const f = fam(c); return FAM_PRI[f] == null ? kf : f; });
+    fams.length = 0; for (const f of cf) if (!fams.includes(f)) fams.push(f);
+    if (fams.length === 1) { const r = dl.spr(fams[0] === kf ? k : `t.${fams[0]}.0`, sx, sy, o); if (r) dl.ground.push(r); continue; }
+    fams.sort((a, b) => FAM_PRI[a] - FAM_PRI[b]);
+    const base = fams[0] === kf ? k : (ck.find(c => fam(c) === fams[0]) || `t.${fams[0]}.0`);
+    const r = dl.spr(base, sx, sy, o); if (r) dl.ground.push(r);
+    for (let n = 1; n < fams.length; n++) {
+      let bits = 0;
+      for (let c = 0; c < 4; c++) if (FAM_PRI[cf[c]] >= FAM_PRI[fams[n]]) bits |= 1 << c;
+      if (!bits) continue;
+      const f = dl.spr(bits === 15 ? (ck.find(c => fam(c) === fams[n]) || `t.${fams[n]}.0`) : `t.bl.${fams[n]}.${bits}`, sx, sy, o);
+      if (f) dl.ground.push(f);
     }
   }
   // rails

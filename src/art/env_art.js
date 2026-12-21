@@ -112,11 +112,13 @@ function tuft(tb, R, x, y, pal, n = 5) {
 
 export function groundTiles(atlas) {
   const T = GT;
+  const kept = {};
+  const keepT = (fam, v, tb) => { if (v === 0) kept[fam] = tb; return tb; };
   for (let v = 0; v < 4; v++) {
     const s = 100 + v * 13;
 
     // ---- ballast: rounded wet stones, warm grey, crevices ----
-    { const tb = new TB(); stones(tb, EP.ballast, 211, v); atlas.add(`t.ballast.${v}`, tb.sprite()); }
+    { const tb = new TB(); stones(tb, EP.ballast, 211, v); atlas.add(`t.ballast.${v}`, keepT('ballast', v, tb).sprite()); }
 
     // ---- grass (verges, suburb, fields): dense short blades, low-contrast patches, a few flowers ----
     {
@@ -132,7 +134,7 @@ export function groundTiles(atlas) {
       for (let k = 0; k < 7; k++) tuft(tb, R, 6 + R() * 52, 8 + R() * 50, EP.grass, 5 + Math.floor(R() * 4));
       for (let k = 0; k < (v === 2 ? 5 : 2); k++) { const x = 5 + R() * 54, y = 5 + R() * 54; tb.set(x, y, C(R() < 0.5 ? '#d8d4b8' : '#c8b45a'), MAT.FOLIAGE, 0, 0.2, 1.5); }
       if (v === 1) for (let y = 20; y < 44; y++) for (let x = 18; x < 46; x++) { const d = Math.hypot((x - 32) / 14, (y - 32) / 10) + (vnoise(x * 0.3, y * 0.3, 9) - 0.5) * 0.5; if (d < 0.8) tb.tint(x, y, (c) => mix(c, ramp(EP.soil, 0.55 + hash2(x, y, 4) * 0.2), 0.45 * (0.8 - d) / 0.8 + 0.15)); }
-      atlas.add(`t.grass.${v}`, tb.sprite());
+      atlas.add(`t.grass.${v}`, keepT('grass', v, tb).sprite());
     }
 
     // ---- forest floor: needle litter over dark soil, moss patches, roots, fallen leaves, tufts ----
@@ -174,7 +176,7 @@ export function groundTiles(atlas) {
       // small pebbles and grass tufts
       for (let k = 0; k < 4; k++) { const x = 4 + R() * 56, y = 4 + R() * 56; tb.set(x, y, ramp(EP.stone, 0.7), MAT.WET, -0.3, 0.1, 0.8); tb.set(x + 1, y, ramp(EP.stone, 0.4), MAT.WET, 0.3, 0.3, 0.6); }
       for (let k = 0; k < 2 + (v === 3 ? 3 : 0); k++) tuft(tb, R, 6 + R() * 52, 9 + R() * 50, EP.moss, 4 + Math.floor(R() * 3));
-      atlas.add(`t.forest.${v}`, tb.sprite());
+      atlas.add(`t.forest.${v}`, keepT('forest', v, tb).sprite());
     }
 
     // ---- platform: bevelled wet stone slabs, worn centres, subtle puddles with a lighter rim ----
@@ -228,7 +230,7 @@ export function groundTiles(atlas) {
       }
       for (let k = 0; k < (v % 2 ? 3 : 1); k++) { const x = 6 + R() * 52, y = 8 + R() * 50; for (let j = 0; j < 2 + R() * 2; j++) tb.set(x + (j > 1 ? 1 : 0), y - j, ramp(EP.bark, 0.4 + j * 0.2), MAT.WOOD, 0, 0.3, 1 + j); }
       for (let k = 0; k < 3; k++) { const x = 6 + R() * 52, y = 6 + R() * 52; tb.tint(x, y, (c) => shade(c, 0.86)); tb.tint(x + 1, y, (c) => shade(c, 0.9)); }
-      atlas.add(`t.snow.${v}`, tb.sprite());
+      atlas.add(`t.snow.${v}`, keepT('snow', v, tb).sprite());
     }
 
     // ---- concrete yard: slabs with joints, cracks, rust and oil stains ----
@@ -267,7 +269,7 @@ export function groundTiles(atlas) {
         const n = tfbm(x, y, 2, 170) * 0.65 + tfbm(x, y, 4, 175) * 0.35 + (tfbm(x, y, 4, 180 + v) - 0.5) * 0.2 * inner(x, y) + (hash2(x, y, s + 3) - 0.5) * 0.03;
         if (n > 0.34) { const k = sstep(0.34, 0.5, n); const c = ramp(EP.snow, 0.5 + (n - 0.5) * 0.6 + (hash2(x, y, s) > 0.98 ? 0.3 : 0)); tb.set(x, y, mix(tb.get(x, y), c, 0.35 + k * 0.65), MAT.SNOW, 0, 0.1, 0.5); }
       }
-      atlas.add(`t.dirtsnow.${v}`, tb.sprite());
+      atlas.add(`t.dirtsnow.${v}`, keepT('dirtsnow', v, tb).sprite());
     }
 
     atlas.add(`t.floorboard.${v}`, tile(T, T, (x, y) => {
@@ -276,6 +278,34 @@ export function groundTiles(atlas) {
       if (y % 5 === 4) c = ramp(PAL.wood, 0.1);
       return c;
     }, MAT.WOOD));
+  }
+
+  // ---- ground blends: organic edges where one natural ground meets another ----
+  // collectGround samples the ground at the four corners of each 32px cell. Where they differ it lays the lower
+  // family's tile and, over it, each higher family through one of these masks (marching squares: one per corner
+  // pattern). The mask is a field built from the covered corners plus noise; the noise is a function of the pixel's
+  // place in the 64px tile, like the textures, so contours meet across cell edges and blobs read as drifts and
+  // creeping verges instead of 32px steps. The pixels just inside the contour are shaded as a soft contact line.
+  for (const fam in kept) {
+    const src = kept[fam], seed = 940 + fam.length * 13;
+    for (let cs = 1; cs < 15; cs++) {
+      const tl = cs & 1, tr = (cs >> 1) & 1, bl = (cs >> 2) & 1, br = (cs >> 3) & 1;
+      const out = new TB();
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+        const u = ((x % 32) + 0.5) / 32, w = ((y % 32) + 0.5) / 32;
+        // a cone from each covered corner (0.5 at the edge midpoints, so neighbouring cells agree on every edge):
+        // single corners become rounded lobes and diagonal pairs a soft waist, never a pointed diamond
+        const cone = (on, cx, cy) => on ? Math.max(0, 1 - Math.hypot(u - cx, w - cy)) : 0;
+        const f = cone(tl, 0, 0) + cone(tr, 1, 0) + cone(bl, 0, 1) + cone(br, 1, 1)
+          + (tfbm(x, y, 4, seed, 3) - 0.5) * 0.6 + (hash2(x, y, seed + 1) - 0.5) * 0.08;
+        if (f < 0.5) continue;
+        const i = y * T + x;
+        let c = src.c[i]; if (!c) continue;
+        if (f < 0.56) c = shade(c, fam === 'snow' ? 0.86 : 0.78);
+        out.set(x, y, c, src.m[i], src.nx[i], src.ny[i], src.z[i]);
+      }
+      atlas.add(`t.bl.${fam}.${cs}`, out.sprite());
+    }
   }
 
   // track strip: sleepers + two rails; 32 wide x 26 tall (rails at y=7 and y=18)
