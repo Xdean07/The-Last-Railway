@@ -764,7 +764,18 @@ export function tableLamp() {
 export function smallProp(kind) {
   const F = MAT.FABRIC, MT = MAT.MATTE, ME = MAT.METAL;
   let sp;
-  if (kind === 'cup') {
+  if (kind === 'log') {
+    // the driver's log lying open: cream ruled pages, a red cloth cover, a pencil left in the spine
+    sp = pixmap(['cccccccccccc', 'cwlwlwywlwlc', 'cwwwwwywwwwc', 'cwlwlwywlwwc', 'cwwwwwswwwwc', 'dddddddddddd'], {
+      c: ['#6a2420', 1.5, F], w: ['#ded6c0', 1.5, MT], l: ['#8a8474', 1.5, MT], y: ['#d8a838', 2, MT], s: ['#9a9282', 1.2, MT], d: ['#3a1612', 0.5, F, 0, 0.9],
+    });
+  } else if (kind === 'cap') {
+    // the driver's cap on its hook: navy crown, gold-piped band, brass badge, a glossy black peak
+    sp = pixmap(['....k....', '....k....', '..nnnnn..', '.nNNbNNn.', '.nNNNNNn.', '.ggggggg.', '..ppppp..'], {
+      k: ['#8a8e94', 8, ME, 0, 0.6], n: ['#1e2638', 6, F, 0, 0.7], N: ['#2a3450', 5.5, F, 0, 0.9], b: ['#d8b050', 5.5, ME, 0, 0.9],
+      g: ['#a8883a', 4, ME, 0, 0.9], p: ['#16161a', 3, MAT.GLASS, 0, 0.5],
+    });
+  } else if (kind === 'cup') {
     sp = pixmap(['.rr.', 'rttr', 'wwws', 'wwsh', 'pppp'], {
       r: ['#f6f1e6', 4, MT], t: ['#4a2a18', 3.5, MT], w: ['#e6ded0', 3, MT, 0, 0.6], s: ['#b0a694', 3, MT, 0.4, 0.6], h: ['#c8bfae', 2.5, MT, 0.6, 0.6], p: ['#cfc8ba', 0.5, MT],
     });
