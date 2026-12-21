@@ -34,9 +34,9 @@ export function buildLocationArt(at) {
   // North Yard: snow, workshop with generator, locker lift.
   at.add('ny.workshop', E.building(200, 60, 46, { wall: ['#1a1e24', '#222830', '#2c343e', '#38424e', '#465260'], roof: ['#2a2e34', '#3a3e44', '#4a4e54'], snowRoof: true, seed: 11, wallKind: 'metal', roofKind: 'tin',
     windows: [{ x: 16, z: 18, w: 20, h: 14, lit: true, col: '#ffb860' }, { x: 160, z: 18, w: 20, h: 14, lit: false }], doors: [{ x: 84, w: 34, h: 30, open: true }], sign: 'NORTH YARD  DEPOT 4', signCol: '#c8d0d8' }));
-  at.add('ny.store', E.building(90, 40, 34, { wall: ['#2a2420', '#3a3028', '#4a3e32'], snowRoof: true, seed: 13, wallKind: 'board', roofKind: 'tile', windows: [{ x: 10, z: 12, w: 12, h: 10, lit: false }], doors: [{ x: 50, w: 20, h: 22, open: true }] }));
+  at.add('ny.store', E.building(90, 40, 34, { wall: ['#3a3430', '#4e443a', '#62564a'], snowRoof: true, seed: 13, wallKind: 'board', roofKind: 'tile', windows: [{ x: 10, z: 12, w: 12, h: 10, lit: false }], doors: [{ x: 50, w: 20, h: 22, open: true }] }));
   at.add('ny.generator', boxSpr(28, 16, 18, (u, v) => ramp(['#3a2a1a', '#5a3e22', '#7a5428', '#9a6a30'], 0.5 + (v % 4 === 0 ? -0.2 : 0)), (u, v) => (v > 4 && v < 12 && u > 3 && u < 12 ? ((u + v) % 2 ? C('#1a1a1a') : C('#3a3a3a')) : ramp(['#3a2a1a', '#5a3e22', '#7a5428', '#9a6a30'], 0.45)), MAT.METAL));
-  at.add('ny.locker', boxSpr(26, 14, 30, (u, v) => ramp(PAL.metal, 0.35), (u, v) => (u % 13 === 0 ? ramp(PAL.metal, 0.15) : (v === 14 && u % 13 === 10) ? ramp(PAL.metal, 0.8) : ramp(['#24343a', '#2e4048', '#3a5058', '#466068'], 0.5)), MAT.METAL));
+  at.add('ny.locker', boxSpr(26, 14, 30, (u, v) => ramp(['#76849a', '#94a2b8', '#b4c0d2', '#d4dce8'], 0.55 + (v < 2 ? 0.3 : 0) + (hash2(u, v, 71) - 0.5) * 0.08),   /* snow lying on the lid */ (u, v) => (u % 13 === 0 ? ramp(PAL.metal, 0.15) : (v === 14 && u % 13 === 10) ? ramp(PAL.metal, 0.8) : ramp(['#24343a', '#2e4048', '#3a5058', '#466068'], 0.5)), MAT.METAL));
   at.add('ny.shelf', boxSpr(30, 8, 24, (u, v) => ramp(PAL.wood, 0.4), (u, v) => (v % 8 === 0 ? ramp(PAL.wood, 0.5) : (u % 7 < 4 && v % 8 > 3) ? ramp(['#5a4a30', '#6a5a38', '#7a6a40'], hash2(u, v, 4)) : ramp(PAL.wood, 0.15)), MAT.WOOD));
   at.add('ny.manual', boxSpr(10, 6, 2, (u, v) => (v === 0 || v === 5 ? C('#7a2a2a') : (u === 1 ? C('#5a1a1a') : C('#e0d8c0'))), () => C('#5a1a1a'), MAT.MATTE));
   at.add('ny.barrier', E.fence(32, true));
@@ -981,9 +981,9 @@ function yardArt(at) {
     const sp = new Sprite(44, 20);
     for (let row = 0; row < 3; row++) for (let y = 0; y < 4; y++) for (let x = 0; x < 44; x++) {
       const z = row * 4 + y, py = 19 - z, end = x < 2 || x > 41;
-      sp.set(x, py, ramp(EP.bark, end ? 0.65 : 0.35 + (hash2(x >> 3, row, 5) - 0.5) * 0.2 + (y === 3 ? 0.15 : 0)), z, MAT.WOOD, 0, y === 3 ? -0.5 : 0.5);
+      sp.set(x, py, ramp(EP.bark, end ? 0.85 : 0.55 + (hash2(x >> 3, row, 5) - 0.5) * 0.2 + (y === 3 ? 0.15 : 0)), z, MAT.WOOD, 0, y === 3 ? -0.5 : 0.5);
     }
-    for (let x = 0; x < 44; x++) for (let k = 0; k < 6; k++) { const d = Math.abs(x - 22) / 22; if (k > 4 - d * 3) continue; sp.set(x, 7 - k, ramp(SNOWC, 0.6 + k * 0.06), 12 + k, MAT.SNOW, (x - 22) / 60, -0.6); }
+    for (let x = 0; x < 44; x++) for (let k = 0; k < 6; k++) { const d = Math.abs(x - 22) / 22; if (k > 4.5 - d * 2.5) continue; sp.set(x, 9 - k, ramp(SNOWC, 0.62 + k * 0.05 - (x > 22 ? d * 0.12 : 0)), 11 + k, MAT.SNOW, (x - 22) / 60, -0.6); }   // a soft cushion of snow over the whole top
     sp.anchor = { x: 0, y: 20 }; at.add('ny.sleepers', sp);
   }
   // buffer stop: two raked rails, a beam striped red and white, snow piled on the beam
@@ -1052,8 +1052,10 @@ function waterTower() {
     const half = 4 + (y - 4) * 1.25;
     for (let x = Math.round(28 - half); x <= Math.round(28 + half); x++) {
       if (x < 0 || x >= W) continue;
-      const e = (x - 28) / Math.max(half, 1), snow = hash2(x, y, 63) > 0.25 + e * 0.3 || y < 8;
-      sp.set(x, y, snow ? ramp(SNOWC, 0.78 - e * 0.25 + (hash2(x, y, 64) - 0.5) * 0.05) : M(0.25), zAt(y), snow ? MAT.SNOW : MAT.METAL, e * 0.6, -0.5);
+      // a clean, soft cap of snow, lit on the left and falling into blue shade on the right; only the rim's last
+      // row shows the dark metal edge
+      const e = (x - 28) / Math.max(half, 1), rim = y === 24 && Math.abs(e) > 0.2;
+      sp.set(x, y, rim ? M(0.25) : ramp(SNOWC, 0.82 - Math.max(0, e) * 0.3 + Math.min(0, e) * 0.04 - (y - 4) * 0.004), zAt(y), rim ? MAT.METAL : MAT.SNOW, e * 0.6, -0.5);
     }
   }
   for (let x = 1; x < 55; x++) if (hash2(x, 0, 65) > 0.55) for (let k = 0; k < 1 + Math.floor(hash2(x, 1, 65) * 4); k++) sp.set(x, 25 + k, ramp(SNOWC, 0.85 - k * 0.1), zAt(25 + k), MAT.SNOW, 0, 0.3);   // icicles off the rim
