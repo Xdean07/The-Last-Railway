@@ -933,3 +933,54 @@ export function mast(h = 60) {
   sp.anchor = { x: 10, y: h + 1 };
   return sp;
 }
+
+// ---------------------------------------------------------------------------------------------
+// A piece of place set down in the remembered landscape (Act 5): a slab of platform, an old paved square, a strip
+// of pavement at a bus stop. Drawn as one ground-layer sprite at exact pixel bounds instead of 32px ground cells,
+// so it reads as a deliberate fragment: rounded corners, an edge worn ragged where the grass has crept over it,
+// loose crumbs just outside, and a darker face on the south edge where it stands a little proud of the ground.
+// kind: 'platform' (flagstones with a coping and safety line along the south edge), 'paving' (old square setts),
+// 'pavement' (concrete slabs with a kerb).
+export function fragmentGround(w, h, kind, seed = 1) {
+  const sp = new Sprite(w, h);
+  const wear = kind === 'paving' ? 7 : 4, rad = 5;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    // distance inside a rounded rectangle
+    const qx = Math.max(rad - x, x - (w - 1 - rad), 0), qy = Math.max(rad - y, y - (h - 1 - rad), 0);
+    const d = qx || qy ? rad - Math.hypot(qx, qy) : Math.min(x, y, w - 1 - x, h - 1 - y);
+    const n = vnoise(x * 0.18, y * 0.18, seed) * 0.7 + hash2(x, y, seed + 1) * 0.3;
+    if (d < wear * n) continue;                                  // worn away: the ground beneath shows through
+    let c, m = MAT.WET, z = 0.3, ny = 0.05;
+    if (kind === 'platform') {
+      const row = Math.floor(y / 16), off = row % 2 ? 16 : 0, u = (x + off) % 32, v = y % 16;
+      let t = 0.26 + hash2(Math.floor((x + off) / 32), row, seed + 2) * 0.14 + (fbm(x * 0.1, y * 0.1, seed) - 0.5) * 0.14;
+      if (u === 0 || v === 0) t = 0.14; else if (v === 1) t += 0.05;
+      c = ramp(EP.stone, t);
+      if (y >= h - 8 && y < h - 6) c = C(x % 4 < 2 ? '#a48a3a' : '#94792e');            // safety line, faded
+      else if (y >= h - 4) { c = ramp(EP.stone, y === h - 4 ? 0.62 : 0.4); ny = y === h - 4 ? -0.4 : 0.3; }   // coping
+    } else if (kind === 'paving') {
+      const u = x % 12, v = y % 9, id = hash2(Math.floor(x / 12) + (Math.floor(y / 9) % 2) * 7, Math.floor(y / 9), seed + 3);
+      let t = 0.22 + id * 0.18 + (hash2(x, y, seed) - 0.5) * 0.06;
+      if (u === 0 || v === 0) { t = 0.08; z = 0; } else if (u === 1 || v === 1) t += 0.06;
+      c = ramp(EP.stone, t);
+      const moss = fbm(x * 0.09, y * 0.09, seed + 4);
+      if ((u === 0 || v === 0) && moss > 0.5) { c = ramp(EP.moss, 0.3 + moss * 0.4); m = MAT.FOLIAGE; }
+    } else {
+      const u = x % 24; let t = 0.36 + (fbm(x * 0.08, y * 0.08, seed) - 0.5) * 0.12 + (hash2(x, y, seed) - 0.5) * 0.05;
+      if (u === 0 || y === 0) t = 0.2;
+      c = ramp(EP.stone, t);
+      if (y >= h - 4) { c = ramp(EP.stone, y === h - 4 ? 0.66 : 0.42); ny = y === h - 4 ? -0.4 : 0.4; }    // kerb
+    }
+    // soften toward the worn edge, and shade the south face
+    if (d < wear * n + 1.5) c = shade(c, 0.82);
+    if (y >= h - 2) c = shade(c, 0.7);
+    sp.set(x, y, c, z, m, 0, ny);
+  }
+  // crumbs and chips just inside the worn margin
+  for (let i = 0; i < (w + h) / 6; i++) {
+    const x = Math.floor(hash2(i, 1, seed + 9) * w), y = Math.floor(hash2(i, 2, seed + 9) * h);
+    if (!sp.has(x, y) && (x < wear + 3 || y < wear + 3 || x > w - wear - 4 || y > h - wear - 4)) sp.set(x, y, ramp(EP.stone, 0.3 + hash2(i, 3, seed) * 0.2), 0.4, MAT.WET, -0.2, 0.2);
+  }
+  sp.anchor = { x: 0, y: h };
+  return sp;
+}

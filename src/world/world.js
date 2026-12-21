@@ -155,6 +155,7 @@ function genChunk(world, ci, biome) {
     }
     for (let i = 0; i < 4; i++) { const x = Math.round(x0 + R.range(0, CHUNK)), y = Math.round((R.chance(0.5) ? -1 : 1) * R.range(56, 140)); if (!keepClear(x, y)) under(x, y); }
     if (k === 0 && !blocked(FIG_X, FIG_Y)) {
+      props.push({ key: 'mem.ground.square', x: FIG_X - 62, y: FIG_Y + 50, layer: 'ground' });   // old setts under the lamp
       props.push({ key: 'lamp.station', x: FIG_X - 12, y: FIG_Y - 2, sort: FIG_Y - 2 });
       lights.push({ x: FIG_X - 12, y: FIG_Y - 1, z: 40, r: 150, c: [1.0, 0.76, 0.46], i: 1.15, haze: 0.1 });
       props.push({ key: 'fig.waiting', x: FIG_X, y: FIG_Y, sort: FIG_Y });
@@ -264,10 +265,8 @@ export function groundKey(world, wx, wy) {
     case 'field': return 't.grass.' + v;
     case 'concourse': return 't.marble.' + v;
     case 'remembered': {
-      // forest floor and lawn, the odd paved lot (rectangular, like the real thing), and a paved square under the
-      // waiting figure's lamp
-      const ci = Math.floor(wx / CHUNK), lx = wx - ci * CHUNK;
-      if (((ci % 6) + 6) % 6 === 0 && wy >= 64 && wy < 160 && lx >= 64 && lx < 192) return 't.asphalt.' + v;
+      // forest floor and lawn, and the odd paved lot (rectangular, like the real thing). The worn square under the
+      // waiting figure's lamp is a ground-layer sprite placed in genChunk.
       if (Math.abs(wy) > 150 && hash2(Math.floor(wx / 128), Math.floor(wy / 96), 94) < 0.12) return 't.asphalt.' + v;
       return (vnoise(wx / 150, wy / 110, 91) > 0.5 ? 't.grass.' : 't.forest.') + v;
     }

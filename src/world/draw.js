@@ -118,7 +118,7 @@ export function collectScenery(dl, world, cam) {
   const c0 = Math.floor((cam.x - 160) / CHUNK), c1 = Math.floor((cam.x + cam.w + 160) / CHUNK);
   for (let ci = c0; ci <= c1; ci++) {
     const c = world.chunk(ci);
-    for (const p of c.props) dl.put(p.key, p.x, p.y, cam, { sort: p.sort });
+    for (const p of c.props) dl.put(p.key, p.x, p.y, cam, { sort: p.sort, layer: p.layer });
     for (const L of c.lights) dl.light(L, cam, 0, 0, world.env?.sceneryLights ?? 1);
     for (const O of c.occ) dl.occluder(O, cam);
   }
@@ -246,7 +246,7 @@ export function collectActor(dl, world, a, cam) {
   // carried lantern: a warm omni pool at hand height, with a gentle flame flicker
   if (a.lantern && a.lantern.on !== false) {
     const side = a.dir === 'left' ? -5 : 5, fl = 1 + Math.sin(world.time * 11 + a.x * 0.1) * 0.04 + Math.sin(world.time * 23) * 0.03;
-    dl.light({ x: wx + side, y: wy + 1, z: 10, r: a.lantern.r ?? 110, c: a.lantern.c ?? [1.0, 0.68, 0.36], i: (a.lantern.i ?? 1.5) * fl, haze: 0.4 }, cam);
+    dl.light({ x: wx + side, y: wy + 1, z: 10, r: a.lantern.r ?? 110, c: a.lantern.c ?? [1.0, 0.68, 0.36], i: (a.lantern.i ?? 1.5) * fl, haze: 0.4, shadow: false }, cam);   // unshadowed: from hand height the carrier's own occluder threw long stepped wedges across the ground
     dl.put('prop.lantern', Math.round(wx + side), Math.round(wy + 1), cam, { sort: wy + 0.6, emis: 1.6, ay: 19 });
   }
 }
