@@ -128,7 +128,6 @@ node tools/play.mjs tests/act6.mjs --out=shots/a6 --query=scene=R01 > /tmp/a6.lo
 2. **Real Windows check.** Unzip, run, play the first ten minutes and the ending, and check saves in `%APPDATA%`. Then
    update the status lines in this file, the README, `RELEASE_NOTES.md` and `docs/PACKAGING.md`.
 3. **Polish candidates:**
-   - The Concourse floor still reads fairly plain.
    - The station canopy grid is busy over the train at Graybridge and Linden. It eases to 45% when you look into the
      train; consider an art pass.
    - Add more incidental crowd figures at Linden. Only audio carries the crowd right now.
