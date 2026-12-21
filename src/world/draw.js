@@ -246,7 +246,7 @@ export function collectActor(dl, world, a, cam) {
   // carried lantern: a warm omni pool at hand height, with a gentle flame flicker
   if (a.lantern && a.lantern.on !== false) {
     const side = a.dir === 'left' ? -5 : 5, fl = 1 + Math.sin(world.time * 11 + a.x * 0.1) * 0.04 + Math.sin(world.time * 23) * 0.03;
-    dl.light({ x: wx + side, y: wy + 1, z: 10, r: a.lantern.r ?? 110, c: a.lantern.c ?? [1.0, 0.68, 0.36], i: (a.lantern.i ?? 1.5) * fl, haze: 0.4, shadow: false }, cam);   // unshadowed: from hand height the carrier's own occluder threw long stepped wedges across the ground
+    dl.light({ x: wx + side, y: wy + 1, z: 10, r: a.lantern.r ?? 110, c: a.lantern.c ?? [1.0, 0.68, 0.36], i: (a.lantern.i ?? 1.5) * fl, haze: a.lantern.haze ?? 0.4, shadow: false }, cam);   // unshadowed: from hand height the carrier's own occluder threw long stepped wedges across the ground
     dl.put('prop.lantern', Math.round(wx + side), Math.round(wy + 1), cam, { sort: wy + 0.6, emis: 1.6, ay: 19 });
   }
 }
