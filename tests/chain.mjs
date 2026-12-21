@@ -180,7 +180,7 @@ export default async (api) => {
       if (o.choice) { chose = o.first; note.push(chose ? `chose "${chose}"` : 'choice: first option'); await api.press('KeyE'); continue; }
       if (chose !== null && o.cap && !capShot) { await api.step(20); await api.page.screenshot({ path: path.join(ALL, `detour_${tag}_2talk.png`) }); capShot = true; continue; }
       if (o.card) { await api.press('KeyE'); continue; }   // the reading time is added in the Length section
-      if (await free(locks0)) break;
+      if (await free(locks0)) { await api.step(20); if (await free(locks0)) break; }   // a line can follow a card a moment later
       await api.step(30);
     }
     await check();
