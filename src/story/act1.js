@@ -97,7 +97,19 @@ const E01 = {
     t.doors['door.A.E'].locked = true;
     // other seats: nobody
     let empties = 0;
-    for (const [sx, sy] of [[48, 57], [185, 18], [225, 57], [168, 57]]) g.addInteract({ id: 'empty' + sx, parent: 'main', x: sx, y: sy < 30 ? 32 : 42, r: 10, z: 18, label: 'Empty seat', enabled: inE, act: (g) => { empties++; g.bark('Eli', ['There was someone here.', 'Their bag is gone too.', 'Everyone got off? Where?', 'Nobody.'][Math.min(3, empties - 1)]); } });
+    // each seat keeps one thing its passenger had; what Eli makes of it depends on whether they spoke
+    const met = (g.choices.met || {});
+    const finds = {
+      48: () => g.card('A HOSPITAL PASS', ['On a lanyard, tucked down the side of the seat.', '', 'WARD 6   NIGHT STAFF', '', met.p2 ? '"Wake me at Fenwick." Nobody woke her. Nobody was here to.' : 'Whoever sat here would not get far without it.'], { paper: true }),
+      185: () => g.card('THE EVENING POST, FOLDED TO THE CROSSWORD', ['14 across: "A place between two others" (7).', '', 'Filled in, in pencil, in careful capitals:', '', 'L I M I N A L', '', met.p3 ? 'He said he would have it by Linden.' : 'The rest of the grid is empty.'], { paper: true }),
+      168: () => g.card('A SKETCHBOOK, OPEN', ['Coach A in soft pencil, rain drawn as long slanting strokes on the windows.', 'Every seat is filled in: a nurse, an old man with a newspaper, someone asleep across the aisle.', '', 'And at the third table, by the window: a boy, asleep.', '', met.p4 ? '"You will be. Everyone is, on this line."' : 'The drawing is very good. It is also, somehow, of now.'], { paper: true }),
+      225: () => g.bark('Eli', met.p5 ? 'His ticket. It finally fell out. Linden. He was going the whole way.' : 'A ticket on the floor. Graybridge to Linden.'),
+    };
+    for (const [sx, sy] of [[48, 57], [185, 18], [225, 57], [168, 57]]) g.addInteract({ id: 'empty' + sx, parent: 'main', x: sx, y: sy < 30 ? 32 : 42, r: 10, z: 18, label: 'Empty seat', enabled: inE, act: (g) => {
+      const first = ++empties === 1;
+      if (first) g.bark('Eli', 'There was someone here. There was someone in every one of these.');
+      g.director.run('find' + sx, (function* () { if (first) yield 1.6; finds[sx](); })());
+    } });
     // emergency cabinet (south wall, east end): flashlight
     t.power.indicator = 1;
     let gotLight = false;

@@ -220,16 +220,20 @@ const P03 = {
     g.addInteract({ id: 'stand', parent: 'main', x: SEAT.x + 2, y: 24, r: 10, z: 20, label: () => (p.seated ? 'Stand up' : 'Sit (seat 23)'), priority: 2, act: () => { if (p.seated) { standPlayer(g); g.release(); } else { seatPlayer(g); g.focusOn(SEAT_SHOT, { speed: 1.2 }); } } });
     g.addInteract({ id: 'paper', parent: 'main', x: 113, y: 24, r: 10, z: 22, label: 'Read the paper', enabled: () => p.seated, act: (g) => g.card('THE GRAYBRIDGE EVENING POST', ['RAIN TO CONTINUE THROUGH THE WEEKEND', '', 'Line works postponed again; commuters told to "allow extra time".', '', 'Crossword, 14 across: "A place between two others" (7).'], { paper: true }) });
     g.addInteract({ id: 'cup', parent: 'main', x: 118, y: 22, r: 8, z: 22, label: 'Tea', enabled: () => p.seated, act: (g) => g.bark('Eli', 'Still too hot.') });
+    // the other passengers: small, ordinary conversations, all optional. What Eli learns here is what he finds
+    // left on their seats when he wakes in the empty carriage.
+    ridePassengerTalks(g);
     // phone time advances with the ordinary ride
     let lookT = 0;
     while (true) {
       const k = Math.floor((t.x - 900) / 2600);
       w.phoneTime = `19:${String(Math.min(59, 43 + k * 2)).padStart(2, '0')}`;
-      if (!p.seated) { lookT += 1 / 60; if (lookT > 24) g.setObjective('Return to your seat', ['Seat 23 is the window seat at the third table.']); }
+      if (!p.seated && !g.locks.size) { lookT += 1 / 60; if (lookT > 75) g.setObjective('Return to your seat', ['Seat 23 is the window seat at the third table.']); }
       if (p.seated && t.x > 7200) break;
       yield null;
     }
     g.removeInteract('stand'); g.removeInteract('paper'); g.removeInteract('cup');
+    for (const id of ['talk.p2', 'talk.p3', 'talk.p4', 'talk.p5']) g.removeInteract(id);
     g.clearObjective();
     // drowsiness: head against the window, breathing slows, camera drifts closer
     g.director.directed++;
@@ -252,5 +256,52 @@ const P03 = {
     g.director.directed--;
   },
 };
+
+// P03: the people in coach A. Each talk runs once in full; afterwards a short line. Choices are remembered
+// (g.choices.met) so the empty carriage can answer them.
+function ridePassengerTalks(g) {
+  const p = g.player;
+  g.choices.met = g.choices.met || {};
+  const met = g.choices.met;
+  const talk = (id, x, y, label, lines, again) => g.addInteract({
+    id: 'talk.' + id, parent: 'main', x, y, r: 16, z: 26, label, enabled: () => !p.seated && !g.locks.size,
+    act: (g) => g.director.run('talk.' + id, (function* () {
+      const a = actor(g, id); g.lock('talk');
+      if (a) faceTo(a, p.x, p.y); faceTo(p, a ? a.x : x, a ? a.y : y);
+      if (met[id]) yield* again(g); else { met[id] = true; yield* lines(g); }
+      g.unlock('talk');
+    })()),
+  });
+  // p2: a nurse going home from a late shift
+  talk('p2', 48, 40, 'Talk', function* (g) {
+    yield* g.say('Nurse', 'You look like you\'re off somewhere nice.');
+    yield* g.say('Eli', 'My grandpa\'s. Linden. He\'ll be at the station with an umbrella he won\'t use.');
+    yield* g.say('Nurse', 'Twelve hours on the ward. I\'ll be asleep before Fenwick.', { gap: 0.3 });
+    yield* g.say('Nurse', 'If I start snoring, kick my bag. Gently.');
+  }, function* (g) { yield* g.say('Nurse', 'Fenwick. Wake me at Fenwick.'); });
+  // p3: an old man and the crossword; 14 across is the one he can't get
+  talk('p3', 185, 34, 'Talk', function* (g) {
+    yield* g.say('Old man', 'Fourteen across. "A place between two others." Seven letters.');
+    const c = yield* g.choose(['"Halfway"?', '"Midpoint"?', 'No idea, sorry.']);
+    if (c === 0) yield* g.say('Old man', 'Seven letters, I said. Halfway\'s seven... no. Doesn\'t cross with "lamp".');
+    else if (c === 1) yield* g.say('Old man', 'That\'s eight. You young people and your extra letters.');
+    else yield* g.say('Old man', 'Nor have I. Forty years of these and one word gets me every time.');
+    yield* g.say('Old man', 'I\'ll have it by Linden. I always do.', { gap: 0.3 });
+    g.choices.crossword = c;
+  }, function* (g) { yield* g.say('Old man', 'Still seven letters. Still between two others.'); });
+  // p4: a student drawing the carriage, rain on the window
+  talk('p4', 168, 40, 'Talk', function* (g) {
+    yield* g.say('Student', 'Don\'t move. You\'re in it.');
+    yield* g.say('Eli', 'In what?');
+    yield* g.say('Student', 'The drawing. Coach A, everyone, the rain. You were asleep in it a second ago, so I drew you asleep.');
+    yield* g.say('Eli', 'I wasn\'t asleep.');
+    yield* g.say('Student', 'You will be. Everyone is, on this line.', { gap: 0.3 });
+  }, function* (g) { yield* g.say('Student', 'Nearly done. Sit back down, you\'re ruining the composition.'); });
+  // p5: asleep. Nothing to say; a ticket half out of his pocket
+  talk('p5', 225, 40, 'Look', function* (g) {
+    yield* g.say('Eli', 'Fast asleep. His ticket\'s about to fall out.', { gap: 0.2 });
+    yield* g.say('Eli', 'Linden too. At least someone else is going the whole way.');
+  }, function* (g) { yield* g.say('Eli', 'Still asleep. Lucky.'); });
+}
 
 export const SCENES = { P01, P02, P03 };
