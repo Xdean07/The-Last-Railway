@@ -56,6 +56,11 @@ function ashExtras(g, loc) {
     } else yield* eli(g, 'Same message. Not yet connected.');
     g.unlock('payphone');
   })()) });
+  // the waiting-room wall by the payphone: tally marks (seen here, Eli can ask Mara about them in J02)
+  if (loc.tallies) g.addInteract({ id: 'af.tallies', x: loc.tallies.x, y: loc.tallies.y, r: 18, z: 20, label: 'Marks on the wall', act: (g) => {
+    g.choices = { ...(g.choices || {}), tallies: true };
+    g.bark('Eli', "Tally marks. Hundreds of them. Someone's been counting something.");
+  } });
   g.addInteract({ id: 'af.umbrella', x: loc.umbrella.x, y: loc.umbrella.y, r: 22, z: 14, label: 'Umbrella', act: (g) => g.bark('Eli', "A black umbrella, folded, bone dry. Grandpa's got one just like it. He never opens his either.") });
   g.addInteract({ id: 'af.notice', x: loc.notice.x, y: loc.notice.y, r: 22, z: 24, label: 'Notice case', act: (g) => g.card('NOTICES', ['Passengers are reminded that the times shown are times of departure.', 'Arrival cannot be guaranteed.', '', 'LOST PROPERTY', 'One (1) minute, mislaid between 20:16 and 20:17.', 'If found, please hand it in at the booking office.']) });
   g.addInteract({ id: 'af.clock', x: loc.clockAnchor.x, y: loc.clockAnchor.y + 30, r: 18, z: 40, label: 'Clock', act: (g) => g.bark('Eli', '20:16. The second hand gets to the top, and the minute just... doesn\'t.') });
@@ -133,6 +138,15 @@ const J02 = {
     yield* mara(g, 'Right. Another one, then.');
     yield* eli(g, 'Another what?');
     yield* mara(g, 'I got on a train. Fell asleep. Woke up here. Took different trains, came back to a place with a different name. Lost track of the days.');
+    if (g.choices?.tallies) {
+      // only if Eli looked at the waiting-room wall in J01
+      const t = yield* g.choose(['"The marks on the waiting-room wall. Are they yours?"', 'Let it go.']);
+      if (t === 0) {
+        g.choices.tallyAsked = true;
+        yield* eli(g, 'The marks on the waiting-room wall. Are they yours?');
+        yield* mara(g, '...I stopped at a hundred. It seemed rude to keep going.', { gap: 0.6 });
+      }
+    }
     // she digs in her bag for a battery for the radio; a folded drawing comes out with it
     m.dir = 'down'; m.pose = 'operate';
     yield 1.0;
