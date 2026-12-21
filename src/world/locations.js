@@ -395,11 +395,13 @@ export function buildConcourse(x0) {
   L.console = { x: x0 + 494, y: 230 };
   L.light(x0 + 494, 240, 22, 60, [1.0, 0.8, 0.5], 0.9, { haze: 0.1 });
   for (const bxx of [x0 + 260, x0 + 1160, x0 + 1460, x0 + 1960]) { L.prop('cc.bench', bxx, 330); L.block(bxx, 322, 40, 8, 10); }
-  L.prop('sign.concourse', x0 + 560, 150, { ay: 11 + 36 });
-  L.prop('sign.plat4', x0 + 300, 140, { ay: 11 + 26 });
+  // the hanging signs sit in the gaps between the north column row (columns at x0+290, 440, 590, 740), so no column
+  // stands in front of a sign's lettering (flagged art-thread placement)
+  L.prop('sign.concourse', x0 + 490, 150, { ay: 11 + 36 });
+  L.prop('sign.plat4', x0 + 330, 140, { ay: 11 + 26 });
   L.prop('sign.plat5', L.maraRear + 300, -44, { ay: 11 + 26 });
   // destination indicators (blank until the routes are set)
-  L.prop((w) => (w.flags.ccSet ? 'cc.dest.linden' : 'cc.dest.blank'), x0 + 640, 130, { ay: 11 + 34, emis: 1.2 });
+  L.prop((w) => (w.flags.ccSet ? 'cc.dest.linden' : 'cc.dest.blank'), x0 + 622, 130, { ay: 11 + 34, emis: 1.2 });
   L.prop((w) => (w.flags.ccSet ? 'cc.dest.halewood' : 'cc.dest.blank'), L.maraRear + 520, -44, { ay: 11 + 34, emis: 1.2 });
   // successive signals ahead of both trains: they clear one after another once the routes are set
   L.signalX = L.maraRear + 860;

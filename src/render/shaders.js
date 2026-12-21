@@ -273,8 +273,11 @@ void main(){
     // vertical streak reflection of emitters above this wet pixel
     vec3 r = vec3(0.); float wsum = 0.;
     float px = 1.0/u_screen.y;
+    // the taps start at a per-pixel jittered offset: evenly spaced, they print stacked copies of a sign's lettering
+    // down the floor; jittered, the copies dissolve into one soft dithered streak (same tap count)
+    float rj = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     for (int k=1;k<=10;k++){
-      float dd = float(k)*3.0;
+      float dd = (float(k) - rj)*3.0;
       float rip = (vnoise(vec2((v_uv.x*u_screen.x+u_cam.x)*0.35, ((1.0-v_uv.y)*u_screen.y+u_cam.y)*0.9 + u_time*3.0))-0.5)*2.0;
       vec2 uv2 = v_uv + vec2(rip/u_screen.x, dd*px);
       float w = exp(-dd*0.05);
