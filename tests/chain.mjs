@@ -21,14 +21,6 @@ const ACTS = [
   ['Prologue', prologue, 'P01', 'E01'], ['Act 1', act1, 'E01', 'J01'], ['Act 2', act2, 'J01', 'C01'], ['Act 3', act3, 'C01', 'L01'],
   ['Act 4', act4, 'L01', 'F01'], ['Act 5', act5, 'F01', 'R01'], ['Act 6', act6, 'R01', 'title'],
 ];
-// Stitching: where a checkpoint start and the run-through leave the player in different places, a short
-// walk joins one act's last step to the next act's first. This is test glue, not a game workaround: J01's
-// setup puts the player at the vestibule (688, 52) on a checkpoint start, but arriving from act 1 they are
-// still at the cab desk (784, 31), and act 2's first diagonal walk to (688, 60) catches the corridor corner.
-// A player just walks along the corridor first, so the chain does too.
-const BRIDGES = {
-  'Act 2': [{ parent: 'main', x: 784, y: 36 }, { parent: 'main', x: 688, y: 36 }],
-};
 const SHOT_AFTER = 3; // game seconds into a scene before its screenshot is taken
 
 const argOut = process.argv.find((a) => a.startsWith('--out='));
@@ -51,15 +43,32 @@ export default async (api) => {
     let id = w.id;
     if (id === 'title' && scenes.size > 1) id = 'title (after)';
     const e = entry(id);
-    if (cur !== id) { if (cur) { const prev = scenes.get(cur); prev.wall1 = Date.now(); if (!prev.shot && prev.lastActShot) prev.shot = prev.lastActShot; } cur = id; e.enteredAt ??= w.simTime; e.wall0 = Math.min(e.wall0, Date.now()); console.log(`[chain] ${act}: now in ${id} (${((Date.now() - t0) / 1000).toFixed(0)}s wall)`); }
+    if (cur !== id) {
+      // act boundary (P->E, E->J, ...): snapshot the transient state on entry and again 5 s in, to spot leaks
+      if (cur && /^[PEJCLFR]\d\d$/.test(cur) && /^[PEJCLFR]\d\d$/.test(id) && cur[0] !== id[0]) { e.leak = { from: cur, entry: await snap(), later: null }; e.leakAt = w.simTime + 5; }
+      if (cur) { const prev = scenes.get(cur); prev.wall1 = Date.now(); if (!prev.shot && prev.lastActShot) prev.shot = prev.lastActShot; } cur = id; e.enteredAt ??= w.simTime; e.wall0 = Math.min(e.wall0, Date.now()); console.log(`[chain] ${act}: now in ${id} (${((Date.now() - t0) / 1000).toFixed(0)}s wall)`); }
     e.wall1 = Date.now();
     while (nErr < api.errors.length) e.errors.push(api.errors[nErr++]);
+    if (e.leak && !e.leak.later && w.simTime >= e.leakAt) e.leak.later = await snap();
     if (!e.shot && w.simTime - e.enteredAt >= SHOT_AFTER) {
       e.shot = `${id.replace(/[^\w]+/g, '_')}.png`;
       await api.page.screenshot({ path: path.join(OUT, e.shot) });
     }
   };
   const S = () => api.state();
+  // everything resetForScene() would clear, plus music and wheel mode, as plain values
+  const snap = () => api.page.evaluate(() => {
+    const g = window.__game, ov = g.overlay, eng = g.audio?.engine;
+    const fn = (f) => (f ? String(f).replace(/\s+/g, ' ').slice(0, 70) : null);
+    return {
+      scene: g.sceneId, t: +g.simTime.toFixed(1), crowd: g.crowd || 0, survival: g.survival ? +g.survival.warmth.toFixed(2) : null,
+      extraDraw: fn(g.extraDraw), extraColliders: g.extraColliders ? g.extraColliders.length ?? 1 : null, onTick: fn(g.onTick), sceneTick: fn(g.sceneTick),
+      locks: [...g.locks], caption: ov.caption?.text?.slice(0, 40) || null, card: ov.card?.title || null, panel: ov.panel?.title || (ov.panel ? 'panel' : null), choice: !!ov.choice, phone: !!ov.phone,
+      phoneForced: !!g.phoneForced, phoneAllowed: g.phoneAllowed !== false, camShot: !!g.cam.shot, noSprint: !!g.noSprint, forceInside: g.forceInside ?? null, flashMul: g.flashMul ?? 1,
+      heaterHum: g.heaterHum || 0, radioStatic: g.radioStatic || 0, holeR: g.holeR ?? null, inv: [...(g.inv || [])], flags: Object.keys(g.flags || {}),
+      interactables: g.interactables.map((i) => i.id), music: eng?._cueId ?? null, wheel: eng?.wheelMode ?? null, env: g.envName || null,
+    };
+  });
   // the act scripts' api: the same calls, watched
   const wrap = {
     ...api,
@@ -78,17 +87,62 @@ export default async (api) => {
       if (!ok) { const st = await S(); console.log('TIMEOUT waiting for', cond.toString().slice(0, 120), JSON.stringify(st)); scenes.get(cur).waits.push({ cond: cond.toString().slice(0, 160), state: st }); }
       return ok;
     },
-    // a walk that can't arrive gives up after ~80 game seconds per point instead of ~5 minutes
+    // Like api.walk (same steering, same 6-tick steps), but it behaves like a player when the scene takes over:
+    // it lets go of the keys when a card or a choice opens, or when a new lock holds for 2 s (a cutscene), and
+    // the act carries on from there. A walk that simply can't arrive gives up after ~80 game seconds per point.
     async walk(points, max = 2400) {
-      const ok = await api.walk(points, Math.min(max, 600)); await check();
-      if (!ok) { const st = await S(); scenes.get(cur).walks.push({ points, state: st }); }
-      return ok;
+      const r = await api.page.evaluate(async ({ points, max }) => {
+        const g = window.__game, inp = g.input, keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+        const locks0 = new Set(g.locks); let held = 0;
+        const release = () => { for (const k of keys) inp.virtual.delete(k); };
+        for (const pt of points) {
+          let ok = false;
+          for (let i = 0; i < max && !ok; i += 6) {
+            for (let k = 0; k < 8; k++) {
+              if (g.overlay.card || g.overlay.choice) { release(); return { ok: false, why: 'card or choice opened' }; }
+              held = [...g.locks].some((l) => !locks0.has(l)) ? held + 6 : 0;
+              if (held >= 120) { release(); return { ok: false, why: `cutscene lock (${[...g.locks].join(',')})` }; }
+              if (window.__walkStep(pt)) { ok = true; break; }
+              window.__stepNR(6);
+            }
+            await null;
+          }
+          release(); window.__step(0);
+          if (!ok) return { ok: false, why: 'did not arrive', pt };
+        }
+        return { ok: true };
+      }, { points, max: Math.min(max, 600) });
+      await check();
+      if (!r.ok) {
+        const st = await S();
+        if (r.why === 'did not arrive') { console.log('WALK FAILED to', JSON.stringify(r.pt), JSON.stringify(st)); scenes.get(cur).walks.push({ points, state: st }); }
+        else { console.log(`[chain] walk handed over (${r.why})`); scenes.get(cur).handovers = (scenes.get(cur).handovers || 0) + 1; }
+      }
+      return r.ok;
     },
     shot: async (name) => { await api.step(0); await api.page.screenshot({ path: path.join(ALL, `${name}.png`) }); scenes.get(cur).lastActShot = `all/${name}.png`; await check(); },
     tp: async (...a) => { const r = await api.tp(...a); await check(); return r; },
     face: (d) => api.face(d),
     hold: (c, o) => api.hold(c, o),
   };
+  // ---- length probes: every caption, card and panel shown, every interactable added and used, per scene
+  await api.page.evaluate(() => {
+    const g = window.__game, L = window.__len = {};
+    const B = () => { const k = g.sceneId || g.mode; return L[k] || (L[k] = { captions: [], cards: [], panels: [], seen: {}, used: {} }); };
+    const say = g.say; g.say = function* (speaker, text, opts) { B().captions.push([speaker || '', String(text).length]); return yield* say.call(this, speaker, text, opts); };
+    const ov = g.overlay; let card = ov.card, panel = ov.panel;
+    Object.defineProperty(ov, 'card', { configurable: true, get: () => card, set: (v) => { if (v && v !== card) B().cards.push([v.title || '', (v.body || []).join(' ').length]); card = v; } });
+    Object.defineProperty(ov, 'panel', { configurable: true, get: () => panel, set: (v) => { if (v && v !== panel) B().panels.push(v.title || v.constructor?.name || 'panel'); panel = v; } });
+    const add = g.addInteract.bind(g);
+    g.addInteract = (it) => {
+      let label = it.label; try { if (typeof label === 'function') label = label(g); } catch (e) { label = '?'; }
+      const b = B(); if (!b.seen[it.id]) b.seen[it.id] = String(label ?? it.id);
+      if (typeof it.act === 'function' && !it.act.__len) { const a = it.act; it.act = function (...x) { B().used[it.id] = 1; window.__lenUsed[it.id] = 1; return a.apply(this, x); }; it.act.__len = true; }
+      return add(it);
+    };
+    window.__lenUsed = {};
+  });
+
   // ---- title -> New journey
   act = 'Title';
   await wrap.step(90);
@@ -104,7 +158,6 @@ export default async (api) => {
       try { await jump(api, from); } catch (e) { issues.push({ act: name, what: `jump to ${from} failed: ${e.message}`, state: await S() }); }
       await check();
     }
-    if (BRIDGES[name]) { const ok = await wrap.walk(BRIDGES[name]); console.log(`[chain] bridge into ${name}: ${ok ? 'ok' : 'FAILED'}`); }
     const a0 = Date.now();
     try { await fn(wrap); } catch (e) { issues.push({ act: name, what: `script error: ${e.message}`, state: await S() }); }
     const end = (await where()).id;
@@ -123,8 +176,9 @@ export default async (api) => {
   }) : {};
   const total = (Date.now() - t0) / 1000;
   const rows = [...scenes.values()].map((e) => ({ ...e, wall: (e.wall1 - e.wall0) / 1000, perf: perf[e.id] || null }));
-  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ total, issues, scenes: rows, perf }, null, 1));
-  fs.writeFileSync(path.join(OUT, 'report.md'), report(rows, issues, total, perfOn));
+  const len = await api.eval(() => ({ scenes: window.__len, used: window.__lenUsed }));
+  fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ total, issues, scenes: rows, perf, len }, null, 1));
+  fs.writeFileSync(path.join(OUT, 'report.md'), report(rows, issues, total, perfOn) + '\n' + lengthReport(rows, len) + '\n' + leakReport(rows));
   const bad = issues.length + rows.reduce((n, r) => n + r.errors.length + r.walks.length + r.waits.length, 0);
   console.log(`[chain] ${rows.length} scenes, ${issues.length} chain issues, ${bad} problems in all, ${total.toFixed(0)}s wall`);
 };
@@ -144,7 +198,7 @@ const f0 = (v) => (v == null ? '-' : Math.round(v));
 export function report(rows, issues, total, perfOn) {
   const L = [];
   L.push('# Full chain playthrough', '');
-  L.push(`One continuous run from the title through New journey, P01 to R03, the credits and back to the title, stitched from tests/prologue.mjs and tests/act1-6.mjs with their waits, plus one bridging walk into act 2 (see tests/chain.mjs, BRIDGES). Total wall time ${(total / 60).toFixed(1)} min.`, '');
+  L.push(`One continuous run from the title through New journey, P01 to R03, the credits and back to the title, stitched from tests/prologue.mjs and tests/act1-6.mjs with their waits. Total wall time ${(total / 60).toFixed(1)} min.`, '');
   const probs = rows.reduce((n, r) => n + r.errors.length + r.walks.length + r.waits.length, 0);
   L.push(`**Result:** ${issues.length ? `${issues.length} chain break(s)` : 'no chain breaks'}, ${rows.reduce((n, r) => n + r.errors.length, 0)} page errors, ${rows.reduce((n, r) => n + r.walks.length, 0)} walk failures, ${rows.reduce((n, r) => n + r.waits.length, 0)} wait timeouts (${probs + issues.length} problems in all).`, '');
   if (perfOn) {
@@ -154,9 +208,10 @@ export function report(rows, issues, total, perfOn) {
   L.push('|---|---|---:|---:|---|---|---|---|---|---|---|---|---|');
   for (const r of rows) {
     const p = r.perf, pr = [r.errors.length && `${r.errors.length} errors`, r.walks.length && `${r.walks.length} walk`, r.waits.length && `${r.waits.length} wait`].filter(Boolean).join(', ') || 'none';
+    const ho = r.handovers ? ` (${r.handovers} walk handed over to the scene)` : '';
     const mm = (s, f = f1) => (s ? `${f(s.mean)} / ${f(s.p95)}` : '-');
     const ds = (s) => (s ? `${f0(s.mean)} / ${f0(s.max)}` : '-');
-    L.push(`| ${r.id} | ${r.act} | ${p ? (p.ticks / 60).toFixed(0) : '-'} | ${r.wall.toFixed(0)} | ${mm(p?.upd, f2)} | ${mm(p?.frame)} | ${mm(p?.rjs)} | ${mm(p?.rgl)} | ${ds(p?.sprites)} | ${ds(p?.lights)} | ${ds(p?.occ)} | ${ds(p?.fx)} | ${pr} |`);
+    L.push(`| ${r.id} | ${r.act} | ${p ? (p.ticks / 60).toFixed(0) : '-'} | ${r.wall.toFixed(0)} | ${mm(p?.upd, f2)} | ${mm(p?.frame)} | ${mm(p?.rjs)} | ${mm(p?.rgl)} | ${ds(p?.sprites)} | ${ds(p?.lights)} | ${ds(p?.occ)} | ${ds(p?.fx)} | ${pr}${ho} |`);
   }
   L.push('');
   if (issues.length) {
@@ -175,7 +230,68 @@ export function report(rows, issues, total, perfOn) {
       L.push('');
     }
   }
-  L.push('## Screenshots', '', `One per scene, ${SHOT_AFTER} game seconds in (or, for a scene the script passes through faster, the act script's last screenshot in it). Every screenshot the act scripts take is in all/.`, '');
+  L.push('## Screenshots', '', `One per scene, at the first check at least ${SHOT_AFTER} game seconds in (checks fall between script steps, so after a long walk it can be later). For a scene the script passes through faster, it is the act script's last screenshot in that scene. Every screenshot the act scripts take is in all/.`, '');
   for (const r of rows) if (r.shot) L.push(`### ${r.id}`, '', `![${r.id}](${r.shot})`, '');
+  return L.join('\n');
+}
+
+// ---- Length: scripted game time per act, and an estimate of real play time.
+// The golden path already contains every blocking caption at the auto-advance pace (on by default; the script
+// never skips them), so captions are shown for reference but not added again. Added on top:
+//   cards: the script closes them at once; a player reads them at the caption pace, max(1.6, chars/15 + 0.8) s
+//   panels (puzzles, maps, logs, desks): a modest 15 s each to look and think
+//   optional interactables (added in the scene, never used anywhere in the run): 8 s each to walk over and look
+export const READ = (chars) => Math.max(1.6, chars / 15 + 0.8);
+export const PANEL_S = 15, EXPLORE_S = 8;
+// the end credits are a panel the script speeds through (it holds interact: 4x); a player watches 62 s of scroll
+const CREDITS_EXTRA = 62 * (1 - 1 / 4);
+const ACT_OF = { P: 'Prologue', E: 'Act 1', J: 'Act 2', C: 'Act 3', L: 'Act 4', F: 'Act 5', R: 'Act 6' };
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+export function lengthReport(rows, len) {
+  const L = ['## Length', ''];
+  L.push(`Scripted game time is what the golden path takes in game seconds. It already includes every blocking caption at the default auto-advance pace (\`max(1.6, chars / 15 + 0.8)\` s plus a 0.25 s gap, from \`Game.say\`), so captions are listed for reference and not added again. The estimate adds what the script skips: reading each card at the same pace (the script closes cards at once), ${PANEL_S} s for each panel (puzzle, map, log, desk), the ${CREDITS_EXTRA.toFixed(1)} s of end credits the script skips by holding interact (4x), and ${EXPLORE_S} s for each optional interactable (never used anywhere in the run; counted once per act, in the scene where it first appears). It doesn't add time for wrong puzzle answers, getting lost, or pausing.`, '');
+  const sc = len?.scenes || {}, used = len?.used || {};
+  const per = [], counted = new Set(); // an optional interactable counts once per act, where it first appears
+  for (const r of rows) {
+    const k = r.id; if (!/^[PEJCLFR]\d\d$/.test(k)) continue;
+    const b = sc[k] || { captions: [], cards: [], panels: [], seen: {} };
+    const game = r.perf ? r.perf.ticks / 60 : 0;
+    const capS = b.captions.reduce((t, [, n]) => t + READ(n) + 0.25, 0);
+    const cardS = b.cards.reduce((t, [, n]) => t + READ(n), 0);
+    const optional = Object.entries(b.seen).filter(([id]) => !used[id] && !counted.has(k[0] + id));
+    for (const [id] of optional) counted.add(k[0] + id);
+    const nCred = b.panels.filter((t) => t === 'CREDITS').length;
+    const est = game + cardS + (b.panels.length - nCred) * PANEL_S + nCred * CREDITS_EXTRA + optional.length * EXPLORE_S;
+    per.push({ k, act: ACT_OF[k[0]], game, caps: b.captions.length, capS, cards: b.cards.length, cardS, panels: b.panels, optional, est, clean: !r.waits.length && !r.walks.length });
+  }
+  L.push('### Per act', '', '| Act | Scripted game time | Estimated play time |', '|---|---:|---:|');
+  let tg = 0, te = 0;
+  for (const a of Object.values(ACT_OF)) {
+    const ps = per.filter((p) => p.act === a); if (!ps.length) continue;
+    const g = ps.reduce((t, p) => t + p.game, 0), e = ps.reduce((t, p) => t + p.est, 0); tg += g; te += e;
+    L.push(`| ${a} (${ps.map((p) => p.k).join(', ')}) | ${mmss(g)} | ${mmss(e)} |`);
+  }
+  L.push(`| **Whole game** | **${mmss(tg)}** | **${mmss(te)}** |`, '');
+  L.push('### Per scene', '', '| Scene | Scripted | Captions (count, reading s, already in scripted) | Cards (count, +reading s) | Panels (+15 s each; credits +46.5 s) | Optional interactables (+8 s each) | Estimate |', '|---|---:|---|---|---|---|---:|');
+  for (const p of per) {
+    L.push(`| ${p.k}${p.clean ? '' : ' (script stalled here: time inflated, see above)'} | ${mmss(p.game)} | ${p.caps}, ${p.capS.toFixed(0)} s | ${p.cards}, +${p.cardS.toFixed(0)} s | ${p.panels.length ? p.panels.join('; ') : '-'} | ${p.optional.length ? p.optional.map(([id, l]) => `${l} (\`${id}\`)`).join('; ') : '-'} | ${mmss(p.est)} |`);
+  }
+  L.push('');
+  return L.join('\n');
+}
+
+// ---- Act hand-overs: transient state that is not at resetForScene()'s defaults 5 s into each act's first
+// scene (entry values in report.json). Some of it is the new scene's own doing; the report says which.
+const DEFAULTS = { crowd: 0, survival: null, extraDraw: null, extraColliders: null, onTick: null, locks: [], caption: null, card: null, panel: null, choice: false, phone: false, phoneForced: false, phoneAllowed: true, camShot: false, noSprint: false, forceInside: null, flashMul: 1, heaterHum: 0, radioStatic: 0, holeR: null, inv: [], flags: [] };
+export function leakReport(rows) {
+  const L = ['## Act hand-overs', '', 'Each act\'s first scene, 5 game seconds after the hand-over: every value that differs from what `resetForScene()` sets on a checkpoint start, plus the scene tick, music cue, wheel mode and interactables. Entry values are in report.json.', ''];
+  for (const r of rows) {
+    if (!r.leak) continue;
+    const v = r.leak.later || r.leak.entry, d = [];
+    for (const [k, def] of Object.entries(DEFAULTS)) if (JSON.stringify(v[k]) !== JSON.stringify(def)) d.push(`${k}: \`${JSON.stringify(v[k])}\``);
+    L.push(`### ${r.leak.from} → ${r.id}`, '');
+    L.push(`- non-default: ${d.length ? d.join('; ') : 'none'}`);
+    L.push(`- sceneTick: \`${v.sceneTick ?? 'null'}\``, `- music \`${v.music}\`, wheel mode \`${v.wheel}\`, env \`${v.env}\``, `- interactables: ${v.interactables.length ? v.interactables.map((i) => `\`${i}\``).join(', ') : 'none'}`, '');
+  }
   return L.join('\n');
 }
