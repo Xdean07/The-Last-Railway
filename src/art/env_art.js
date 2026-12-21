@@ -231,7 +231,12 @@ export function groundTiles(atlas) {
         let t = 0.62 + (hf(x, y) - 0.5) * 0.22 - gx * 0.22 - gy * 0.3 + (hash2(x, y, s + 1) - 0.5) * 0.03;
         // wind ripples (sastrugi) in patches: low ridges across the wind with a soft windward slope and a sharp
         // lee edge, wavering; integer ridge counts per tile keep them seamless
-        const patch = tfbm(wrap(x), wrap(y), 2, 720 + v, 2), ph = (x * 7 + y * 2) / T + (tfbm(wrap(x), wrap(y), 4, 730, 2) - 0.5) * 1.6;
+        // the ridge field is shared by all variants (so ripples run on across tile borders), set diagonal to the
+        // wind and warped; each variant adds its own patchiness, faded out toward the tile's edges, so neighbouring
+        // tiles don't repeat in columns
+        const ew = Math.min(1, Math.min(x, T - 1 - x, y, T - 1 - y) / 14);
+        const patch = tfbm(wrap(x), wrap(y), 2, 720, 2) * 0.3 + 0.28 + (tfbm(wrap(x), wrap(y), 3, 750 + v * 3, 2) - 0.5) * 1.6 * ew;
+        const ph = (x * 5 + y * 4) / T + (tfbm(wrap(x), wrap(y), 2, 730, 2) - 0.5) * 1.3 + (tfbm(wrap(x), wrap(y), 4, 740, 2) - 0.5) * 0.8;
         const saw = ph - Math.floor(ph), rip = Math.max(0, Math.min(1, (patch - 0.47) * 4));
         let rx = 0;
         if (rip > 0) { const lee = saw > 0.86; t += rip * (lee ? -0.07 : (saw - 0.43) * 0.08); rx = rip * (lee ? 0.5 : -0.15); }
