@@ -16,7 +16,7 @@ export default async (api) => {
   const f0 = await api.eval(() => window.__game.focus?.id);
   await api.shot('tl_00_prompt');
   if (f0 === 'af.tallies') { await api.press('KeyE'); await api.step(40); await api.shot('tl_01_look'); }
-  const seen = await api.eval(() => ({ tallies: !!window.__game.choices.tallies, line: window.__said.some((t) => t.startsWith('Tally marks. Hundreds')) }));
+  const seen = await api.eval(() => ({ tallies: !!window.__game.choices.tallies, line: window.__said.some((t) => t.startsWith('Tally marks, in fives')) }));
   await api.until(() => !window.__game.overlay.caption, 600);
   // on to Mara, as in tests/act2.mjs
   await api.walk([{ x: L + 600, y: 150 }, { x: L + 1176, y: 150 }, { x: L + 1176, y: 200 }, { x: L + 1170, y: 240 }]);
