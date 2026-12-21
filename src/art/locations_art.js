@@ -55,6 +55,10 @@ export function buildLocationArt(at) {
   at.add('cc.board', ccBoard());
   at.add('cc.arch', ccArch());
   at.add('cc.bench', ccBench());
+  // ground for the memory fragments in the remembered landscape
+  at.add('mem.ground.linden', E.fragmentGround(150, 38, 'platform', 31));
+  at.add('mem.ground.square', E.fragmentGround(112, 84, 'paving', 32));
+  at.add('mem.ground.busstop', E.fragmentGround(118, 34, 'pavement', 33));
   at.add('cc.lamp', ccLamp());
   at.add('cc.clock', ccClock());
   at.add('cc.band', ccBand());

@@ -61,6 +61,7 @@ function placeMemory(g, fromX) {
 }
 function addBusStop(g, busX) {
   const bus = new Loc('memory.bus', busX - 40, busX + 90, { y0: 80, y1: 140 });
+  bus.prop('mem.ground.busstop', busX - 28, 134, { layer: 'ground' });   // a strip of pavement and kerb under the stop
   bus.prop('sign.busstop', busX, 104, { ay: 11 + 30 }); bus.prop('cc.bench', busX + 20, 122);
   bus.light(busX + 40, 108, 34, 90, [0.85, 0.9, 1.0], 0.8, { haze: 0.15 });
   // Nell's drawing, life size: the two of them under the sign, green coat and yellow coat, facing out like a picture,
@@ -75,13 +76,13 @@ function addBusStop(g, busX) {
 // figure who has been waiting under every lamp along this line.
 function addLindenMemory(g, x) {
   const L = new Loc('memory.linden', x - 70, x + 70, { y0: 70, y1: 130 });
-  L.region(x - 72, 84, 144, 32, 't.platform');
+  L.prop('mem.ground.linden', x - 75, 120, { layer: 'ground' });   // a worn slab of platform, set into the grass
   L.prop('sign.lindenpost', x - 56, 98, { ay: 41 });
   L.prop('lamp.station', x + 30, 94); L.light(x + 30, 95, 40, 120, [1.0, 0.76, 0.46], 0.55, { haze: 0.12 });
   L.prop('bench', x + 48, 92);
   g.world.addLocation(L);
   const gp = spawn(g, 'mem.grandpa', 'grandpa', 'world', x, 104, { dir: 'left' });
-  gp.lantern = { on: true, r: 120, i: 1.7 };
+  gp.lantern = { on: true, r: 120, i: 1.15 };   // unshadowed now, so softer: at 1.7 the two figures beside it blew out
   spawn(g, 'mem.eli', 'eliYoung', 'world', x - 9, 106, { dir: 'left' });
   return x;
 }
