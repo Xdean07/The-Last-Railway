@@ -55,6 +55,8 @@ export function buildLocationArt(at) {
   at.add('cc.bench', ccBench());
   at.add('cc.lamp', ccLamp());
   at.add('cc.clock', ccClock());
+  at.add('cc.band', ccBand());
+  at.add('cc.medal', ccMedal());
   at.add('sign.concourse', E.sign('CONCOURSE', { bg: '#3a2c18', fg: '#ffe6b0', z: 40, lit: true }));
   at.add('sign.plat4', E.sign('4  L17  LINDEN', { bg: '#20262e', fg: '#f2c46a', z: 34, lit: true }));
   at.add('sign.plat5', E.sign('5  H06  HALEWOOD', { bg: '#20262e', fg: '#9ad0ff', z: 34, lit: true }));
@@ -737,5 +739,48 @@ export function ldBike() {
   px(sp, 9, 9, M(0.8), 9, MAT.METAL); line(9, 10, 11, 12, M(0.4));
   for (let x = 3; x < 7; x++) px(sp, x, 5, '#3a3a3a', 9, MAT.METAL);                                                // rear mudguard
   sp.anchor = { x: 11, y: 13 };
+  return sp;
+}
+
+// Floor inlay band: verde marble between two gilt fillets, 32x12, tiles along x.
+const VERDE = ['#0e1a16', '#142620', '#1c342c', '#26443a', '#33584a'];
+function ccBand() {
+  const sp = new Sprite(32, 12);
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 32; x++) {
+    let c, m = MAT.WET, ny = 0, h = 0;
+    if (y === 0 || y === 11) c = C('#141210');
+    else if (y === 1 || y === 10) { c = Gt(0.62 + (hash2(x, y, 4) - 0.5) * 0.15); m = MAT.METAL; ny = y === 1 ? -0.3 : 0.3; }
+    else {
+      const v = Math.abs(Math.sin(x * 0.21 + y * 0.6 + fbm(x * 0.2, y * 0.3, 2, 71) * 4));
+      c = ramp(VERDE, 0.45 + (fbm(x * 0.15, y * 0.2, 3, 72) - 0.5) * 0.4 + (v < 0.1 ? 0.35 : 0));
+      if (x === 0) c = shade(c, 0.6);   // joint between slabs
+    }
+    sp.set(x, y, c, h, m, 0, ny);
+  }
+  return sp;
+}
+// Compass-star medallion in the floor: gilt ring, eight-point star in verde and cream marble. 72x72.
+function ccMedal() {
+  const N = 72, cx = 35.5, cy = 35.5, sp = new Sprite(N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    if (r > 35.5) continue;
+    let c, m = MAT.WET;
+    if (r > 33.5) c = C('#141210');
+    else if (r > 31) { c = Gt(0.55 + (hash2(x, y, 9) - 0.5) * 0.15 + (dy < 0 ? 0.1 : -0.05)); m = MAT.METAL; }
+    else if (r > 29.5) c = C('#141210');
+    else {
+      // eight points: long ones on the axes, short ones on the diagonals
+      const seg = Math.PI / 4, idx = ((Math.round(a / seg) % 8) + 8) % 8, off = a - Math.round(a / seg) * seg;
+      const long = idx % 2 === 0, tip = long ? 28 : 19, d = Math.abs(off) / (seg / 2);
+      const reach = tip - (tip - 7) * Math.min(1, d);
+      if (r < reach) {
+        const half = off > 0;   // two-tone facets, lit on one side of each point
+        c = long ? Mb(half ? 0.85 : 0.62) : ramp(VERDE, half ? 0.7 : 0.45);
+        if (r < 3.2) { c = Gt(0.8); m = MAT.METAL; }
+      } else c = Mb(0.28 + (fbm(x * 0.12, y * 0.12, 3, 77) - 0.5) * 0.2);
+    }
+    sp.set(x, y, c, 0, m);
+  }
   return sp;
 }
