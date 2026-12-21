@@ -113,7 +113,7 @@ uniform sampler2D u_g; uniform sampler2D u_occ;
 uniform vec2 u_screen; uniform vec2 u_occSize; uniform float u_occM;
 uniform vec3 u_lp; uniform vec3 u_lc; uniform float u_lr;
 uniform vec4 u_cone; // dir.xy, cosOuter, cosInner (cosOuter<-1.5 => omni)
-uniform float u_steps; uniform float u_haze; uniform float u_shadow; uniform float u_hazeH; uniform float u_skip;
+uniform float u_steps; uniform float u_haze; uniform float u_shadow; uniform float u_hazeH; uniform float u_skip; uniform float u_core;
 layout(location=0) out vec4 o_l;
 layout(location=1) out vec4 o_h;
 
@@ -158,9 +158,11 @@ float shadowRay(vec3 p, vec3 l, float tStart, float steps){
 float atten(float d){
   // a hot core with a long inverse-square tail and a window with no plateau, so a pool has no visible rim: it
   // fades into the dark instead of ending like a disc laid on the ground
+  // the bright core has its own size (u_core, px), so widening a lamp's reach doesn't also widen its hot patch
   float x = clamp(d/u_lr, 0.0, 1.0);
   float w = 1.0 - x*x; w*=w;
-  return w / (1.0 + (d*d)/(u_lr*u_lr*0.18));
+  float k = d / max(u_core, 1.0);
+  return w / (1.0 + k*k);
 }
 float coneW(vec2 dir){
   if (u_cone.z < -1.5) return 1.0;
@@ -268,9 +270,11 @@ void main(){
   // world-stable drifting mist
   vec2 wp = vec2(v_uv.x*u_screen.x, (1.0-v_uv.y)*u_screen.y) + u_cam;
   float f = fbm(wp*0.012 + u_wind*u_time*0.02) * 0.65 + fbm(wp*0.03 - u_wind*u_time*0.035)*0.35;
-  c = mix(c, u_fogCol + H*0.3, clamp(u_fog*f, 0.0, 0.85));
-  // lit air: the haze is thicker and thinner where the mist drifts, so a lamp's veil moves and breaks up
-  c += H * (0.7 + 0.6*f);
+  // lit air only where there is air: the veil scales with the local mist density (thick and thin as it drifts), so a
+  // lamp's haze never sits as a bright disc over dark cloth in a clear room
+  float m = clamp(u_fog*f, 0.0, 0.85);
+  float density = 0.3 + 0.7*smoothstep(0.0, 0.3, m);
+  c = mix(c, u_fogCol, m) + H * density;
   o = vec4(c, 1.0);
 }`;
 

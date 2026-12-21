@@ -31,7 +31,7 @@ export class DrawList {
     if (k <= 0.001) return;
     const x = L.x + ox - cam.x, y = L.y + oy - cam.y;
     if (x < -L.r || x > cam.w + L.r || y < -L.r - 70 || y > cam.h + L.r) return;
-    this.lights.push({ x, y, z: L.z, r: L.r, c: L.c, i: (L.i ?? 1) * k, cone: L.cone, haze: L.haze, shadow: L.shadow, steps: L.steps, skip: L.skip });
+    this.lights.push({ x, y, z: L.z, r: L.r, c: L.c, i: (L.i ?? 1) * k, cone: L.cone, haze: L.haze, shadow: L.shadow, steps: L.steps, skip: L.skip, core: L.core });
   }
   occluder(O, cam, ox = 0, oy = 0) {
     this.occ.push({ x: O.x + ox - cam.x, y: O.y + oy - cam.y, w: O.w, h: O.h, top: O.top, lo: O.lo || 0, hi: O.hi || 0, round: O.round, vol: O.vol });

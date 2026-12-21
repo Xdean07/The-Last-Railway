@@ -248,6 +248,7 @@ export class Renderer {
       gl.uniform1f(pl.u.u_shadow, L.shadow === false ? 0 : 1);
       gl.uniform1f(pl.u.u_haze, q.haze ? (L.haze ?? 0) * (env.hazeMul ?? 1) : 0);
       gl.uniform1f(pl.u.u_skip, L.skip ?? 0);
+      gl.uniform1f(pl.u.u_core, L.core ?? r * 0.424);   // default matches the shipped falloff; set per fixture to tighten a hot spot
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       ln++;
     }
