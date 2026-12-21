@@ -4,6 +4,7 @@
   "description": "The Last Railway: a cinematic top-down pixel-art adventure.",
   "main": "index.js",
   "scripts": {
+    "script": "node tools/script-extract.mjs && node tools/continuity-check.mjs",
     "build": "node tools/build.mjs",
     "lab": "npx esbuild src/lab.js --bundle --outfile=build/lab.js --format=iife"
   },
