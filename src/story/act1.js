@@ -219,6 +219,14 @@ const E03 = {
       yield* g.say('Radio', '(static)', { color: 'radio', italic: true });
       g.radioStatic = 0; g.unlock('radio');
     })()) });
+    // optional: what the driver left behind
+    g.addInteract({ id: 'cab.log', parent: 'main', x: cab.x + 28, y: 20, r: 12, z: 18, label: "Driver's log", act: (g) => g.director.run('cab.log', (function* () {
+      g.lock('log');
+      yield* g.cardWait("DRIVER'S LOG  ·  L17", ['19:42  dep GRAYBRIDGE  plat 2   right time', '19:51  MARROW HILL', '20:03  FENWICK', '20:16', '', 'Nothing after it. The pencil is still in the spine.'], { paper: true });
+      yield* g.say('Eli', 'Twenty-sixteen. And then nothing.', { gap: 0.4 });
+      g.unlock('log');
+    })()) });
+    g.addInteract({ id: 'cab.cap', parent: 'main', x: cab.x + 12, y: 22, r: 12, z: 20, label: "Driver's cap", act: (g) => g.bark('Eli', "His cap's still on the hook. Still wet from the rain at Graybridge.") });
     let braking = false, doorsReleased = false;
     const openDesk = () => {
       g.overlay.panel = new CabPanel(g, {
@@ -253,7 +261,7 @@ const E03 = {
     g.facts.add('ashfield_stopped');
     g.setObjective('Release the doors', ['Use the driving desk again: DOORS.']);
     yield () => doorsReleased;
-    g.removeInteract('desk'); g.removeInteract('radio');
+    g.removeInteract('desk'); g.removeInteract('radio'); g.removeInteract('cab.log'); g.removeInteract('cab.cap');
     g.setDoorsS(true);
     g.setObjective('Find out where you are', ['The doors are open. Step out onto the platform.']);
     yield 0.5;
