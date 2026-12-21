@@ -328,7 +328,9 @@ export function buildConcourse(x0) {
     const cx = x0 - 160 + i * 150;
     L.prop('cc.column', cx, 180); L.block(cx, 170, 14, 10, 70);
     L.prop('cc.column', cx + 40, 420); L.block(cx + 40, 410, 14, 10, 70);
-    L.light(cx + 75, 290, 48, 150, [1.0, 0.72, 0.42], i % 3 === 1 ? 1.3 : 0.75, { haze: 0.2 });
+    const px_ = cx + 75 - x0;
+    if (!(px_ > 430 && px_ < 545) && !(px_ > 680 && px_ < 845)) L.prop('cc.pendant', cx + 75, 290);   // each warm pool hangs from a visible corona (not over the console desk or the board)
+    L.light(cx + 75, 290, 56, 150, [1.0, 0.72, 0.42], i % 3 === 1 ? 1.35 : 0.95, { haze: 0.2 });
   }
   // floor inlays: verde bands framing the walk between the column rows, compass medallions in the bright pools
   for (let x = x0 - 300; x < X1; x += 32) { L.decal('cc.band', x, 194); L.decal('cc.band', x, 398); }
