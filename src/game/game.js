@@ -306,8 +306,8 @@ export class Game {
     if (!best) return;
     this.focus = best;
     const [ix, iy] = this._itWorld(best);
-    const s = this.renderer.scale;
-    this.overlay.prompt = { text: typeof best.label === 'function' ? best.label(this) : best.label, key: this.input.label('interact'), sx: (ix - this.cam.x) * s, sy: (iy - (best.z ?? 18) - this.cam.y) * s };
+    // world anchor only: render() places it with that frame's camera (this.cam here is the last render's, which lags a moving train)
+    this.overlay.prompt = { text: typeof best.label === 'function' ? best.label(this) : best.label, key: this.input.label('interact'), wx: ix, wy: iy - (best.z ?? 18) };
     if (this.input.consume('interact')) { this.idleT = 0; this.hintLevel = 0; best.act(this); }
   }
 
@@ -438,6 +438,8 @@ export class Game {
     const sh = this.cam.shake > 0 && this.settings.shake ? Math.sin(this.simTime * 60) * this.cam.shake * 2 : 0;
     const cam = { x: Math.round(this.cam.fx - W / 2 + sh), y: Math.round(this.cam.fy - H / 2), w: W, h: H };
     this.cam.x = cam.x; this.cam.y = cam.y;
+    const pr = this.overlay.prompt;
+    if (pr) { pr.sx = (pr.wx - cam.x) * R.scale; pr.sy = (pr.wy - cam.y) * R.scale; }
     const dl = this.dl; dl.reset();
     const world = this.world;
     world.env = this.env;
