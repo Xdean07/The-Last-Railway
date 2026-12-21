@@ -36,10 +36,10 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   const cx0 = x0 + 180;
   for (let i = 0; i < 10; i++) {
     const sx = cx0 + i * 96;
-    L.prop('gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.7, sort: 400, alpha: (w) => 1 - 0.55 * (w.viewInside || 0) });   // eased when looking into the train
+    L.prop('gb.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.55, sort: 400, alpha: (w) => 1 - 0.55 * (w.viewInside || 0) });   // eased when looking into the train
     L.prop('pillar', sx + 45, 152);
     L.block(sx + 45, 146, 6, 6, 46);
-    L.light(sx + 48, 100, 42, 150, WARM, 1.35, { haze: 0.22 });
+    L.light(sx + 48, 100, 42, 104, WARM, 1.3, { haze: 0.2 });   // pools under each pendant, with dimmer gaps between
     L.occlude(sx, 54, 96, 98, 49, { lo: 0, hi: 46, vol: true });
   }
   L.roof(cx0, 54, 960, 98);

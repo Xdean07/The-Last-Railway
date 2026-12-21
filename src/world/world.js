@@ -104,12 +104,13 @@ function genChunk(world, ci, biome) {
     return false;
   };
   const snow = biome === 'snow' || biome === 'yard';
-  const treeKey = (i) => (snow ? 'pine.snow.' : 'pine.') + i;
-  const addTree = (x, y) => { if (blocked(x, y, 10)) return; const i = R.int(0, 5); props.push({ key: treeKey(i), x, y, sort: y }); occ.push({ x: x - 7, y: y - 5, w: 14, h: 10, top: 44, round: true }); };
+  // snow on a tree or bush follows the ground under it, so the snowline blend carries into the scenery
+  const snowAt = (x, y) => { const k = groundKey(world, x, y); return k ? k.includes('snow') : snow; };
+  const addTree = (x, y) => { if (blocked(x, y, 10)) return; const i = R.int(0, 5); props.push({ key: (snowAt(x, y) ? 'pine.snow.' : 'pine.') + i, x, y, sort: y }); occ.push({ x: x - 7, y: y - 5, w: 14, h: 10, top: 44, round: true }); };
   const under = (x, y) => {
     if (blocked(x, y, 2)) return;
     const r = R.next();
-    const k = snow ? (r < 0.5 ? 'bush.snow.' : 'rock.snow.') + R.int(0, 2) : (r < 0.5 ? 'fern.' : r < 0.78 ? 'bush.' : 'rock.') + R.int(0, 2);
+    const k = snowAt(x, y) ? (r < 0.5 ? 'bush.snow.' : 'rock.snow.') + R.int(0, 2) : (r < 0.5 ? 'fern.' : r < 0.78 ? 'bush.' : 'rock.') + R.int(0, 2);
     props.push({ key: k, x, y, sort: y });
   };
   if (biome === 'forest' || biome === 'liminal') {
@@ -225,12 +226,31 @@ function genChunk(world, ci, biome) {
   return { ci, x0, x1, biome, props, lights, occ };
 }
 
+const NATURAL = new Set(['forest', 'liminal', 'snow', 'yard', 'field', 'remembered']);
+// Between two natural biomes the ground changes over a wide band instead of at one x: patches of the next biome
+// (snow, say) appear in noise-shaped blobs that grow denser across the band, the way a snowline looks. The fringes in
+// collectGround then soften every 32px cell edge.
+const BLEND_R = 420;
+function naturalBlend(world, wx, wy) {
+  const b = world.biomeAt(wx);
+  if (!NATURAL.has(b)) return b;
+  const bl = world.biomeAt(wx - BLEND_R), br = world.biomeAt(wx + BLEND_R);
+  if (bl === br) return b;
+  let x0 = null;
+  for (const s of world.biomes) if (s.x0 > wx - BLEND_R && s.x0 <= wx + BLEND_R) { x0 = s.x0; break; }
+  if (x0 == null || !NATURAL.has(bl) || !NATURAL.has(br)) return b;
+  const t = (wx - x0) / BLEND_R;                       // -1 .. 1 across the band
+  const n = vnoise(wx / 90, wy / 64, 63) * 0.75 + hash2(Math.floor(wx / 32), Math.floor(wy / 32), 64) * 0.25;
+  return n > 0.5 - t * 0.62 ? br : bl;
+}
 export function groundKey(world, wx, wy) {
   const loc = world.locationAt(wx, wy);
   if (loc && loc.groundAt) { const k = loc.groundAt(wx, wy); if (k) return k; }
-  const b = world.biomeAt(wx);
+  const b = naturalBlend(world, wx, wy);
   const v = Math.floor(hash2(Math.floor(wx / 64), Math.floor(wy / 64), 77) * 4);
-  if (Math.abs(wy - TRACK_Y) < 48 || (world.hasTrack2(wx) && Math.abs(wy - TRACK2_Y) < 48)) return (b === 'snow' || b === 'yard' ? 't.dirtsnow.' : 't.ballast.') + v;
+  // the track bed is 64px wide, widening to 128px in places so the verge isn't a ruled line
+  const bed = 48 + (hash2(Math.floor(wx / 32), 5, 41) > 0.62 ? 16 : 0);
+  if (Math.abs(wy - TRACK_Y) < bed || (world.hasTrack2(wx) && Math.abs(wy - TRACK2_Y) < bed)) return (b === 'snow' || b === 'yard' ? 't.dirtsnow.' : 't.ballast.') + v;
   switch (b) {
     case 'snow': case 'yard': return 't.snow.' + v;
     case 'tunnel': return 't.ballast.' + v;
