@@ -276,8 +276,9 @@ export class Game {
   addInteract(it) { this.interactables = this.interactables.filter(x => x.id !== it.id); this.interactables.push(it); return it; }
   removeInteract(id) { this.interactables = this.interactables.filter(x => x.id !== id); }
   _itWorld(it) {
-    if (!it.parent || it.parent === 'world') return [it.x, it.y];
-    const t = this.world.trains[it.parent]; return [t.x + it.x, t.y0 + it.y];
+    const x = typeof it.x === 'function' ? it.x(this) : it.x, y = typeof it.y === 'function' ? it.y(this) : it.y;   // may follow an actor
+    if (!it.parent || it.parent === 'world') return [x, y];
+    const t = this.world.trains[it.parent]; return [t.x + x, t.y0 + y];
   }
   _updateInteract() {
     this.overlay.prompt = null; this.focus = null;

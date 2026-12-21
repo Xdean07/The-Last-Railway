@@ -79,7 +79,14 @@ const R01 = {
     p.dir = 'down'; yield 1.0; p.dir = 'right'; yield 0.6;
     // passengers gather themselves and go, ordinary and unhurried
     g.setDoorsS(true);
-    const leave = (id, delay, pts) => { const a = actor(g, id); if (!a) return; a.brain = null; setTimeoutSim(g, delay, () => { a.seated = false; a.sortBias = 0; a.brain = pathBrain(pts.concat([{ parent: 'main', x: DOOR_V1 + 8, y: 36 }, { parent: 'main', x: DOOR_V1 + 8, y: 66 }, { parent: 'world', x: t.x + DOOR_V1 + 8, y: 70 }, { parent: 'world', x: t.x + DOOR_V1 + 60 + delay * 20, y: 120, do: (b) => { b.hidden = true; } }]), { speed: 30 }); }); };
+    const spots = platformSpots(loc);
+    const leave = (id, delay, pts) => { const a = actor(g, id); if (!a) return; a.brain = null; setTimeoutSim(g, delay, () => {
+      a.seated = false; a.sortBias = 0; const s = spots[id];
+      const out = [{ parent: 'main', x: DOOR_V1 + 8, y: 36 }, { parent: 'main', x: DOOR_V1 + 8, y: 66 }, { parent: 'world', x: t.x + DOOR_V1 + 8, y: 76 }];
+      const end = s ? [{ parent: 'world', x: s.x, y: s.y, dir: s.dir, do: (b) => { b.pose = 'idle'; b.brain = null; } }]
+                    : [{ parent: 'world', x: loc.passage.x + 26, y: loc.passage.y + 10 }, { parent: 'world', x: loc.passage.x + 26, y: loc.passage.y + 90, do: (b) => { b.hidden = true; } }];
+      a.brain = pathBrain(pts.concat(out, end), { speed: 30 });
+    }); };
     leave('p3', 0.2, [{ parent: 'main', x: 185, y: 36 }]);
     leave('p4', 1.6, [{ parent: 'main', x: 168, y: 40 }, { parent: 'main', x: 180, y: 36 }]);
     leave('p2', 3.0, [{ parent: 'main', x: 48, y: 40 }, { parent: 'main', x: 60, y: 36 }]);
@@ -109,6 +116,42 @@ const R01 = {
   },
 };
 
+// Where the passengers from coach A stand on Linden's platform: gathering bags, a coat, a last look at a
+// drawing. The sleeper (p5) goes straight out through the passage: he was going the whole way.
+function platformSpots(loc) {
+  const px = loc.passage.x + 26;
+  return { p2: { x: px + 30, y: 112, dir: 'left' }, p3: { x: px + 330, y: 118, dir: 'left' }, p4: { x: px + 190, y: 100, dir: 'down' } };
+}
+function lindenPassengers(g, loc) {
+  const sp = platformSpots(loc);
+  for (const id of ['p2', 'p3', 'p4']) if (!actor(g, id)) { const s = sp[id]; spawn(g, id, id, 'world', s.x, s.y, { dir: s.dir }); }
+}
+// Optional, before finding Grandpa: the same three people, awake on an ordinary platform. Each says one thing
+// that is a little too close to Eli's night. Nobody makes anything of it.
+function lindenTalks(g) {
+  const p = g.player, met = g.choices.met || {};
+  const talk = (id, label, lines) => g.addInteract({ id: 'ld.' + id, x: () => actor(g, id)?.x ?? 0, y: () => actor(g, id)?.y ?? 0, r: 18, z: 26, label,
+    enabled: () => !!actor(g, id) && !actor(g, id).hidden && !actor(g, id).brain && !g.locks.size && !g.flags['ld.' + id],
+    act: (g) => g.director.run('ld.' + id, (function* () { const a = actor(g, id); g.lock('ldtalk'); faceTo(a, p.x, p.y); faceTo(p, a.x, a.y); g.flags['ld.' + id] = true; yield* lines(g); g.unlock('ldtalk'); })()) });
+  talk('p2', 'Talk', function* (g) {
+    yield* g.say('Nurse', met.p2 ? 'I slept straight through Fenwick. Nobody kicked my bag.' : 'Slept the whole way. Missed my stop by three.');
+    yield* g.say('Nurse', 'Strangest thing. I dreamed the carriage was empty. Just the lights on, and the rain.', { gap: 0.4 });
+    yield* g.say('Eli', '...Yeah. Strange.');
+  });
+  talk('p3', 'Talk', function* (g) {
+    yield* g.say('Old man', 'Got it in the end. Fourteen across.');
+    yield* g.say('Eli', 'What was it?');
+    yield* g.say('Old man', '"Liminal." Seven letters. A place between two others.', { gap: 0.3 });
+    yield* g.say('Old man', 'Funny word. Can\'t think where I picked it up.');
+  });
+  talk('p4', 'Talk', function* (g) {
+    yield* g.say('Student', met.p4 ? 'Finished it. Look. You\'re still in it.' : 'Here, you\'re in this. Seat twenty-three, right?');
+    yield* g.cardWait('THE FINISHED DRAWING', ['Coach A in the rain, soft pencil, every seat filled in.', 'A nurse. An old man with a newspaper. Someone asleep across the aisle.', '', 'At the third table, by the window: a boy, asleep.'], { paper: true });
+    yield* g.say('Eli', 'I\'m awake, though.');
+    yield* g.say('Student', 'Sure.', { gap: 0.5 });
+  });
+}
+
 // small helper: run fn after `sec` seconds of simulation time
 function setTimeoutSim(g, sec, fn) {
   const name = 'later' + (g._laterN = (g._laterN || 0) + 1);
@@ -137,6 +180,8 @@ const R02 = {
     const p = g.player, t = g.train, w = g.world, loc = g.loc.linden;
     g.sceneTick = lindenClock;
     const gp = actor(g, 'grandpa') || grandpaAtEntrance(g, loc);
+    lindenPassengers(g, loc);
+    lindenTalks(g);
     g.setObjective('Find Grandpa', ['He said he would be by the entrance: go through the passage in the station house.']);
     // he is where he always is; he sees Eli first, smiles and waves
     const ps = loc.passage;
