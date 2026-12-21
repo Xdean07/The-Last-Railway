@@ -255,6 +255,9 @@ export function buildNorthYard(x0) {
   L.prop('ny.drift.0', wx + 2, wy + 12, { layer: 'ground' }); L.prop('ny.drift.1', wx + 122, wy + 12, { layer: 'ground' });
   L.prop('ny.drift.2', sx - 104, sy + 12, { layer: 'ground' });
   L.prop('ny.prints', x0 + 300, 74 + 230, { layer: 'ground' });
+  // water tower out in the yard, south-east of the store (off the act 3 routes); colliders on its footings only
+  L.prop('ny.tower', x0 + 1000, 430); L.block(x0 + 978, 424, 8, 6, 30); L.block(x0 + 1016, 424, 8, 6, 30);
+  L.light(x0 + 1026, 438, 62, 130, [1.0, 0.6, 0.26], 0.8, { haze: 0.2 });   // a work lamp on the ladder leg
   L.prop('sign.northyard', x0 + 600, 120, { ay: 11 + 30 });
   L.surface = (x, y) => (y < 96 ? 'stone' : 'snow');
   return L;

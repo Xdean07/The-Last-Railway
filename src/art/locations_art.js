@@ -957,6 +957,7 @@ function forecourtArt(at) {
 const SNOWC = ['#5a6678', '#76849a', '#94a2b8', '#b4c0d2', '#d4dce8', '#eef2f8'];
 function yardArt(at) {
   at.add('lamp.sodium', E.lampPost('sodium'));
+  at.add('ny.tower', waterTower());
   // three oil drums (two standing, one on its side), snow on the lids
   {
     const sp = new Sprite(30, 24);
@@ -1018,4 +1019,49 @@ function yardArt(at) {
     }
     sp.anchor = { x: 0, y: H }; at.add('ny.prints', sp);
   }
+}
+
+// Water tower: a timber tank bound with iron hoops on four braced steel legs, a snow-laden conical cap, a swung-up
+// filler spout with icicles, a ladder up one leg. 56x120, anchor at the middle of its footprint's front edge.
+function waterTower() {
+  const W = 56, H = 120, sp = new Sprite(W, H), M = (t) => ramp(PAL.metal, t);
+  const zAt = (y) => H - 1 - y;                       // the tower stands upright: screen row maps to height
+  // legs (x 8,9 and 46,47), with a second pair behind shown slightly inset and darker
+  for (let y = 54; y < H; y++) {
+    for (const [lx, t] of [[8, 0.5], [9, 0.25], [46, 0.45], [47, 0.2], [16, 0.25], [39, 0.2]]) sp.set(lx, y, M(lx === 16 || lx === 39 ? t * 0.7 : t), zAt(y), MAT.METAL, lx < 28 ? -0.4 : 0.4, 0.4);
+  }
+  // cross bracing between the front legs, two bays
+  for (const [y0, y1] of [[62, 88], [88, 114]]) for (let i = 0; i <= 36; i++) {
+    const t = i / 36, x = Math.round(10 + t * 35);
+    sp.set(x, Math.round(y0 + t * (y1 - y0)), M(0.3), zAt(y0 + t * (y1 - y0)), MAT.METAL, 0, 0.5);
+    sp.set(x, Math.round(y1 - t * (y1 - y0)), M(0.22), zAt(y1 - t * (y1 - y0)), MAT.METAL, 0, 0.5);
+  }
+  for (let x = 8; x < 48; x++) { sp.set(x, 88, M(0.35), zAt(88), MAT.METAL, 0, -0.3); sp.set(x, 62, M(0.35), zAt(62), MAT.METAL, 0, -0.3); }
+  // ladder up the right leg
+  for (let y = 56; y < H; y++) { sp.set(50, y, M(0.4), zAt(y), MAT.METAL, 0.3, 0.4); if (y % 4 === 0) { sp.set(48, y, M(0.5), zAt(y), MAT.METAL); sp.set(49, y, M(0.45), zAt(y), MAT.METAL); } }
+  // tank: staves, hoops, a darker underside
+  for (let y = 24; y < 58; y++) for (let x = 2; x < 54; x++) {
+    const e = (x - 28) / 26, hoop = y % 8 === 3;
+    let c = ramp(EP.bark, 0.42 - e * 0.25 + (x % 4 === 0 ? -0.1 : 0) + (hash2(x >> 2, y >> 3, 61) - 0.5) * 0.12);
+    if (hoop) c = M(0.4 - e * 0.25);
+    if (y >= 55) c = shade(c, 0.55);
+    sp.set(x, y, c, zAt(y), hoop ? MAT.METAL : MAT.WOOD, e * 0.9, 0.2);
+  }
+  // conical cap with snow, overhang
+  for (let y = 4; y < 25; y++) {
+    const half = 4 + (y - 4) * 1.25;
+    for (let x = Math.round(28 - half); x <= Math.round(28 + half); x++) {
+      if (x < 0 || x >= W) continue;
+      const e = (x - 28) / Math.max(half, 1), snow = hash2(x, y, 63) > 0.25 + e * 0.3 || y < 8;
+      sp.set(x, y, snow ? ramp(SNOWC, 0.78 - e * 0.25 + (hash2(x, y, 64) - 0.5) * 0.05) : M(0.25), zAt(y), snow ? MAT.SNOW : MAT.METAL, e * 0.6, -0.5);
+    }
+  }
+  for (let x = 1; x < 55; x++) if (hash2(x, 0, 65) > 0.55) for (let k = 0; k < 1 + Math.floor(hash2(x, 1, 65) * 4); k++) sp.set(x, 25 + k, ramp(SNOWC, 0.85 - k * 0.1), zAt(25 + k), MAT.SNOW, 0, 0.3);   // icicles off the rim
+  // filler spout swung up on the left, a frozen drip
+  for (let i = 0; i < 14; i++) { const x = 2 - Math.round(i * 0.15), y = 40 + i; sp.set(Math.max(0, x), y, M(0.45), zAt(y), MAT.METAL, -0.5, 0.3); }
+  for (let k = 0; k < 6; k++) sp.set(0, 54 + k, ramp(SNOWC, 0.8 - k * 0.06), zAt(54 + k), MAT.SNOW);
+  // footing blocks with snow
+  for (const fx of [6, 44]) for (let y = H - 4; y < H; y++) for (let x = fx; x < fx + 6; x++) sp.set(x, y, y === H - 4 ? ramp(SNOWC, 0.7) : ramp(EP.stone, 0.4), zAt(y), y === H - 4 ? MAT.SNOW : MAT.MATTE, 0, 0.5);
+  sp.anchor = { x: 28, y: H };
+  return sp;
 }
