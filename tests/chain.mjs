@@ -74,12 +74,12 @@ export default async (api) => {
   // the act scripts' api: the same calls, watched
   const wrap = {
     ...api,
-    step: async (n) => { await gate(); const r = await api.step(n); await check(); return r; },
-    press: async (c, t) => { await gate(); const r = await api.press(c, t); await check(); return r; },
+    step: async (n) => { await gate('step'); const r = await api.step(n); await check(); return r; },
+    press: async (c, t) => { await gate('press'); const r = await api.press(c, t); await check(); return r; },
     eval: async (js) => { const r = await api.eval(js); await check(); return r; },
     // same as api.until, plus a check between chunks so the scene's screenshot lands on time in long waits
     async until(cond, max = 3600, chunk = 30) {
-      await gate();
+      await gate('until');
       let ok = false;
       for (let i = 0; i < max; i += chunk) {
         if (await api.page.evaluate(cond)) { ok = true; break; }
@@ -93,10 +93,12 @@ export default async (api) => {
     // Like api.walk (same steering, same 6-tick steps), but it behaves like a player when the scene takes over:
     // it lets go of the keys when a card or a choice opens, or when a new lock holds for 2 s (a cutscene), and
     // the act carries on from there. A walk that simply can't arrive gives up after ~80 game seconds per point.
-    async walk(points, max = 2400) {
-      await gate();
+    async walk(points, max = 2400, quiet = false) {
+      if (!quiet) await gate('walk');
       const r = await api.page.evaluate(async ({ points, max }) => {
         const g = window.__game, inp = g.input, keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+        // a card the act has just dismissed can still be up for a frame or two: let it close before walking
+        for (let i = 0; i < 30 && (g.overlay.card || g.overlay.choice); i += 2) window.__stepNR(2);
         const locks0 = new Set(g.locks); let held = 0;
         const release = () => { for (const k of keys) inp.virtual.delete(k); };
         for (const pt of points) {
@@ -114,17 +116,19 @@ export default async (api) => {
           release(); window.__step(0);
           if (!ok) return { ok: false, why: 'did not arrive', pt };
         }
+        window.__settle(); window.__step(0);
         return { ok: true };
       }, { points, max: Math.min(max, 600) });
       await check();
       if (!r.ok) {
         const st = await S();
+        if (r.why === 'did not arrive' && quiet) return false;
         if (r.why === 'did not arrive') { console.log('WALK FAILED to', JSON.stringify(r.pt), JSON.stringify(st)); scenes.get(cur).walks.push({ points, state: st }); }
         else { console.log(`[chain] walk handed over (${r.why})`); scenes.get(cur).handovers = (scenes.get(cur).handovers || 0) + 1; }
       }
       return r.ok;
     },
-    shot: async (name) => { await gate(); await api.step(0); await api.page.screenshot({ path: path.join(ALL, `${name}.png`) }); scenes.get(cur).lastActShot = `all/${name}.png`; await check(); },
+    shot: async (name) => { await gate('shot'); await api.step(0); await api.page.screenshot({ path: path.join(ALL, `${name}.png`) }); scenes.get(cur).lastActShot = `all/${name}.png`; await check(); },
     tp: async (...a) => { const r = await api.tp(...a); await check(); return r; },
     face: (d) => api.face(d),
     hold: (c, o) => api.hold(c, o),
@@ -134,33 +138,49 @@ export default async (api) => {
   let inDetour = false, detourScene = null;
   const G = (fn, ...a) => api.page.evaluate(fn, ...a);
   const sim = () => G(() => window.__game.simTime);
-  const free = () => G(() => { const g = window.__game; return !g.locks.size && !g.overlay.caption && !g.overlay.card && !g.overlay.choice && !g.overlay.panel; });
+  // free: the exchange is over (no overlay, and no lock beyond the ones that were already held before it)
+  const free = (locks0 = []) => G((l0) => { const g = window.__game; return ![...g.locks].some((l) => !l0.includes(l)) && !g.overlay.caption && !g.overlay.card && !g.overlay.choice && !g.overlay.panel; }, locks0);
   // walk to a spot, face the thing, check its prompt focuses, use it, and see the whole exchange through
-  async function visit(id, stand, face) {
+  // stand may be a list of [stand, face] spots to try in turn (for someone who moves about, like Mara)
+  async function visit(id, stand, face, tag = id) {
     const t0 = await sim(), note = [];
-    await wrap.walk([stand]); await api.face(face); await api.step(6);
-    let f = await G(() => window.__game.focus?.id ?? null);
-    if (f !== id) {   // a player would shuffle a step: try a few nudges before calling it a prompt that won't focus
+    const spots = Array.isArray(stand) ? stand : [[stand, face]];
+    // someone who moves about may already be in reach (Eli seated at the desk with Mara beside him, say)
+    let f = spots.length > 1 ? await G(() => window.__game.focus?.id ?? null) : null;
+    if (f === id) note.push('in reach where Eli was');
+    for (let si = 0; si < spots.length && f !== id; si++) {
+      [stand, face] = spots[si];
+      if (spots.length > 1) await wrap.walk(stand.via ? [...stand.via, stand] : [stand], 240, true); else await wrap.walk([stand]);
+      await api.face(face); await api.step(6);
+      f = await G(() => window.__game.focus?.id ?? null);
+      if (f === id) { if (si) note.push(`focused from spot ${si + 1} of ${spots.length}`); break; }
+      if (spots.length > 1 && si < spots.length - 1) continue;
+      if (spots.length > 1) [stand, face] = spots[0];
+      // a player would shuffle a step: try a few nudges before calling it a prompt that won't focus
       for (const [dx, dy] of [[0, -4], [0, 4], [-4, 0], [4, 0], [0, -8], [0, 8]]) {
-        await wrap.walk([{ ...stand, x: stand.x + dx, y: stand.y + dy, tol: 1.5 }]); await api.face(face); await api.step(6);
-        f = await G(() => window.__game.focus?.id ?? null); if (f === id) { note.push(`focused after a nudge (${dx}, ${dy})`); break; }
+        await wrap.walk([{ ...stand, x: stand.x + dx, y: stand.y + dy, tol: 1.5 }], spots.length > 1 ? 120 : 600, spots.length > 1); await api.face(face); await api.step(6);
+        f = await G(() => window.__game.focus?.id ?? null); if (f === id) { note.push(`focused after a nudge (${dx}, ${dy})${si ? ` from spot ${si + 1}` : ''}`); break; }
       }
     }
     if (f !== id) {
       const st = await S(); note.push(`prompt did not focus (focus: ${f})`);
       detourRuns.push({ scene: detourScene, id, s: (await sim()) - t0, ok: false, note: note.join('; '), state: st });
-      await api.page.screenshot({ path: path.join(ALL, `detour_${id}_nofocus.png`) });
+      await api.page.screenshot({ path: path.join(ALL, `detour_${tag}_nofocus.png`) });
       return;
     }
-    await api.step(0); await api.page.screenshot({ path: path.join(ALL, `detour_${id}_0prompt.png`) });
+    await api.step(0); await api.page.screenshot({ path: path.join(ALL, `detour_${tag}_0prompt.png`) });
+    const locks0 = await G(() => [...window.__game.locks]);
     await api.press('KeyE'); await api.step(20);
-    let shot = false;
+    let shot = false, chose = null, capShot = false, overlap = false;
     for (let i = 0; i < 200; i++) {
-      const o = await G(() => { const g = window.__game; return { card: !!g.overlay.card, choice: !!g.overlay.choice, cap: !!g.overlay.caption }; });
-      if (!shot && (o.card || o.cap || o.choice)) { await api.step(30); await api.page.screenshot({ path: path.join(ALL, `detour_${id}_1during.png`) }); shot = true; continue; }
-      if (o.choice) { note.push('choice: first option'); await api.press('KeyE'); continue; }
+      const o = await G(() => { const g = window.__game, c = g.overlay.choice, cap = g.overlay.caption;
+        return { card: !!g.overlay.card, choice: !!c, cap: !!cap, capText: cap ? `${cap.speaker || ''}: ${cap.text || ''}`.slice(0, 80) : null, first: c ? String((c.options || c.items || [])[0] ?? '') : null }; });
+      if (o.choice && o.cap && !overlap) { overlap = true; note.push(`caption over the choice menu ("${o.capText}")`); await api.page.screenshot({ path: path.join(ALL, `detour_${tag}_overlap.png`) }); }
+      if (!shot && (o.card || o.cap || o.choice)) { await api.step(30); await api.page.screenshot({ path: path.join(ALL, `detour_${tag}_1during.png`) }); shot = true; continue; }
+      if (o.choice) { chose = o.first; note.push(chose ? `chose "${chose}"` : 'choice: first option'); await api.press('KeyE'); continue; }
+      if (chose !== null && o.cap && !capShot) { await api.step(20); await api.page.screenshot({ path: path.join(ALL, `detour_${tag}_2talk.png`) }); capShot = true; continue; }
       if (o.card) { await api.press('KeyE'); continue; }   // the reading time is added in the Length section
-      if (await free()) break;
+      if (await free(locks0)) break;
       await api.step(30);
     }
     await check();
@@ -174,7 +194,7 @@ export default async (api) => {
       await api.step(120); await wrap.until(() => window.__game.focus?.id === 'stand', 300); await api.press('KeyE'); await api.step(10);
       await wrap.walk([{ parent: 'main', x: 120, y: 36 }]);
       for (const [id, x, y, face] of [['talk.p3', 185, 36, 'up'], ['talk.p4', 168, 38, 'down'], ['talk.p2', 50, 38, 'down'], ['talk.p5', 225, 38, 'down']]) await visit(id, aisle(x, y).stand, face);
-      await wrap.walk([{ parent: 'main', x: 107, y: 34 }]); await api.face('up');
+      await wrap.walk([{ parent: 'main', x: 107, y: 34, tol: 1 }]); await api.face('up');
       await wrap.until(() => window.__game.focus?.id === 'stand', 200); await api.press('KeyE'); await api.step(10);
     } });
     // E01: once standing, every empty seat's find
@@ -194,6 +214,39 @@ export default async (api) => {
       // walk() closes the y gap first, then runs level at y 150 into whichever pillar is in the way
       await wrap.walk([{ x: x0 + 800, y: 120 }, { x: x0 + 1000, y: 120 }]);
     } });
+    // Talk to Mara (src/story/mara_talk.js): each topic as it unlocks. The menu lists the open topics in order
+    // and the chain takes the first, so: nell, watch and halewood in J03/C01, scared in C04 once the heater
+    // is fixed, lamp in L03/L04, words in F01 (F02 if F01 never has a free moment).
+    const maraReady = () => G(() => { const g = window.__game, it = g.interactables.find((i) => i.id === 'mara.chat');
+      return !!it && it.enabled(g) && !g.overlay.caption && !g.overlay.choice; });
+    const talks = () => G(() => (window.__game.choices.maraTalks || []).length);
+    const maraStop = (scenes, upto) => detours.push({ scenes, scene: scenes.join('/'), only: 'walk', ready: maraReady, async run() {
+      const home = await G(() => { const p = window.__game.player; return { parent: p.parent, x: p.x, y: p.y, dir: p.dir }; });
+      for (let i = 0; i < 4 && (await talks()) < upto && (await maraReady()); i++) {
+        const m = await G(() => { const a = window.__game.actors.find((q) => q.id === 'mara'); return { parent: a.parent, x: a.x, y: a.y }; });
+        const n = await talks(), tag = `mara.chat_${detourScene}_${n + 1}`;
+        if (m.parent === 'world') {
+          const at = (dx, dy) => ({ x: m.x + dx, y: m.y + dy });
+          await visit('mara.chat', [[at(0, 14), 'up'], [at(0, -14), 'down'], [at(-14, 0), 'right'], [at(14, 0), 'left']], null, tag);
+        } else {
+          // aboard: along the aisle (y 36) first, so the walk goes through the doorways between rooms
+          const p = await G(() => { const q = window.__game.player; return { x: q.x, y: q.y }; });
+          const via = [{ parent: m.parent, x: p.x, y: 36 }, { parent: m.parent, x: m.x, y: 36 }];
+          const at = (dx, dy) => ({ parent: m.parent, x: m.x + dx, y: m.y + dy, via });
+          await visit('mara.chat', [[{ ...at(0, 0), y: 36 }, m.y < 36 ? 'up' : 'down'], [at(-14, 0), 'right'], [at(14, 0), 'left'], [at(0, 14), 'up'], [at(0, -14), 'down']], null, tag);
+        }
+        if ((await talks()) === n) break;   // nothing was had: don't keep trying here
+      }
+      // back to where the act left Eli, so its next walk starts where it expects
+      if (home.parent !== 'world') await wrap.walk([{ parent: home.parent, x: (await G(() => window.__game.player.x)), y: 36 }, { parent: home.parent, x: home.x, y: 36 }, { parent: home.parent, x: home.x, y: home.y }]);
+      else await wrap.walk([{ x: home.x, y: home.y }]);
+      await api.face(home.dir);
+      return (await talks()) >= upto;   // not there yet: try again at a later walk in these scenes
+    } });
+    maraStop(['J03', 'C01'], 3);      // nell, watch, halewood
+    maraStop(['C04'], 4);             // scared
+    maraStop(['L03', 'L04'], 5);      // lamp
+    maraStop(['F01', 'F02'], 6);      // words
     // R02: before finding Grandpa, the three passengers on the platform (once they have stopped walking)
     detours.push({ scene: 'R02', ready: () => G(() => window.__game.player.parent === 'world'), async run() {
       await wrap.until(() => { const g = window.__game; return !g.locks.size && ['ld.p2', 'ld.p3', 'ld.p4'].every((id) => { const it = g.interactables.find((i) => i.id === id); return it && (!it.enabled || it.enabled(g)); }); }, 1800);
@@ -204,17 +257,19 @@ export default async (api) => {
       }
     } });
   }
-  async function gate() {
+  // from: which act step is about to run. A detour with `only: 'walk'` waits for the start of an act walk, so
+  // it never lands between an act's walk and the press that walk set up.
+  async function gate(from) {
     if (inDetour || !detours.length) return;
     const id = await G(() => window.__game.sceneId);
-    const d = detours.find((x) => x.scene === id && !x.done);
+    const d = detours.find((x) => (x.scenes ? x.scenes.includes(id) : x.scene === id) && !x.done && (!x.only || x.only === from));
     if (!d || !(await d.ready())) return;
-    d.done = true; inDetour = true; detourScene = id;
+    d.done = true; inDetour = true; detourScene = id; d.scene = id;
     const t0 = await sim();
     console.log(`[chain] detour in ${id}`);
-    try { await d.run(); } catch (e) { issues.push({ act, what: `detour in ${id} failed: ${e.message}`, state: await S() }); }
+    try { if ((await d.run()) === false && (d.tries = (d.tries || 0) + 1) < 3) d.done = false; } catch (e) { issues.push({ act, what: `detour in ${id} failed: ${e.message}`, state: await S() }); }
     inDetour = false;
-    d.s = (await sim()) - t0;
+    d.s = (d.s || 0) + (await sim()) - t0;
     console.log(`[chain] detour in ${id} done, ${d.s.toFixed(0)} game s`);
   }
 

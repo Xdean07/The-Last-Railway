@@ -24,6 +24,8 @@ await p.evaluate(() => {
   const g = window.__game;
   window.__state = () => { const pl = g.player; const [wx, wy] = pl.worldPos(g.world); return { scene: g.sceneId, mode: g.mode, parent: pl.parent, x: +pl.x.toFixed(1), y: +pl.y.toFixed(1), wx: +wx.toFixed(1), wy: +wy.toFixed(1), seated: !!pl.seated, obj: g.objective?.text || null, caption: g.overlay.caption ? (g.overlay.caption.speaker + ': ' + g.overlay.caption.text) : null, card: g.overlay.card?.title || null, panel: g.overlay.panel?.title || null, prompt: g.overlay.prompt?.text || null, trainX: +g.train.x.toFixed(0), speed: +g.train.speed.toFixed(1), facts: [...g.facts], locks: [...g.locks], t: +g.simTime.toFixed(1) }; };
   // steer the player toward a point given in a frame ('world' or train id) by holding virtual arrow keys
+  // let Eli finish easing to a stop (keys up), as a player would before pressing anything
+  window.__settle = () => { const pl = g.player; for (let i = 0; i < 30 && Math.hypot(pl.vx || 0, pl.vy || 0) > 0; i++) window.__stepNR(1); };
   window.__walkStep = (pt) => {
     const pl = g.player; const inp = g.input;
     for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) inp.virtual.delete(k);
@@ -33,8 +35,11 @@ await p.evaluate(() => {
     if (fr === pl.parent) { px = pl.x; py = pl.y; } else { const [a, c] = pl.worldPosExact(g.world); px = a; py = c; if (fr !== 'world') { const t = g.world.trains[fr]; tx += t.x; ty += t.y0; } }
     const dx = tx - px, dy = ty - py;
     if (Math.hypot(dx, dy) < (pt.tol || 2.5)) return true;
-    if (Math.abs(dx) > 1.2) inp.virtual.add(dx > 0 ? 'ArrowRight' : 'ArrowLeft');
-    if (Math.abs(dy) > 1.2) inp.virtual.add(dy > 0 ? 'ArrowDown' : 'ArrowUp');
+    // Eli eases out of a walk (game.js: velocity decays at 30/s), so let go of a key as a player would: when
+    // the distance left on that axis is about what he'll still slide (v / 30), not when he's already there
+    const sx = (pl.vx || 0) / 30, sy = (pl.vy || 0) / 30;
+    if (Math.abs(dx - sx) > 1.2) inp.virtual.add(dx - sx > 0 ? 'ArrowRight' : 'ArrowLeft');
+    if (Math.abs(dy - sy) > 1.2) inp.virtual.add(dy - sy > 0 ? 'ArrowDown' : 'ArrowUp');
     return false;
   };
 });
@@ -56,6 +61,7 @@ const api = {
       await p.evaluate(() => { for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) window.__game.input.virtual.delete(k); });
       if (!ok) { console.log('WALK FAILED to', JSON.stringify(pt), JSON.stringify(await api.state())); return false; }
     }
+    await p.evaluate(() => { window.__settle(); window.__step(0); });
     return true;
   },
   tp: (x, y, parent = 'world', dir = 'up') => p.evaluate(([x, y, parent, dir]) => { const pl = window.__game.player; pl.parent = parent; pl.x = x; pl.y = y; pl.dir = dir; pl.seated = false; window.__step(2); }, [x, y, parent, dir]),
