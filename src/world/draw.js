@@ -115,6 +115,14 @@ export function collectGround(dl, world, cam) {
 }
 
 export function collectScenery(dl, world, cam) {
+  // moonlight (env.moon): a far, high, wide light that stands in for a directional one. Everything tall throws a
+  // long soft shadow across the ground away from it, and the ground falls off gently toward the far side, so open
+  // country reads as lit by the sky instead of by a flat ambient wash.
+  const moon = world.env?.moon;
+  if (moon && (moon.i ?? 1) > 0.01) {
+    const a = moon.dir ?? -2.3, D = 1100;
+    dl.lights.push({ x: cam.w * 0.5 + Math.cos(a) * D, y: cam.h * 0.5 + Math.sin(a) * D, z: moon.z ?? 720, r: 4200, c: moon.c, i: moon.i ?? 1, haze: 0, steps: 48 });
+  }
   const c0 = Math.floor((cam.x - 160) / CHUNK), c1 = Math.floor((cam.x + cam.w + 160) / CHUNK);
   for (let ci = c0; ci <= c1; ci++) {
     const c = world.chunk(ci);

@@ -270,7 +270,7 @@ void main(){
   float f = fbm(wp*0.012 + u_wind*u_time*0.02) * 0.65 + fbm(wp*0.03 - u_wind*u_time*0.035)*0.35;
   c = mix(c, u_fogCol + H*0.3, clamp(u_fog*f, 0.0, 0.85));
   // lit air: the haze is thicker and thinner where the mist drifts, so a lamp's veil moves and breaks up
-  c += H * (0.55 + 0.9*f);
+  c += H * (0.7 + 0.6*f);
   o = vec4(c, 1.0);
 }`;
 

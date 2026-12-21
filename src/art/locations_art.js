@@ -646,13 +646,16 @@ export function ccLamp() {
 // round a big opal one. 19x56, anchor set so the opal globe hangs at z 56 over the floor point (no collider: it is
 // up in the air). Its light is placed at the same height, so each warm pool on the marble has a visible source.
 export function ccPendant() {
-  const O = 300, sp0 = new Sprite(19, 56 + O);
+  const O = 150, sp0 = new Sprite(19, 56 + O);   // rod stays south of the platform edge, so it never crosses a train
   const A = 100 + O, zOf = (y) => A - y;
   const sp = { set: (x, y, ...r) => sp0.set(x, y + O, ...r), glow: (x, y, ...r) => sp0.glow(x, y + O, ...r) };   // head drawn in its own coordinates, below the long rod
   for (let y = -O; y < 38; y++) {                                                            // rod and chain links
     const link = y % 5 === 0;
-    px(sp0, 9, y + O, Gt(link ? 0.75 : 0.55), zOf(y), MAT.METAL, -0.3, 0.6);
-    if (link) px(sp0, 10, y + O, Gt(0.35), zOf(y), MAT.METAL, 0.3, 0.6);
+    const fade = Math.min(1, (y + O) / 60);                                                   // dissolves up into the vault's dark
+    if (hash2(9, y, 41) > fade) continue;
+    const t = 0.15 + 0.85 * fade;
+    px(sp0, 9, y + O, Gt((link ? 0.75 : 0.55) * t), zOf(y), MAT.METAL, -0.3, 0.6);
+    if (link) px(sp0, 10, y + O, Gt(0.35 * t), zOf(y), MAT.METAL, 0.3, 0.6);
   }
   for (let x = 1; x < 18; x++) {                                                            // gilt ring
     const e = Math.abs(x - 9) / 8;
