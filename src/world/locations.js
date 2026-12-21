@@ -58,16 +58,41 @@ export function buildOrdinaryStation(id, x0, opts = {}) {
   L.prop('gb.kiosk', x0 + 1200, 170); L.block(x0 + 1200, 148, 40, 22, 24);
   L.light(x0 + 1220, 176, 14, 60, [1.0, 0.85, 0.6], 1.0, { haze: 0.1 });
   // street lamps
-  for (const lx of [x0 + 150, x0 + 640, x0 + 1000, x0 + 1380]) { L.prop('lamp.station', lx, 262); L.block(lx - 2, 258, 4, 4, 42); L.light(lx, 263, 46, 150, WARM, 1.2, { haze: 0.2 }); }   // light just above the post top, so the post doesn't shadow its own pool
+  for (const lx of [x0 + 150, x0 + 640, x0 + 1000, x0 + 1380]) { L.prop('lamp.station', lx, 262); L.block(lx - 2, 258, 4, 4, 42); L.light(lx, 263, 56, 150, WARM, 1.2, { haze: 0.2 }); }   // light well above the post top, so the post doesn't shadow its own pool
   L.prop('sign.exit', x0 + 395, 178, { ay: 11 + 30, layer: 'fwd', sort: 401 });   // hangs in front of the station-house roof instead of half behind it
   // houses beyond the street
   for (let i = 0; i < 8; i++) { const hxx = x0 - 60 + i * 210; L.prop(i % 2 ? 'house.suburb' : 'house.suburb2', hxx, 470); L.block(hxx, 430, 70, 40, 34); L.light(hxx + 16, 476, 16, 60, WARM, 0.8, { haze: 0.05 }); }
+  if (id === 'graybridge') forecourt(L, x0);
   L.surface = (x, y) => (y > 236 ? 'stone' : 'stone');
   L.update = (g) => {
     const p = g.player;
     L.inPassage = p.parent === 'world' && p.x > L.passage.x - 10 && p.x < L.passage.x + L.passage.w + 10 && p.y > L.passage.y && p.y < L.passage.y + L.passage.h + 4;
   };
   return L;
+}
+
+// The street in front of Graybridge (P01), the first playable moment: a paved forecourt with a kerb, a wet road
+// with a zebra crossing leading to the entrance, bollards, a taxi waiting on the rank and a lit bus shelter on the
+// far pavement. Art pass: colliders stay off the start-to-passage line (x 360..540) and the passers-by's paths
+// (diagonal from (640,520) to the passage; far pavement y 372..380).
+function forecourt(L, x0) {
+  L.region(x0 - 100, 236, 1700, 52, 't.platform');               // forecourt paving (cells 224..288)
+  L.region(x0 - 100, 352, 1700, 24, 't.concrete');               // far pavement
+  for (let x = x0 - 100; x < x0 + 1600; x += 32) { L.decal('fc.kerb', x, 282); L.decal('fc.kerbtop', x, 352); }
+  for (let k = 0; k < 5; k++) L.decal('fc.zebra', x0 + 398, 294 + k * 12);   // the crossing, straight to the door
+  for (let x = x0 - 96; x < x0 + 1600; x += 64) if (x < x0 + 370 || x > x0 + 470) L.decal('fc.dash', x, 319);
+  for (const bx of [140, 180, 220, 260, 300, 340, 560, 600, 680, 720, 760, 800, 840]) {
+    L.prop('fc.bollard', x0 + bx, 284); L.block(x0 + bx - 2, 281, 4, 3, 12);
+  }
+  // the taxi rank, west of the entrance
+  L.prop('fc.taxisign', x0 + 214, 280, { ay: 41 }); L.block(x0 + 213, 277, 3, 3, 30);
+  L.prop('fc.taxi', x0 + 168, 330); L.block(x0 + 148, 314, 40, 16, 14);
+  L.light(x0 + 168, 318, 20, 34, [1.0, 0.8, 0.35], 0.35, { haze: 0.05 });     // the roof sign's glow on the wet road
+  L.light(x0 + 196, 326, 5, 46, [1.0, 0.92, 0.75], 0.45, { haze: 0.08 });     // sidelights on the kerb
+  // bus shelter on the far pavement, east of the crossing
+  L.prop('fc.shelter', x0 + 740, 372); L.block(x0 + 740, 362, 46, 8, 26);
+  L.light(x0 + 778, 376, 14, 56, [0.95, 0.82, 0.66], 0.35, { haze: 0.06 });      // advert panel
+  L.prop('sign.busstop', x0 + 800, 368, { ay: 41 }); L.block(x0 + 799, 365, 3, 3, 30);
 }
 
 // ---------------------------------------------------------------- Ashfield Junction

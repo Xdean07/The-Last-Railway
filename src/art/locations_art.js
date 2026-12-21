@@ -55,6 +55,8 @@ export function buildLocationArt(at) {
   at.add('cc.board', ccBoard());
   at.add('cc.arch', ccArch());
   at.add('cc.bench', ccBench());
+  // Graybridge forecourt: kerbs, road markings, bollards, a taxi on the rank and a bus shelter
+  forecourtArt(at);
   // ground for the memory fragments in the remembered landscape
   at.add('mem.ground.linden', E.fragmentGround(150, 38, 'platform', 31));
   at.add('mem.ground.square', E.fragmentGround(112, 84, 'paving', 32));
@@ -830,4 +832,78 @@ export function umbrella() {
   }
   sp.anchor = { x: 2, y: 15 };
   return sp;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Graybridge forecourt (P01): the first playable street. Kerb stones with a lit edge, white road markings worn by
+// tyres, cast-iron bollards with a brass band, a waiting taxi with its roof sign lit, and a glass bus shelter
+// with a lit advert panel. All original, drawn here.
+function forecourtArt(at) {
+  const stone = EP.stone;
+  // kerb: 32 x 6, the road-side face shaded, joints every 16
+  const kerb = new Sprite(32, 6);
+  for (let y = 0; y < 6; y++) for (let x = 0; x < 32; x++) {
+    let t = y === 0 ? 0.72 : y < 3 ? 0.5 + (hash2(x, y, 4) - 0.5) * 0.08 : 0.3 - (y - 3) * 0.06;
+    if (x % 16 === 0) t -= 0.18;
+    kerb.set(x, y, ramp(stone, t), y < 3 ? 1 : 0.5, MAT.WET, 0, y === 0 ? -0.4 : y < 3 ? 0 : 0.6);
+  }
+  kerb.anchor = { x: 0, y: 6 }; at.add('fc.kerb', kerb);
+  // a far kerb seen from above: just the lit top and a dark joint line
+  const kerbTop = new Sprite(32, 3);
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 32; x++) kerbTop.set(x, y, ramp(stone, y === 2 ? 0.66 : y === 1 ? 0.48 : 0.16) , 1, MAT.WET, 0, y === 2 ? -0.3 : 0);
+  at.add('fc.kerbtop', kerbTop);
+  // worn white paint: zebra bar (64 x 6) and a centre-line dash (32 x 2)
+  const paint = (w, h, seed) => { const sp = new Sprite(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const wear = fbm(x * 0.2, y * 0.6, seed) + (hash2(x, y, seed) - 0.5) * 0.3; if (wear < 0.36) continue; sp.set(x, y, mix(C('#5e605c'), C('#a8a8a0'), Math.min(1, wear)), 0.2, MAT.WET, 0, 0); } return sp; };
+  at.add('fc.zebra', paint(64, 6, 7));
+  const dash = new Sprite(32, 2); for (let x = 2; x < 20; x++) for (let y = 0; y < 2; y++) if (hash2(x, y, 9) > 0.15) dash.set(x, y, C('#b8b49a'), 0.2, MAT.WET, 0, 0);
+  at.add('fc.dash', dash);
+  // bollard: 5 x 12, black iron, brass band, rounded cap
+  const bol = new Sprite(5, 12);
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 5; x++) {
+    if (y < 2 && (x === 0 || x === 4)) continue;
+    const band = y === 3 || y === 4;
+    const c = band ? C(x < 2 ? '#c8a050' : '#7a5a28') : ramp(PAL.metal, y === 0 ? 0.55 : x === 1 ? 0.4 : x === 0 ? 0.25 : 0.12);
+    bol.set(x, y, c, 12 - y, MAT.METAL, (x - 2) * 0.4, y === 0 ? -0.5 : 0.6);
+  }
+  bol.anchor = { x: 2, y: 12 }; at.add('fc.bollard', bol);
+  // taxi, seen from above at an angle, facing east: 40 x 22 (roof 26 x 10 on a 40 x 14 body, 8 px front face)
+  const taxi = new Sprite(40, 24);
+  const body = ['#141418', '#1c1d22', '#25272d', '#30333a', '#3e424a'];
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 40; x++) {
+    const rx = Math.min(x, 39 - x), ry = Math.min(y, 15 - y);
+    if (rx + ry < 2) continue;                                                     // rounded corners
+    const roof = x >= 9 && x < 31 && y >= 3 && y < 13;
+    const glass = roof && (x < 13 || x >= 26 || y === 3 || y === 12);
+    let c = ramp(body, roof ? 0.55 : 0.35 + (y < 3 ? 0.25 : 0));
+    let m = MAT.METAL;
+    if (glass) { c = C(x >= 26 ? '#2a3a48' : '#1e2a36'); m = MAT.GLASS; }
+    taxi.set(x, y, c, roof ? 14 : 9, m, 0, y < 8 ? -0.3 : 0.2);
+  }
+  for (let x = 17; x < 23; x++) for (let y = 6; y < 10; y++) { taxi.set(x, y, C('#f0c040'), 16, MAT.UNLIT); taxi.glow(x, y, C('#ffc840'), 0.9); }   // TAXI sign, lit
+  for (let y = 16; y < 24; y++) for (let x = 1; x < 39; x++) {                    // side (south) face
+    const wheel = (x >= 6 && x < 12 || x >= 28 && x < 34) && y >= 20;
+    let c = wheel ? C('#0a0a0c') : y < 18 && x > 9 && x < 31 ? C('#1e2a36') : ramp(body, 0.3 - (y - 16) * 0.03);
+    taxi.set(x, y, c, 24 - y, wheel ? MAT.MATTE : y < 18 && x > 9 && x < 31 ? MAT.GLASS : MAT.METAL, 0, 0.9);
+  }
+  for (const y of [17, 18]) { taxi.set(39, y, C('#fff4d0'), 6, MAT.UNLIT); taxi.glow(39, y, C('#ffe8b0'), 0.6); taxi.set(0, y, C('#a02020'), 6, MAT.UNLIT); taxi.glow(0, y, C('#c02020'), 0.5); }
+  taxi.anchor = { x: 20, y: 24 }; at.add('fc.taxi', taxi);
+  // taxi rank sign on a post
+  at.add('fc.taxisign', E.sign('TAXI', { bg: '#202020', fg: '#f0c040', z: 30, lit: true, post: true }));
+  // bus shelter: 46 wide, roof 10 deep, glass front 24 high, lit advert panel at the east end
+  const sh = new Sprite(46, 36);
+  for (let y = 0; y < 10; y++) for (let x = 0; x < 46; x++) sh.set(x, y, ramp(PAL.metal, y === 9 ? 0.2 : 0.3 + (y === 0 ? 0.2 : 0) + (hash2(x, y, 3) - 0.5) * 0.04), 26, MAT.WET, 0, y === 0 ? -0.4 : 0);
+  for (let y = 10; y < 36; y++) for (let x = 0; x < 46; x++) {
+    const v = y - 10, post = x < 2 || x > 43 || x === 22 || x === 23;
+    if (post) { sh.set(x, y, ramp(PAL.metal, x % 2 ? 0.25 : 0.45), 26 - v, MAT.METAL, 0, 0.9); continue; }
+    if (x >= 30 && v >= 3 && v < 20) {                                             // advert panel, lit
+      // a travel poster: dusk sky over a low warm horizon band, a dark frame, all muted so it glows rather than blares
+      const frame = x === 30 || x === 42 || v === 3 || v === 19;
+      const sky = mix(C('#3c5a78'), C('#b88a68'), Math.min(1, Math.max(0, (v - 6) / 9)));
+      const art = frame ? C('#2a2e34') : (v > 14 ? mix(C('#5a4a3a'), C('#7a6448'), fbm(x * 0.3, v * 0.3, 5)) : sky);
+      sh.set(x, y, shade(art, 0.7), 26 - v, MAT.UNLIT, 0, 0.9); if (!frame) sh.glow(x, y, art, 0.2); continue;
+    }
+    if (v === 24 || v === 25) { sh.set(x, y, ramp(PAL.metal, 0.3), 26 - v, MAT.METAL, 0, 0.9); continue; }   // kick rail
+    sh.set(x, y, mix(C('#3a4856'), C('#8aa0b4'), hash2(x, Math.floor(v / 4), 6) > 0.9 ? 0.6 : 0.15), 26 - v, MAT.GLASS, 0, 0.9, 110);  // glass
+  }
+  sh.anchor = { x: 0, y: 36 }; at.add('fc.shelter', sh);
 }
