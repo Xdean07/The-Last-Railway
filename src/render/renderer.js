@@ -34,6 +34,7 @@ export class Renderer {
     this.pFx = program(gl, S.FX_VS, S.FX_FS, 'fx');
     this.pBright = program(gl, S.FULL_VS, S.BRIGHT_FS, 'bright');
     this.pBlur = program(gl, S.FULL_VS, S.BLUR_FS, 'blur');
+    this.pBounce = program(gl, S.FULL_VS, S.BOUNCE_FS, 'bounce');
     this.pGrade = program(gl, S.FULL_VS, S.GRADE_FS, 'grade');
     this.pBlit = program(gl, S.FULL_VS, S.BLIT_FS, 'blit');
 
@@ -76,7 +77,7 @@ export class Renderer {
     this.vaoFull = gl.createVertexArray();
     gl.bindVertexArray(this.vaoFull);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.fullBuf);
-    for (const p of [this.pComp, this.pBright, this.pBlur, this.pGrade, this.pBlit]) {
+    for (const p of [this.pComp, this.pBright, this.pBlur, this.pBounce, this.pGrade, this.pBlit]) {
       const loc = gl.getAttribLocation(p.p, 'a_pos');
       gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
@@ -126,7 +127,7 @@ export class Renderer {
     this.scale = scale; this.W = W; this.H = H; this.cw = cw; this.ch = ch;
     this.canvas.width = cw; this.canvas.height = ch;
     const gl = this.gl;
-    for (const t of [this.gbuf, this.lbuf, this.hdr, this.occ, this.b1a, this.b1b, this.b2a, this.b2b, this.ldr]) destroyTarget(gl, t);
+    for (const t of [this.gbuf, this.lbuf, this.hdr, this.occ, this.b1a, this.b1b, this.b2a, this.b2b, this.bna, this.bnb, this.ldr]) destroyTarget(gl, t);
     const F = this.floatOK;
     this.gbuf = target(gl, W, H, 3);
     this.lbuf = target(gl, W, H, 2, { float: F });
@@ -139,6 +140,10 @@ export class Renderer {
     this.b1b = target(gl, hw, hh, 1, { float: F, linear: true });
     this.b2a = target(gl, qw, qh, 1, { float: F, linear: true });
     this.b2b = target(gl, qw, qh, 1, { float: F, linear: true });
+    // bounce light: lit albedo at eighth resolution, blurred wide, added back over albedo
+    const ew = Math.max(1, W >> 3), eh = Math.max(1, H >> 3);
+    this.bna = target(gl, ew, eh, 1, { float: F, linear: true });
+    this.bnb = target(gl, ew, eh, 1, { float: F, linear: true });
     this.ldr = target(gl, W, H, 1);
   }
 
@@ -242,11 +247,24 @@ export class Renderer {
       gl.uniform1f(pl.u.u_steps, L.shadow === false ? 0 : (L.steps || q.shadowSteps));
       gl.uniform1f(pl.u.u_shadow, L.shadow === false ? 0 : 1);
       gl.uniform1f(pl.u.u_haze, q.haze ? (L.haze ?? 0) * (env.hazeMul ?? 1) : 0);
+      gl.uniform1f(pl.u.u_skip, L.skip ?? 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       ln++;
     }
     this.stats.lights = ln;
     gl.disable(gl.BLEND);
+
+    // 3b. bounce: what the lights hit, tinted by the surface they hit, spread wide; a pool then spills its colour
+    // onto the walls, floor and people around it and sits inside the scene instead of on top of it
+    const bounceK = env.bounce ?? 0.5;
+    if (bounceK > 0) {
+      this._pass(this.pBounce, this.bna, { u_alb: this.gbuf.texs[0], u_light: this.lbuf.texs[0], u_emi: this.gbuf.texs[2] }, {});
+      for (const r of [1, 2, 3.5]) {
+        this._pass(this.pBlur, this.bnb, { u_src: this.bna.texs[0] }, { u_dir: [r / this.bna.w, 0] });
+        this._pass(this.pBlur, this.bna, { u_src: this.bnb.texs[0] }, { u_dir: [0, r / this.bna.h] });
+      }
+    }
+    gl.bindVertexArray(this.vaoFull);
 
     // 4. composite into HDR
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.hdr.fb);
@@ -258,6 +276,8 @@ export class Renderer {
     this._bindTex(pc, 'u_emi', this.gbuf.texs[2], 2);
     this._bindTex(pc, 'u_light', this.lbuf.texs[0], 3);
     this._bindTex(pc, 'u_haze', this.lbuf.texs[1], 4);
+    this._bindTex(pc, 'u_bounce', this.bna.texs[0], 5);
+    gl.uniform1f(pc.u.u_bounceK, bounceK);
     gl.uniform2f(pc.u.u_screen, W, H);
     gl.uniform2f(pc.u.u_cam, frame.cam.x, frame.cam.y);
     gl.uniform1f(pc.u.u_time, frame.time);

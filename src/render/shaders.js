@@ -113,7 +113,7 @@ uniform sampler2D u_g; uniform sampler2D u_occ;
 uniform vec2 u_screen; uniform vec2 u_occSize; uniform float u_occM;
 uniform vec3 u_lp; uniform vec3 u_lc; uniform float u_lr;
 uniform vec4 u_cone; // dir.xy, cosOuter, cosInner (cosOuter<-1.5 => omni)
-uniform float u_steps; uniform float u_haze; uniform float u_shadow; uniform float u_hazeH;
+uniform float u_steps; uniform float u_haze; uniform float u_shadow; uniform float u_hazeH; uniform float u_skip;
 layout(location=0) out vec4 o_l;
 layout(location=1) out vec4 o_h;
 
@@ -127,22 +127,27 @@ float shadowRay(vec3 p, vec3 l, float tStart, float steps){
   if (len < 1.0) return 1.0;
   float s = 1.0;
   float n = steps;
+  // per-pixel jitter of the march (interleaved gradient noise): the coarse steps would otherwise print as stair
+  // steps along every shadow edge; jittered, they dissolve into a fine dithered penumbra that reads as pixel art
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   for (float i=1.0; i<=64.0; i+=1.0){
     if (i>n) break;
-    float t = i/(n+1.0);
+    float t = (i - jit)/(n+1.0);
     float dist = t*len;
     if (dist < tStart) continue;
+    if ((1.0-t)*len < u_skip) break;   // the carrier of a hand lantern doesn't shadow their own light
     vec3 q = p + d*t;
     vec3 o = occAt(q.xy);
     if (o.x > 0.25){
       bool gap = (q.z >= o.y && q.z < o.z && o.z > o.y);
       if (!gap){
         float clear = q.z - o.x;
+        // penumbra widens with distance from the blocker to the receiver, as it does under a real lamp
         float sv = clamp(0.5 + clear*0.35*(12.0/max(dist,6.0)), 0.0, 1.0);
         // small occluders (people, benches, posts' feet: top below 30px) cast contact-length shadows that fade out
         // with distance, so a low light never throws a long stair-stepped wedge from a figure; tall ones (trees,
         // buildings, the coach) keep their full shadows
-        if (o.x < 30.0) sv = max(sv, smoothstep(4.0, 30.0, dist));
+        if (o.x < 30.0) sv = max(sv, smoothstep(6.0, 64.0, dist) * 0.85 + 0.15 * smoothstep(64.0, 96.0, dist));
         s = min(s, sv);
         if (s <= 0.0) return 0.0;
       }
@@ -151,9 +156,11 @@ float shadowRay(vec3 p, vec3 l, float tStart, float steps){
   return s;
 }
 float atten(float d){
+  // a hot core with a long inverse-square tail and a window with no plateau, so a pool has no visible rim: it
+  // fades into the dark instead of ending like a disc laid on the ground
   float x = clamp(d/u_lr, 0.0, 1.0);
-  float w = 1.0 - x*x*x*x; w*=w;
-  return w / (1.0 + (d*d)/(u_lr*u_lr*0.12));
+  float w = 1.0 - x*x; w*=w;
+  return w / (1.0 + (d*d)/(u_lr*u_lr*0.18));
 }
 float coneW(vec2 dir){
   if (u_cone.z < -1.5) return 1.0;
@@ -209,7 +216,7 @@ void main(){
       vec2 cq = Q.xy-u_lp.xy; if (dot(cq,cq)<0.01) cq = vec2(1.,0.);
       float a = atten(dq)*coneW(cq);
       float sh = (u_shadow>0.5) ? shadowRay(Q, u_lp, 0.5, max(8.0,u_steps*0.5)) : 1.0;
-      hz = u_lc * a * sh * u_haze;
+      hz = u_lc * a * a * sh * u_haze * 1.6;   // squared: the veil gathers round the source instead of filling the pool
     }
   }
   o_l = vec4(col, 1.0);
@@ -220,7 +227,7 @@ void main(){
 export const COMP_FS = `#version 300 es
 precision highp float;
 in vec2 v_uv;
-uniform sampler2D u_alb, u_g, u_emi, u_light, u_haze;
+uniform sampler2D u_alb, u_g, u_emi, u_light, u_haze, u_bounce; uniform float u_bounceK;
 uniform vec2 u_screen; uniform vec2 u_cam; uniform float u_time;
 uniform vec3 u_ambSky; uniform vec3 u_ambGround;
 uniform vec3 u_fogCol; uniform float u_fog; uniform vec2 u_wind;
@@ -240,7 +247,8 @@ void main(){
   vec2 nn = g.ba*2.0-1.0; float nz = sqrt(max(0.,1.-dot(nn,nn)));
   vec3 amb = mix(u_ambGround, u_ambSky, nz*0.7+0.3);
   if (mat==10.0) amb = vec3(1.0); // unlit (sky / pure emissive backdrops)
-  vec3 c = a.rgb * (amb + L) + e*u_emiStr;
+  vec3 B = mat==10.0 ? vec3(0.) : texture(u_bounce, v_uv).rgb * u_bounceK;
+  vec3 c = a.rgb * (amb + L + B) + e*u_emiStr;
   // mirror streaks only on low wet surfaces (ground, platforms, puddles): a raised wet roof would otherwise show
   // ghosts of the signs and boards that stand behind it
   if ((mat==3.0 || mat==7.0) && u_wetRefl > 0.0 && g.r*128.0 < 14.0){
@@ -334,7 +342,12 @@ void main(){
   vec3 c = texture(u_hdr, v_uv).rgb * u_exposure;
   vec3 b = texture(u_b1, v_uv).rgb*0.6 + texture(u_b2, v_uv).rgb*0.9;
   c += b*u_bloom;
-  c = tone(c);
+  // tone per channel, then pull part-way back toward the hue of the untoned light: a lamp pool stays amber and a
+  // lantern face stays warm instead of bleaching to cream as the channels saturate one by one
+  vec3 tc = tone(c);
+  float lin = dot(c, vec3(0.299,0.587,0.114));
+  vec3 hc = c * (tone(vec3(lin)).x / max(lin, 1e-4));
+  c = mix(tc, clamp(hc, 0.0, 1.0), 0.45);
   float l = dot(c, vec3(0.299,0.587,0.114));
   c = mix(vec3(l), c, u_sat);
   c = (c-0.5)*u_contrast+0.5;
@@ -351,3 +364,21 @@ in vec2 v_uv;
 uniform sampler2D u_src;
 out vec4 o;
 void main(){ o = texture(u_src, v_uv); }`;
+
+// ---------- bounce source: light times the colour of what it lands on (plus a little of every emitter) ----------
+export const BOUNCE_FS = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+uniform sampler2D u_alb, u_light, u_emi;
+out vec4 o;
+void main(){
+  // 8x8 box gather at full res into one eighth-res texel, so small bright spots are not missed
+  vec2 px = 1.0 / vec2(textureSize(u_light, 0));
+  vec3 s = vec3(0.);
+  for (int j=0;j<4;j++) for (int i=0;i<4;i++){
+    vec2 uv = v_uv + (vec2(float(i), float(j)) - 1.5) * px * 2.0;
+    vec3 a = texture(u_alb, uv).rgb;
+    s += min(texture(u_light, uv).rgb, vec3(3.0)) * (a*0.8 + 0.2*dot(a, vec3(0.333))) + texture(u_emi, uv).rgb * 0.35;
+  }
+  o = vec4(s / 16.0 * 2.2, 1.0);   // albedos are dark (night palettes), so lift the gathered energy
+}`;

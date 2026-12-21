@@ -31,7 +31,7 @@ export class DrawList {
     if (k <= 0.001) return;
     const x = L.x + ox - cam.x, y = L.y + oy - cam.y;
     if (x < -L.r || x > cam.w + L.r || y < -L.r - 70 || y > cam.h + L.r) return;
-    this.lights.push({ x, y, z: L.z, r: L.r, c: L.c, i: (L.i ?? 1) * k, cone: L.cone, haze: L.haze, shadow: L.shadow, steps: L.steps });
+    this.lights.push({ x, y, z: L.z, r: L.r, c: L.c, i: (L.i ?? 1) * k, cone: L.cone, haze: L.haze, shadow: L.shadow, steps: L.steps, skip: L.skip });
   }
   occluder(O, cam, ox = 0, oy = 0) {
     this.occ.push({ x: O.x + ox - cam.x, y: O.y + oy - cam.y, w: O.w, h: O.h, top: O.top, lo: O.lo || 0, hi: O.hi || 0, round: O.round, vol: O.vol });
@@ -241,12 +241,12 @@ export function collectActor(dl, world, a, cam) {
   // carried light (flashlight cone)
   if (a.flashlight && a.flashlight.on) {
     const ang = { right: 0, left: Math.PI, up: -Math.PI / 2, down: Math.PI / 2 }[a.dir] ?? 0;
-    dl.light({ x: wx + Math.cos(ang) * 4, y: wy + Math.sin(ang) * 2, z: 12, r: 150, c: [0.95, 0.95, 0.85], i: a.flashlight.k ?? 1.2, cone: { dir: ang, outer: 0.5, inner: 0.22 }, haze: 0.14 }, cam);
+    dl.light({ x: wx + Math.cos(ang) * 4, y: wy + Math.sin(ang) * 2, z: 12, r: 150, c: [0.95, 0.95, 0.85], i: a.flashlight.k ?? 1.2, cone: { dir: ang, outer: 0.5, inner: 0.22 }, haze: 0.14, skip: 9 }, cam);
   }
   // carried lantern: a warm omni pool at hand height, with a gentle flame flicker
   if (a.lantern && a.lantern.on !== false) {
     const side = a.dir === 'left' ? -5 : 5, fl = 1 + Math.sin(world.time * 11 + a.x * 0.1) * 0.04 + Math.sin(world.time * 23) * 0.03;
-    dl.light({ x: wx + side, y: wy + 1, z: 10, r: a.lantern.r ?? 110, c: a.lantern.c ?? [1.0, 0.68, 0.36], i: (a.lantern.i ?? 1.5) * fl, haze: a.lantern.haze ?? 0.4, shadow: false }, cam);   // unshadowed: from hand height the carrier's own occluder threw long stepped wedges across the ground
+    dl.light({ x: wx + side, y: wy + 1, z: 10, r: a.lantern.r ?? 110, c: a.lantern.c ?? [1.0, 0.68, 0.36], i: (a.lantern.i ?? 1.15) * fl, haze: a.lantern.haze ?? 0.18, skip: 11 }, cam);   // shadowed by everyone but the carrier (skip), so the people and things around a lantern throw soft shadows away from it
     dl.put('prop.lantern', Math.round(wx + side), Math.round(wy + 1), cam, { sort: wy + 0.6, emis: 1.6, ay: 19 });
   }
 }
