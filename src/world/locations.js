@@ -125,6 +125,8 @@ export function buildAshfield(x0) {
   for (let x = x0 - 100; x < x0 + 1500; x += 32) L.prop('fence', x, 210);
   // station house (closed, one window faintly lit)
   L.prop('af.house', x0 + 260, 196); L.block(x0 + 260, 160, 150, 36, 40);
+  L.prop('af.tallies', x0 + 260, 196, { sort: 196.5 });   // scratched into the waiting-room wall (J01 'Marks on the wall')
+  L.tallies = { x: x0 + 404, y: 200 };   // looked at from the platform end of the house, beside the payphone
   L.light(x0 + 392, 200, 18, 50, [0.9, 0.85, 0.6], 0.5, { haze: 0.05 });
   // canopy over central platform, worn: some lamps out
   for (let i = 0; i < 6; i++) {
