@@ -398,7 +398,7 @@ export function buildConcourse(x0) {
   // things left behind by people who have just gone (sprite-only, no colliders, clear of the walk lines): a cup by
   // a bench end, a suitcase standing alone, a newspaper on the marble, a dropped glove near the crossing
   L.prop('prop.cup', x0 + 1204, 334);
-  L.prop('prop.suitcase', x0 + 1506, 333);
+  L.prop('prop.suitcase', x0 + 1440, 320);   // at the pool's edge by the bench, so it catches the light
   L.prop('cc.newspaper', x0 + 1252, 302, { layer: 'ground' });
   L.prop('prop.glove', x0 + 1184, 140);
   // the hanging signs sit in the gaps between the north column row (columns at x0+290, 440, 590, 740), so no column
