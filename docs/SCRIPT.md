@@ -128,7 +128,15 @@ Source order within each scene. Branch alternatives appear together. Shared inte
 - **Eli** — ...Nobody. [209](../src/story/act1.js#L209)
 - *Optional* · **Eli** — Hello? Control? Anyone? The driver is... there is no driver. [217](../src/story/act1.js#L217)
 - *Optional* · **Radio** — (static) [219](../src/story/act1.js#L219)
-- **Eli** — A station. That's not on my ticket. [251](../src/story/act1.js#L251)
+- *Optional* · **Card title** — DRIVER'S LOG  ·  L17 [225](../src/story/act1.js#L225)
+- *Optional* · **Card** — 19:42  dep GRAYBRIDGE  plat 2   right time [225](../src/story/act1.js#L225)
+- *Optional* · **Card** — 19:51  MARROW HILL [225](../src/story/act1.js#L225)
+- *Optional* · **Card** — 20:03  FENWICK [225](../src/story/act1.js#L225)
+- *Optional* · **Card** — 20:16 [225](../src/story/act1.js#L225)
+- *Optional* · **Card** — Nothing after it. The pencil is still in the spine. [225](../src/story/act1.js#L225)
+- *Optional* · **Eli** — Twenty-sixteen. And then nothing. [226](../src/story/act1.js#L226)
+- *Optional* · **Eli** — His cap's still on the hook. Still wet from the rain at Graybridge. [229](../src/story/act1.js#L229)
+- **Eli** — A station. That's not on my ticket. [259](../src/story/act1.js#L259)
 ## J01
 
 - *Optional* · **Card title** — ASHFIELD JUNCTION  DEPARTURES [40](../src/story/act2.js#L40)
