@@ -463,7 +463,7 @@ const L05 = {
     w.addLocation(loc); g.loc.fenwick = loc;
     const echo = w.trains.echo;
     echo.visible = true; echo.x = loc.echoRear; echo.prevX = echo.x; echo.speed = 0; echo.target = 0; echo.windowsLit = true;
-    echo.power = { ...t.power }; echo.viewInside = 0;
+    echo.power = { ...t.power }; echo.viewInside = 0; t.viewInside = 0;
     for (const id in echo.doors) { echo.doors[id].open = 0; echo.doors[id].target = 0; }
     for (const [id, cast, x, y, dir, pose] of FW_PAX) { const a = spawn(g, id, cast, 'echo', x, y, { seated: true, dir, pose }); a.sortBias = 6; }
     // the train slows by itself
@@ -499,6 +499,8 @@ const L05 = {
       envTick(g);
       const near = onIsland() && p.x > echo.x - 120 && p.x < echo.x + 900 ? 1 : 0;
       echo.viewInside += ((near * 0.72) - echo.viewInside) * Math.min(1, (1 / 60) * 2.2);
+      // Eli's own train stands between the camera and the island: its roof fades while he is out there
+      t.viewInside += ((onIsland() ? 0.62 : 0) - t.viewInside) * Math.min(1, (1 / 60) * 3);
     };
     yield () => onIsland();
     g.setObjective('Look at the other train', ['Walk along the lit windows.']);
@@ -579,10 +581,11 @@ const L05 = {
     yield 1.4;
     fenwickCleanup(g);
     g.release(); g.unlock('fw.leave'); g.director.directed--;
-    g.sceneTick = envTick;
+    g.sceneTick = (g) => { envTick(g); t.viewInside += ((onIsland() ? 0.62 : 0) - t.viewInside) * Math.min(1, (1 / 60) * 3); };
     g.setObjective('Back to the train', ['Mara is waiting at the desk.']);
     yield () => p.parent === 'main';
     g.clearObjective();
+    g.sceneTick = envTick; t.viewInside = 0;
     yield 1.0;
     for (const id of ['door.v1.S', 'door.v2.S']) t.doors[id].target = 0;
     g.audio?.sfx('door_close');
