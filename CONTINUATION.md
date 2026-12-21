@@ -5,7 +5,7 @@ file covers where the game stands, how the code is put together, and what is lef
 
 ## Where it stands (v0.9.5)
 
-- **The whole story is playable end to end.** All 24 scenes, P01 to R03, run in one seamless world with no loading
+- **The whole story is playable end to end.** All 25 scenes, P01 to R03, run in one seamless world with no loading
   screens. The credits roll at the end, and the game then returns to the title, which changes slightly once the game
   has been finished.
 - **Each act has a scripted play-through test** under `tests/`, and each one passes on its own with 0 page errors in
@@ -18,6 +18,14 @@ file covers where the game stands, how the code is put together, and what is lef
 - **Windows status:** the zip has **not been run on real Windows hardware**. Until someone does, treat the desktop
   build as untested on Windows. The desktop shell itself has been run under Electron for Linux (see
   `docs/PACKAGING.md`).
+
+## Since v0.9.5 (on main, not yet packaged)
+
+- New scene **L05 Fenwick** between L04 and F01 (`act4.js`, `buildFenwick` in `locations.js`). The lit duplicate
+  train stands on track 2; Eli wakes the nurse and the 19:42 leaves with a sleeper at the third table. A scene can
+  open a train the player is outside with `train.viewInside` (0..1). Test: `tests/fenwick.mjs`; `act4.mjs` plays on
+  through it. The L04 to F01 desk handover now happens at the start of L05.
+- Three more Mara talks (`mara_talk.js`). Plan and status: `docs/DEPTH_PLAN.md`.
 
 ## Recent additions (v0.9.5)
 
