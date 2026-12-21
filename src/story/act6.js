@@ -35,7 +35,25 @@ export function lindenWorld(g, rearX = LINDEN_REAR) {
   tableProps(g);
   g.audio?.setWheelMode('normal');
   g.crowd = 0.4;   // people meeting people off the last trains
+  lindenLocals(g, x0);
   return loc;
+}
+
+// Linden is ordinary, and full: people meeting the last train, a conductor checking his watch. After a whole
+// night of empty platforms, the point is simply that there are people here.
+function lindenLocals(g, x0) {
+  // a long hug, then off home together through the station house
+  const px = x0 + 410;
+  const hugThenGo = (delay, dx) => { let t = 0, go = null; return (g, a, dt) => {
+    t += dt; if (t < delay) return;
+    if (!go) { a.pose = 'idle'; go = pathBrain([{ parent: 'world', x: px + dx, y: 176 }, { parent: 'world', x: px + dx, y: 214 }, { parent: 'world', x: px + dx, y: 300 }], { speed: 26, onDone: (b) => { b.hidden = true; b.brain = null; } }); }
+    go(g, a, dt);
+  }; };
+  spawn(g, 'ld.hugA', 'meet1', 'world', x0 + 918, 150, { dir: 'right', pose: 'hug', brain: hugThenGo(16, -6) });
+  spawn(g, 'ld.hugB', 'meet2', 'world', x0 + 928, 151, { dir: 'left', pose: 'hug', brain: hugThenGo(16.4, 6) });
+  spawn(g, 'ld.mum', 'meet3', 'world', x0 + 222, 112, { dir: 'up' });
+  spawn(g, 'ld.kid', 'child', 'world', x0 + 212, 108, { dir: 'up' });
+  spawn(g, 'ld.guard', 'conductor', 'world', x0 + 1068, 66, { dir: 'left' });
 }
 
 // clock seconds run normally at Linden (the minute is 20:17)
@@ -149,6 +167,17 @@ function lindenTalks(g) {
     yield* g.cardWait('THE FINISHED DRAWING', ['Coach A in the rain, soft pencil, every seat filled in.', 'A nurse. An old man with a newspaper. Someone asleep across the aisle.', '', 'At the third table, by the window: a boy, asleep.'], { paper: true });
     yield* g.say('Eli', 'I\'m awake, though.');
     yield* g.say('Student', 'Sure.', { gap: 0.5 });
+  });
+  talk('ld.guard', 'Talk to the guard', function* (g) {
+    yield* g.say('Guard', 'Linden. End of the line, son. Mind how you go.');
+    yield* g.say('Eli', 'Were you on this train? The whole way?');
+    yield* g.say('Guard', 'From Graybridge. You slept like a stone. I let you be.', { gap: 0.4 });
+    yield* g.say('Guard', 'Twenty-seventeen. On the dot, for once.', { gap: 0.6 });
+  });
+  talk('ld.mum', 'Talk', function* (g) {
+    yield* g.say('Woman', 'Meeting her dad. He\'s on the next one, this one\'s too early for him.');
+    yield* g.say('Girl', 'You were asleep. I saw you through the window.', { gap: 0.3 });
+    yield* g.say('Eli', '...I was, yeah.', { gap: 0.6 });
   });
 }
 
