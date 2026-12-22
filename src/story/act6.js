@@ -347,8 +347,8 @@ const R03 = {
     g.focusOn({ x: t.x + SEAT.x + 120, y: 30 }, { speed: 0.35 });
     yield 2.2;
     for (let k = 0; k <= 90; k++) { g.forceInside = k / 90; yield null; }
-    g.focusOn({ parent: 'main', x: SEAT_SHOT.x, y: SEAT_SHOT.y }, { speed: 0.4 });
-    yield 3.4;
+    g.focusOn({ parent: 'main', x: SEAT_SHOT.x, y: SEAT_SHOT.y }, { speed: 0.55 });
+    yield 5.0;   // let the camera settle fully on P03's framing before anything else moves
     g.facts.add('sleeping_self_revealed');
     // the doors close; the train moves off as if the arrival had never happened
     g.setDoorsS(false);

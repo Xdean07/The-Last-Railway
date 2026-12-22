@@ -19,6 +19,16 @@ file covers where the game stands, how the code is put together, and what is lef
   build as untested on Windows. The desktop shell itself has been run under Electron for Linux (see
   `docs/PACKAGING.md`).
 
+## Paused (2026-12-22, owner's request): state at this commit
+
+- On main since v0.9.6 (not packaged): R02 tell-Grandpa menu, C04 tea, F03 walk two-shot, the R03 seat shot holds
+  longer, and art PRs 53 to 60 (Concourse uplights and floor, Ashfield canopy, E02 moonlight, Signal Station lamps,
+  tea steam, ending grade).
+- In flight when paused: the helper's fix for the audio glitch on entering the train (reported by the owner, needed
+  for v0.9.7), then a first-player readability pass. The art thread offered to scale the exterior window emissive by the
+  R03 interior fade (draw.js). An R03 clock close-up would need a camera zoom, which the renderer doesn't have yet.
+- Next: the audio fix, both chains, then package v0.9.7. The owner's recording (v0.9.6) ran at about 30 fps at 1080p.
+
 ## Added in v0.9.6
 
 - New scene **L05 Fenwick** between L04 and F01 (`act4.js`, `buildFenwick` in `locations.js`). The lit duplicate
