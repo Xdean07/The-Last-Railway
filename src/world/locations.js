@@ -131,7 +131,7 @@ export function buildAshfield(x0) {
   // canopy over central platform, worn: some lamps out
   for (let i = 0; i < 6; i++) {
     const sx = x0 + 440 + i * 96;
-    L.prop(i === 0 ? 'af.canopy.l' : i === 5 ? 'af.canopy.r' : i === 2 ? 'af.canopy.out' : 'af.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.55, sort: 400 });   // worn glass; dark pendants where the lamps are out
+    L.prop(i === 0 ? 'af.canopy.l' : i === 5 ? 'af.canopy.r' : i === 2 ? 'af.canopy.out' : 'af.canopy', sx, 54 + 98, { layer: 'fwd', hole: true, lm: 0.55, sort: 400, alpha: (w) => 1 - 0.55 * (w.viewInside || 0) });   // worn glass; dark pendants where the lamps are out
     L.prop('pillar.br', sx + 45, 152); L.block(sx + 45, 146, 6, 6, 46);
     L.occlude(sx, 54, 96, 98, 49, { lo: 0, hi: 46, vol: true });
     if (i !== 2 && i !== 5) L.light(sx + 48, 100, 42, 140, [1.0, 0.7, 0.38], i === 4 ? 0.7 : 1.15, { haze: 0.28, flick: i === 4 });
