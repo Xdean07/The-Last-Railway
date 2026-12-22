@@ -28,12 +28,14 @@ export default async (api) => {
   await api.press('KeyE'); await api.step(150); await api.shot('r02_03_hug');
   await api.until(() => window.__game.overlay.caption?.text?.startsWith('Hungry'), 3000);
   await api.shot('r02_04_soup');
-  // telling Grandpa about the dream: take every topic, then "Let's go home."
+  // telling Grandpa about the dream: take every topic, then "Let's go home." (api.goHomeAtOnce, set by the plain
+  // chain: "Let's go home." straight away, the last option, one up from the first)
   for (let k = 0; k < 5; k++) {
     const st = await api.until(() => window.__game.overlay.choice || window.__game.sceneId === 'R03', 3000);
     const n = await api.eval(() => window.__game.overlay.choice?.options?.length || 0);
     if (!n) break;
     if (k === 0) await api.shot('r02_05_tell');
+    if (api.goHomeAtOnce) { await api.press('ArrowUp'); await api.step(2); }
     await api.press('Enter'); await api.step(10);
   }
   console.log('told', JSON.stringify(await api.eval(() => window.__game.choices.toldGrandpa)));

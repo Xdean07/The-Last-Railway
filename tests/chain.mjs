@@ -24,6 +24,10 @@ const ACTS = [
 // --curious: also take the optional content, the way a curious player would (see DETOURS below)
 const CURIOUS = process.argv.includes('--curious');
 const SHOT_AFTER = 3; // game seconds into a scene before its screenshot is taken
+// --read: a first-player readability pass. Each time a new objective (text and hints) is up and Eli is free, stand
+// still and let the idle hint ladder run (hint 1 after 40 s, hint 2 after 75 s; the cold is paused meanwhile), with a
+// shot at each step; and a shot of each puzzle panel the first time it opens. Written to <out>/read/ and read.json.
+const READPASS = process.argv.includes('--read');
 
 const argOut = process.argv.find((a) => a.startsWith('--out='));
 const OUT = argOut ? argOut.slice(6) : 'shots/run';
@@ -56,8 +60,57 @@ export default async (api) => {
       e.shot = `${id.replace(/[^\w]+/g, '_')}.png`;
       await api.page.screenshot({ path: path.join(OUT, e.shot) });
     }
+    await readable();
   };
   const S = () => api.state();
+  // ---- --read: the idle hint ladder at each new objective, and each panel once
+  const READS = [], readSeen = new Set(), panelSeen = new Set();
+  const RD = path.join(OUT, 'read');
+  let readBusy = false;
+  const readable = async () => {
+    if (!READPASS || readBusy) return;
+    readBusy = true;
+    try {
+      const o = await api.page.evaluate(() => {
+        const g = window.__game, ov = g.overlay;
+        const panel = ov.panel ? (ov.panel.title || ov.panel.constructor?.name || 'panel') : null;
+        if (!g.objective || g.mode !== 'play') return { panel };
+        const free = g.controllable && !g.locks.size && !ov.caption && !ov.card && !ov.choice && !ov.panel && !(g.director.directed > 0) && !g.player.autoMove && !g.player.scripted;
+        return { panel, free, scene: g.sceneId, text: g.objective.text, hints: g.objective.hints || [], seated: !!g.player.seated };
+      });
+      if (o.panel && !panelSeen.has(o.panel)) {
+        panelSeen.add(o.panel); fs.mkdirSync(RD, { recursive: true });
+        const f = `panel_${String(READS.length).padStart(2, '0')}_${String(o.panel).replace(/[^\w]+/g, '_').slice(0, 40)}.png`;
+        await api.page.evaluate(() => window.__step(0)); await api.page.screenshot({ path: path.join(RD, f) });
+        READS.push({ kind: 'panel', scene: cur, title: o.panel, shot: f });
+      }
+      if (!o.free) return;
+      const key = o.scene + '|' + o.text + '|' + JSON.stringify(o.hints);
+      if (readSeen.has(key)) return;
+      readSeen.add(key); fs.mkdirSync(RD, { recursive: true });
+      const n = String(READS.length).padStart(2, '0'), base = `obj_${n}_${o.scene}`;
+      const rec = { kind: 'objective', scene: o.scene, text: o.text, hints: o.hints, seated: o.seated, shown: [], shots: [`${base}_0.png`], interrupted: null };
+      await api.page.evaluate(() => { const g = window.__game; g.idleT = 0; g.hintLevel = 0; g.overlay.hint = null; if (g.overlay.objective) { g.overlay.objective.t = 0; g.overlay.objective.a = 1; } window.__step(0); });
+      await api.page.screenshot({ path: path.join(RD, rec.shots[0]) });
+      await api.page.evaluate(() => { const g = window.__game; if (g.survival && !g.__survUpd) { g.__survUpd = g.survival.update; g.survival.update = () => {}; } });
+      let last = null;
+      for (let t = 0; t < 80; t += 1) {
+        const r = await api.page.evaluate((txt) => { window.__stepNR(60); const g = window.__game, ov = g.overlay;
+          const stop = !g.objective || g.objective.text !== txt ? 'objective changed' : g.locks.size ? 'lock: ' + [...g.locks].join(',') : ov.card ? 'card' : ov.choice ? 'choice' : ov.panel ? 'panel' : null;   // a passing caption doesn't stop the ladder (nor the idle clock)
+          return { hint: ov.hint?.text || null, idle: +g.idleT.toFixed(1), stop }; }, o.text);
+        if (r.hint && r.hint !== last) {
+          last = r.hint; const f = `${base}_${rec.shown.length + 1}.png`;
+          await api.page.evaluate(() => window.__step(0)); await api.page.screenshot({ path: path.join(RD, f) });
+          rec.shown.push({ at: t + 1, idle: r.idle, text: r.hint }); rec.shots.push(f);
+        }
+        if (r.stop) { rec.interrupted = `${r.stop} after ${t + 1} s`; break; }
+        if (rec.shown.length >= Math.min(2, o.hints.length) && t >= 76) break;
+      }
+      await api.page.evaluate(() => { const g = window.__game; if (g.__survUpd) { g.survival.update = g.__survUpd; delete g.__survUpd; } g.idleT = 0; g.hintLevel = 0; g.overlay.hint = null; window.__step(0); });
+      READS.push(rec);
+      console.log(`[read] ${o.scene} "${o.text}" hints ${o.hints.length}, shown ${rec.shown.length}${rec.interrupted ? ' (' + rec.interrupted + ')' : ''}${o.seated ? ' (seated)' : ''}`);
+    } finally { readBusy = false; }
+  };
   // everything resetForScene() would clear, plus music and wheel mode, as plain values
   const snap = () => api.page.evaluate(() => {
     const g = window.__game, ov = g.overlay, eng = g.audio?.engine;
@@ -74,6 +127,7 @@ export default async (api) => {
   // the act scripts' api: the same calls, watched
   const wrap = {
     ...api,
+    goHomeAtOnce: !CURIOUS,   // R02's dream menu (tests/act6.mjs): the plain run says "Let's go home." at once, the curious one tells all
     step: async (n) => { await gate('step'); const r = await api.step(n); await check(); return r; },
     press: async (c, t) => { await gate('press'); const r = await api.press(c, t); await check(); return r; },
     eval: async (js) => { const r = await api.eval(js); await check(); return r; },
@@ -252,6 +306,15 @@ export default async (api) => {
       await visit('cab.cap', { parent: 'main', x: 716, y: 30 }, 'up');
       await wrap.walk([{ parent: 'main', x: 724, y: 36 }, { parent: 'main', x: home.x, y: 36 }, { parent: 'main', x: home.x, y: home.y }]); await api.face(home.dir);
     } });
+    // C04: tea from the galley flask, once the heater is back and before Eli talks to Mara (tests/c04tea.mjs)
+    detours.push({ scene: 'C04', only: 'walk', ready: () => G(() => { const g = window.__game, it = g.interactables.find((i) => i.id === 'tea');
+      return !!it && it.enabled(g) && !g.locks.size && g.player.parent === 'main' && !g.player.seated; }), async run() {
+      const home = await G(() => { const p = window.__game.player; return { x: p.x, y: p.y, dir: p.dir }; });
+      const T = await G(() => { const i = window.__game.interactables.find((q) => q.id === 'tea'); return { x: i.x, y: i.y }; });
+      await wrap.walk([{ parent: 'main', x: home.x, y: 36 }, { parent: 'main', x: T.x, y: 36 }]);
+      await visit('tea', { parent: 'main', x: T.x, y: T.y + 12 }, 'up');
+      await wrap.walk([{ parent: 'main', x: T.x, y: 36 }, { parent: 'main', x: home.x, y: 36 }, { parent: 'main', x: home.x, y: home.y }]); await api.face(home.dir);
+    } });
     // C02: the water-tower lookout, once Eli is out in the yard (tests/tower.mjs). The tower is off the act's
     // routes and act3.mjs teleports between the puzzle's stations, so this goes there and back the same way.
     detours.push({ scene: 'C02', only: 'walk', ready: () => G(() => { const g = window.__game, it = g.interactables.find((i) => i.id === 'ny.tower');
@@ -350,8 +413,11 @@ export default async (api) => {
   // L05 -> R02: the nurse Eli woke at Fenwick dreams of it (the curious run talks to her in R02)
   const nurse = await G(() => ({ woken: !!window.__game.choices.nurseWoken, line: !!window.__said && [...window.__said].some((t) => t.startsWith('Strangest thing. I dreamed somebody knocked')) }));
   const maraTalks = await G(() => [...(window.__game.choices.maraTalks || [])]);
+  const toldGrandpa = await G(() => [...(window.__game.choices.toldGrandpa || [])]);
+  console.log(`[chain] R02 told Grandpa (${toldGrandpa.length}): ${toldGrandpa.join(', ') || 'nothing, went home'}`);
   if (CURIOUS) console.log(`[chain] nurse woken ${nurse.woken}, R02 dream line ${nurse.line ? 'played' : 'NOT played'}; Mara talks (${maraTalks.length}): ${maraTalks.join(', ')}`);
-  const detourInfo = { curious: CURIOUS, farLamp, nurse, maraTalks, detours: detours.map((d) => ({ scene: d.scene, done: !!d.done, s: d.s ?? null })), visits: detourRuns };
+  const detourInfo = { curious: CURIOUS, farLamp, nurse, maraTalks, toldGrandpa, detours: detours.map((d) => ({ scene: d.scene, done: !!d.done, s: d.s ?? null })), visits: detourRuns };
+  if (READPASS) fs.writeFileSync(path.join(OUT, 'read.json'), JSON.stringify(READS, null, 1));
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify({ total, issues, scenes: rows, perf, len, detourInfo }, null, 1));
   fs.writeFileSync(path.join(OUT, 'report.md'), report(rows, issues, total, perfOn) + '\n' + lengthReport(rows, len, detourInfo) + '\n' + leakReport(rows));
   const bad = issues.length + rows.reduce((n, r) => n + r.errors.length + r.walks.length + r.waits.length, 0);
