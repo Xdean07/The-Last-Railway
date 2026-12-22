@@ -223,7 +223,14 @@ export function collectTrain(dl, world, train, cam, opts = {}) {
     if (train.lampOff && train.lampOff.has(L.id)) continue;
     k *= flick(train, L.group, t);
     // seen from outside through the veil, the player's own empty train goes dim and cold beside the lit stranger
-    if (veil > 0.01 && train.id === 'main' && L.group !== 'head') { dl.light({ ...L, c: [L.c[0] * (1 - 0.5 * veil), L.c[1] * (1 - 0.3 * veil), L.c[2]] }, cam, tx, ty, k * (1 - 0.55 * veil)); continue; }
+    // light budget behind the veil: the rain on the glass hides fine shadow detail, so lamps there march a short,
+    // coarse shadow (the seat-back shadows that give the coach its depth stay; their edges were never going to read)
+    if (veil > 0.01 && L.group !== 'head') {
+      if (train.id === 'main' && L.id && L.id.includes('spillN')) continue;   // too faint to see once the coach is dimmed
+      const cheap = { ...L, steps: 4, haze: 0 };                                // no lamp haze is visible through the veil
+      if (train.id === 'main') cheap.c = [L.c[0] * (1 - 0.5 * veil), L.c[1] * (1 - 0.3 * veil), L.c[2]];
+      dl.light(cheap, cam, tx, ty, train.id === 'main' ? k * (1 - 0.55 * veil) : k); continue;
+    }
     dl.light(L, cam, tx, ty, k);
   }
   // occluders
