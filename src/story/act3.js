@@ -377,13 +377,26 @@ const C04 = {
       } else talked = true;
       g.unlock('d');
     })()) });
+    // optional: the galley flask, still warm somehow; tea for two (P03's "Still too hot." comes back)
+    g.addInteract({ id: 'tea', parent: 'main', x: UNITS[2].x + 264, y: 24, r: 18, z: 18, label: 'Flask', enabled: () => !g.choices.c04tea, act: (g) => g.director.run('tea', (function* () {
+      g.lock('tea'); g.choices.c04tea = true;
+      yield* eli(g, "There's tea in the flask. Still warm, somehow.");
+      yield* mara(g, "Somehow is how everything works here.", { gap: 0.4 });
+      g.audio?.sfx('tea_pour'); yield 1.6;
+      faceTo(p, m.x, m.y);
+      yield* eli(g, 'Still too hot.', { gap: 0.6 });
+      yield* mara(g, 'You sound like Nell. She blows on everything. Even ice cream.', { gap: 0.3 });
+      yield* eli(g, '...Does it help?');
+      yield* mara(g, 'She says so.', { gap: 0.6 });
+      g.unlock('tea');
+    })()) });
     if (g.has('lamp')) g.addInteract({ id: 'placeLamp', parent: 'main', x: ANCHORS['coach.B.galley'].x - 4, y: 44, r: 16, z: 16, label: 'Set the brass lamp down', enabled: () => !g.flags.lampPlaced, act: (g) => {
       g.inv.delete('lamp'); g.audio?.sfx('item_insert');
       placeBrassLamp(g);
       g.bark('Mara', 'Oh, that is much better.');
     } });
     yield () => talked;
-    g.removeInteract('talkMara'); g.clearObjective();
+    g.removeInteract('talkMara'); g.removeInteract('tea'); g.clearObjective();
     yield* mara(g, "I'll drive. You showed me how. Doors, brake, throttle, yes?");
     m.brain = pathBrain([{ parent: 'main', x: m.x, y: 36 }, { parent: 'main', x: ANCHORS['cab.controls'].x - 2, y: 32, dir: 'up', do: (a) => { a.pose = 'operate'; } }], { speed: 46 });
     yield () => m.pose === 'operate';
