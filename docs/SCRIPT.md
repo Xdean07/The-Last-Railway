@@ -294,8 +294,14 @@ Source order within each scene. Branch alternatives appear together. Shared inte
 - *Optional* · **Card** — MUM + ME [373](../src/story/act3.js#L373)
 - *Optional* · **Mara** — She says the bus stop is the best place in the world, because something good always comes. [374](../src/story/act3.js#L374)
 - *Optional* · **Mara** — Even when it's late. [375](../src/story/act3.js#L375)
-- *Optional* · **Mara** — Oh, that is much better. [383](../src/story/act3.js#L383)
-- **Mara** — I'll drive. You showed me how. Doors, brake, throttle, yes? [387](../src/story/act3.js#L387)
+- *Optional* · **Eli** — There's tea in the flask. Still warm, somehow. [383](../src/story/act3.js#L383)
+- *Optional* · **Mara** — Somehow is how everything works here. [384](../src/story/act3.js#L384)
+- *Optional* · **Eli** — Still too hot. [387](../src/story/act3.js#L387)
+- *Optional* · **Mara** — You sound like Nell. She blows on everything. Even ice cream. [388](../src/story/act3.js#L388)
+- *Optional* · **Eli** — ...Does it help? [389](../src/story/act3.js#L389)
+- *Optional* · **Mara** — She says so. [390](../src/story/act3.js#L390)
+- *Optional* · **Mara** — Oh, that is much better. [396](../src/story/act3.js#L396)
+- **Mara** — I'll drive. You showed me how. Doors, brake, throttle, yes? [400](../src/story/act3.js#L400)
 ## L01
 
 - *Optional* · **Grandpa (radio)** — You're at the station, then? [72](../src/story/act4.js#L72)
