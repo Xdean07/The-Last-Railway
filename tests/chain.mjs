@@ -201,12 +201,13 @@ export default async (api) => {
     detours.push({ scene: 'E01', ready: () => G(() => { const g = window.__game; return !g.player.seated && !g.locks.size; }), async run() {
       for (const [id, x, y, face] of [['empty185', 185, 34, 'up'], ['empty168', 168, 40, 'down'], ['empty225', 225, 38, 'down'], ['empty48', 48, 38, 'down']]) await visit(id, aisle(x, y).stand, face);
     } });
-    // J01: once the clock moment is over, the payphone, the umbrella, the clock and the notice case
+    // J01: once the clock moment is over, the payphone, the tally marks, the umbrella, the clock and the notice case
     detours.push({ scene: 'J01', ready: () => G(() => { const g = window.__game; return !g.locks.size && !!g.objective?.text?.startsWith('Look around'); }), async run() {
       const x0 = await G(() => window.__game.loc.ashfield.x0 + 100);   // buildAshfield's own x0
       // the payphone and the notice case face the platform: Eli stands in front of each, facing up
       await wrap.walk([{ x: x0 + 440, y: 100 }, { x: x0 + 450, y: 190 }]);
       await visit('af.phone', { x: x0 + 432, y: 190 }, 'up');
+      await visit('af.tallies', { x: x0 + 414, y: 200 }, 'left');   // the marks on the house wall, from its payphone end (tests/tallies.mjs)
       await visit('af.umbrella', { x: x0 + 655, y: 197 }, 'up');
       await visit('af.clock', { x: x0 + 720, y: 186 }, 'up');
       await visit('af.notice', { x: x0 + 790, y: 190 }, 'up');
