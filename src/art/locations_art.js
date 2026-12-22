@@ -1112,14 +1112,16 @@ function yardArt(at) {
   }
   // rain puddles for the platforms: shallow, irregular, mirror-dark with a pale lip (MAT.WATER streak-reflects the
   // lit windows and lamps above them)
-  for (let i = 0; i < 3; i++) {
+  // the same shapes in the Concourse's warm marble tones ('cc.spill.*': a thin skin of water from the leaking vault,
+  // darker than the stone, with a barely-there lip so it reads as gloss rather than a grey stain)
+  for (const [name, LIP, POOL] of [['fw.puddle.', '#4a525c', '#262e38'], ['cc.spill.', '#4a3c30', '#241c16']]) for (let i = 0; i < 3; i++) {
     const W = [26, 18, 34][i], H = [6, 5, 7][i], sp = new Sprite(W, H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const u = (x - W / 2) / (W / 2), v = (y - H / 2) / (H / 2), r = u * u + v * v + (fbm(x * 0.3, y * 0.6, 70 + i) - 0.5) * 0.7;
       if (r > 1) continue;
-      sp.set(x, y, r > 0.75 ? C('#4a525c') : C('#262e38'), 0, r > 0.75 ? MAT.WET : MAT.WATER, 0, 0);
+      sp.set(x, y, r > 0.75 ? C(LIP) : C(POOL), 0, r > 0.75 ? MAT.WET : MAT.WATER, 0, 0);
     }
-    sp.anchor = { x: 0, y: H }; at.add('fw.puddle.' + i, sp);
+    sp.anchor = { x: 0, y: H }; at.add(name + i, sp);
   }
   at.add('ny.siding.a', siding(520, 71));
   at.add('ny.siding.b', siding(640, 83));
@@ -1139,6 +1141,32 @@ function yardArt(at) {
       sp.set(x, y, c, page ? 0.8 : 0.4, MAT.MATTE, page ? -0.15 : 0.05, 0.2);
     }
     sp.anchor = { x: 0, y: 12 }; at.add('cc.newspaper', sp);
+  }
+  // a porter's luggage trolley left on the marble: a slatted oak bed on an iron frame, two spoked wheels at the front,
+  // a bent iron handle rising at the back, and one brown case still strapped on it (nobody came back for it)
+  {
+    const W = 34, H = 26, sp = new Sprite(W, H), M = (t) => ramp(PAL.metal, t);
+    const BED = 14, BX0 = 3, BX1 = 28;
+    for (let x = BX0; x <= BX1; x++) for (let y = BED; y < BED + 6; y++) {               // bed: top (front-facing depth rows) then the front rail
+      const top = y < BED + 4, slat = (x - BX0) % 5 === 4;
+      sp.set(x, y, top ? C(slat ? '#4a3220' : (y === BED ? '#9a7048' : '#7a5636')) : M(y === BED + 4 ? 0.5 : 0.3), top ? 7 : 5 - (y - BED - 4), top ? MAT.WOOD : MAT.METAL, 0, top ? -0.7 : 0.4);
+    }
+    for (const wx of [6, 24]) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {   // wheels
+      const r = Math.hypot(dx, dy); if (r > 3.3) continue;
+      const rim = r > 2.4, hub = r < 1.1, spoke = !rim && !hub && (dx === 0 || dy === 0);
+      if (!rim && !hub && !spoke) continue;
+      sp.set(wx + dx, BED + 6 + 3 + dy, M(hub ? 0.7 : rim ? 0.38 : 0.5), 3 - dy, MAT.METAL, dx / 3, dy / 3);
+    }
+    for (let y = 2; y < BED; y++) { const x = BX1 + 1 + (y < 5 ? 2 : y < 8 ? 1 : 0); sp.set(x, y, M(y === 2 ? 0.7 : 0.5), 7 + (BED - y), MAT.METAL, 0.6, 0); sp.set(x + 1, y, M(0.28), 7 + (BED - y), MAT.METAL, 0.9, 0); }   // handle
+    for (let x = BX1 + 1; x <= BX1 + 4; x++) sp.set(x, 2, M(0.75), 19, MAT.METAL, 0, -0.8);
+    const CX0 = 6, CX1 = 22, CT = 5;                                                     // the case, lying on the bed
+    for (let x = CX0; x <= CX1; x++) for (let y = CT; y < BED + 1; y++) {
+      const top = y < CT + 4, edge = x === CX0 || x === CX1 || y === CT, strap = x === 11 || x === 18, clasp = (x === 9 || x === 20) && y === CT + 5;
+      let c = top ? (y === CT ? '#a8784a' : '#8a5e36') : '#6a4428';
+      if (edge) c = '#4a2e1a'; if (strap) c = '#3a2414'; if (clasp) c = '#d8b468';
+      sp.set(x, y, C(c), top ? 12 : 12 - (y - CT - 4), clasp ? MAT.METAL : MAT.MATTE, 0, top ? -0.7 : 0.3);
+    }
+    sp.anchor = { x: 0, y: H }; at.add('cc.trolley', sp);
   }
   at.add('ny.prints.store', trail(120, 280, [[100, 4], [90, 70], [82, 134], [80, 204], [72, 240], [65, 266]]));
   // boarded foot crossing over the main line beyond the train's front (ground layer, world x0+1142, y -64..36):

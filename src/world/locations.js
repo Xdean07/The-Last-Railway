@@ -413,6 +413,12 @@ export function buildConcourse(x0) {
   L.prop('prop.suitcase', x0 + 1440, 320);   // at the pool's edge by the bench, so it catches the light
   L.prop('cc.newspaper', x0 + 1252, 302, { layer: 'ground' });
   L.prop('prop.glove', x0 + 1184, 140);
+  // the parting walk's floor (F03 framing, south of the console, off the console-to-crossing walk line; sprite-only,
+  // no colliders): a porter's trolley with one case left at the edge of a pool, a dropped ticket, and a few shallow
+  // spills where the vault leaks, each under a pendant so it catches and streaks its light (art pass)
+  L.prop('cc.trolley', x0 + 528, 334);
+  L.prop('prop.ticket', x0 + 450, 300, { layer: 'ground' });
+  for (const [px, py, k] of [[x0 + 336, 300, 2], [x0 + 386, 318, 1], [x0 + 636, 304, 0], [x0 + 676, 324, 1]]) L.prop('cc.spill.' + k, px, py, { layer: 'ground' });
   // the hanging signs sit in the gaps between the north column row (columns at x0+290, 440, 590, 740), so no column
   // stands in front of a sign's lettering (flagged art-thread placement)
   L.prop('sign.concourse', x0 + 490, 150, { ay: 11 + 36 });
