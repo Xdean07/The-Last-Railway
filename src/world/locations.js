@@ -378,6 +378,9 @@ export function buildConcourse(x0) {
     const cx = x0 - 160 + i * 150;
     L.prop('cc.column', cx, 180); L.block(cx, 170, 14, 10, 70);
     L.prop('cc.column', cx + 40, 420); L.block(cx + 40, 410, 14, 10, 70);
+    // brass uplighters at the column feet wash the fluted marble from below (small, unshadowed): the columns read as
+    // stone rising into the dark vault instead of black slabs between the pools (art pass)
+    L.light(cx + 7, 190, 16, 76, [1.0, 0.7, 0.42], 0.8, { haze: 0, shadow: false }); L.light(cx + 47, 430, 16, 76, [1.0, 0.7, 0.42], 0.8, { haze: 0, shadow: false });
     const px_ = cx + 75 - x0;
     if (!(px_ > 430 && px_ < 545) && !(px_ > 680 && px_ < 845)) L.prop('cc.pendant', cx + 75, 290);   // each warm pool hangs from a visible corona (not over the console desk or the board)
     L.light(cx + 75, 290, 56, 150, [1.0, 0.72, 0.42], i % 3 === 1 ? 1.65 : 1.2, { haze: 0.2, core: 46 });   // hot centres on the polished marble, the hall falling away into dusk between them
