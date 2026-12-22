@@ -1,5 +1,22 @@
 # The Last Railway: release notes
 
+## v0.9.6
+
+A new stop, and more of Mara.
+
+- **Fenwick (new scene):** after the Listening Post, the train stops by itself at Fenwick, the stop before Linden.
+  On the other line stands the 19:42 as it was: lit, full, rain on the glass. Somebody on it asked to be woken at
+  Fenwick. Then the train leaves for Linden, with someone asleep at the third table.
+- **Linden:** if Eli woke her, the nurse remembers it later, as a dream.
+- **Mara:** three new conversations (about Grandpa, how long she has been here, and Fenwick). At Ashfield, the
+  waiting-room wall is covered in tally marks, and Mara can be asked about them.
+- **Art:** at Fenwick, rainy glass and puddles, and Eli's own empty coach seen cold beside the full one. Plus the
+  North Yard sidings and lamp.
+- **Fixed:** the prompt for an object on a moving train drifted ahead of it.
+- **Length:** the estimate is about 44 minutes for a plain play and 53 for a curious one. A first play realistically
+  takes 50 to 60 minutes.
+- **Windows:** this build has not been run on Windows yet.
+
 ## v0.9.5
 
 More to find, and a faster renderer.
