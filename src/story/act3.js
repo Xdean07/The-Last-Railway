@@ -380,7 +380,7 @@ const C04 = {
     // optional: the galley flask, still warm somehow; tea for two (P03's "Still too hot." comes back)
     g.addInteract({ id: 'tea', parent: 'main', x: UNITS[2].x + 264, y: 24, r: 18, z: 18, label: 'Flask', enabled: () => !g.choices.c04tea, act: (g) => g.director.run('tea', (function* () {
       g.lock('tea'); g.choices.c04tea = true;
-      yield* eli(g, "There's tea in the flask. Still warm, somehow.");
+      yield* eli(g, "Your flask's still warm. Somehow.");
       yield* mara(g, "Somehow is how everything works here.", { gap: 0.4 });
       g.audio?.sfx('tea_pour'); yield 1.6;
       faceTo(p, m.x, m.y);
