@@ -337,7 +337,7 @@ export function buildListening(x0) {
   L.light(bx + 40, by + 46, 22, 70, [1.0, 0.7, 0.4], 1.1, { haze: 0.1 });
   L.light(bx + 91, iy + 14, 16, 34, [0.5, 1.0, 0.7], 0.0, { k: (w) => (w.flags.lpTuned ? 1.4 : w.flags.lpPower ? 0.6 : 0) });
   // outside: door lamp, mast with its red light, platform lamps, sign, a few pines around the clearing
-  L.light(bx + 90, by + BD + 8, 26, 130, [1.0, 0.7, 0.4], 1.25, { haze: 0.35 });
+  L.light(bx + 90, by + BD + 18, 30, 96, [1.0, 0.7, 0.4], 1.15, { haze: 0.22 });
   L.prop('mast', x0 + 960, 236); L.block(x0 + 954, 232, 12, 6, 70);
   L.mast = { x: x0 + 960, y: 236 };
   L.light(x0 + 960, 170, 70, 70, [1, 0.2, 0.15], 0.9, { haze: 0.35 });
