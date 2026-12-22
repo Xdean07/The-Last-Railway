@@ -336,7 +336,12 @@ const F03 = {
     const spot = { x: mt.x + 660, y: -52 };
     yield* mara(g, "Walk me to my train?", { gap: 0.2 });
     g.setObjective('Walk Mara to her train', ['Just ahead of your train there is a boarded crossing to the island platform.', "Mara's train is on the far side of the island, platform 5."]);
-    m.brain = pathBrain([{ parent: 'world', x: m.x, y: 222 }, { x: loc.crossing.x, y: 222 }, { x: loc.crossing.x, y: -52 }, { x: spot.x, y: spot.y, dir: 'up' }], { speed: 40 });
+    // she leads, but walks *with* him: if Eli falls behind she stops and waits, so the walk stays a two-shot
+    const lead = pathBrain([{ parent: 'world', x: m.x, y: 222 }, { x: loc.crossing.x, y: 222 }, { x: loc.crossing.x, y: -52 }, { x: spot.x, y: spot.y, dir: 'up' }], { speed: 36 });
+    m.brain = (g, a, dt) => {
+      if (a.parent === 'world' && p.parent === 'world' && Math.hypot(p.x - a.x, p.y - a.y) > 64 && Math.hypot(a.x - spot.x, a.y - spot.y) > 4) { a.pose = 'idle'; a.speed = 0; faceTo(a, p.x, p.y); return; }
+      lead(g, a, dt);
+    };
     // an intimate pool of lamplight by her door
     loc.lights.push({ x: spot.x - 12, y: -66, z: 30, r: 96, c: [1.0, 0.74, 0.46], i: 1.5, haze: 0.25 });
     yield () => p.parent === 'world' && p.y < -36 && Math.hypot(p.x - spot.x, p.y - spot.y) < 80 && Math.hypot(m.x - spot.x, m.y - spot.y) < 30;
