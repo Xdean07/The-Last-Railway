@@ -135,6 +135,8 @@ export function buildTrainLights() {
   L.push({ id: 'coachB.heater.glow', x: B.x + 224, y: 16, z: 6, r: 50, c: [1.0, 0.45, 0.18], i: 0.0, group: 'heater' });
   // headlight
   L.push({ id: 'cab.headlight', x: TOTAL + 2, y: 36, z: 10, r: 260, c: [1.0, 0.92, 0.75], i: 1.3, group: 'head', cone: { dir: 0, outer: 0.42, inner: 0.15 }, haze: 0.22 });
+  // tail lamp: a small red glow off the rear end cap, with a little haze so it hangs in rain and fog (on with the headlight)
+  L.push({ id: 'rear.taillamp', x: -3, y: 36, z: 12, r: 40, c: [1.0, 0.1, 0.06], i: 1.1, group: 'head', shadow: false, haze: 0.3, tail: true });
   return L;
 }
 

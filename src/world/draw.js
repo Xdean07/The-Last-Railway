@@ -202,7 +202,7 @@ export function collectTrain(dl, world, train, cam, opts = {}) {
     else if (inside < 0.999) dl.put(extKey, tx + u.x, gy + 4, cam, { ax: 0, sort: gy, layer: 'fwd', alpha: 1 - inside, emis: lampK(train, u.id, t) });
     // roof
     const ra = 1 - inside;
-    if (ra > 0.001) dl.put(`tr.roof.${u.kind}`, tx + u.x, ty + BODY_D - ROOF_H, cam, { ax: 0, ay: BODY_D, sort: gy + 1, layer: ra >= 0.999 ? undefined : 'fwd', alpha: ra });
+    if (ra > 0.001) dl.put(`tr.roof.${u.kind}`, tx + u.x, ty + BODY_D - ROOF_H, cam, { ax: 0, ay: BODY_D, sort: gy + 1, layer: ra >= 0.999 ? undefined : 'fwd', alpha: ra, lm: 0.12 });   // fading roof: not lit by the lamps beneath it
   }
   // a train the player is outside, opened by a scene (viewInside), is seen through rainy glass: a translucent veil
   // over each unit's projected box. The player's own empty train reads colder and dimmer than a lit stranger.
@@ -222,6 +222,8 @@ export function collectTrain(dl, world, train, cam, opts = {}) {
     if (train.sweep != null && L.group !== 'head' && L.x > train.sweep) continue;
     if (train.lampOff && train.lampOff.has(L.id)) continue;
     k *= flick(train, L.group, t);
+    // a train standing at a platform dips its headlight; the beam opens to full as it gets under way
+    if (L.cone && L.group === 'head') k *= 0.45 + 0.55 * Math.min(1, Math.abs(train.speed || 0) / 10);
     // seen from outside through the veil, the player's own empty train goes dim and cold beside the lit stranger
     // light budget behind the veil: the rain on the glass hides fine shadow detail, so lamps there march a short,
     // coarse shadow (the seat-back shadows that give the coach its depth stay; their edges were never going to read)

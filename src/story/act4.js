@@ -548,9 +548,17 @@ const L05 = {
     n.dir = 'right'; yield 0.6;
     yield* g.say('Nurse', 'Well. Thank you, whoever you are.', { gap: 0.3 });
     echo.doors['door.v1.S'].target = 0; g.audio?.sfx('door_close');
-    n.brain = pathBrain([{ parent: 'world', x: loc.x0 + 300 + 1500, y: -54 }], { speed: 34, onDone: (a) => { a.hidden = true; } });
-    yield 2.4;
+    // she walks off along the island to the stair head; the camera goes a little way with her, then lets her go
+    n.brain = pathBrain([{ parent: 'world', x: loc.x0 + 300 + 1500, y: -54 }], { speed: 40, onDone: (a) => { a.hidden = true; } });
+    yield 0.6;
+    g.focusOn({ actor: n, dx: 40, dy: -6 }, { speed: 0.5 });
+    yield 4.0;
     yield* eli(g, 'She walked right past me.', { gap: 0.4 });
+    g.focusOn({ x: loc.x0 + 300 + 1490, y: -60 }, { speed: 0.35 });
+    yield () => n.hidden || n.x > loc.x0 + 300 + 1480;
+    yield 1.2;
+    g.focusOn({ x: p.x, y: -50 }, { speed: 0.8 });
+    yield 1.4;
     g.choices.nurseWoken = true;
     g.release(); g.unlock('fw.nurse'); g.director.directed--;
     // the 19:42 leaves for Linden, calling at Linden only; the third table slides past

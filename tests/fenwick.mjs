@@ -23,6 +23,7 @@ export default async (api) => {
   await api.press('KeyE');
   await api.until(() => window.__game.overlay.caption?.text?.startsWith('Fenwick. Oh'), 2400); await api.shot('fw_03_nurse');
   await api.until(() => window.__game.overlay.caption?.text?.startsWith('She walked right past'), 2400);
+  await api.step(240); await api.shot('fw_03b_stairs');
   await api.until(() => window.__game.overlay.choice, 3600); await api.shot('fw_04_sleeper');
   await api.press('Enter');
   await api.until(() => window.__game.objective?.text === 'Back to the train', 3600); await api.shot('fw_05_gone');
