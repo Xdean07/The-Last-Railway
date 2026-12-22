@@ -30,6 +30,7 @@ export function buildAtlas() {
   }
   at.add('tr.veil', T.rainVeil(128, BODY_D + 40, 17));   // rain on the glass of a coach opened from outside (BODY_D + ROOF_TOP)
   at.add('tr.fogpane', T.fogPane(34, 30, 23));
+  at.add('tr.steam', T.steamPuff(5, 5, 31));
   at.add('tr.end', T.endWall(27, 45));
   at.add('tr.endsolid', T.endWall(99, 99));
   for (const pal of ['burg', 'olive']) for (const f of ['r', 'l']) at.add(`seat.${pal}.${f}`, T.seat(pal, 3, f === 'r' ? 'right' : 'left'));

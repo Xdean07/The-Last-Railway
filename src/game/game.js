@@ -446,7 +446,7 @@ export class Game {
     collectGround(dl, world, cam);
     collectScenery(dl, world, cam);
     world.viewInside = this.forceInside ?? world.insideFade;
-    for (const id in world.trains) collectTrain(dl, world, world.trains[id], cam, { inside: id === 'main' && this.forceInside != null ? this.forceInside : (this.player.parent === id ? world.insideFade : (world.trains[id].viewInside || 0)) });   // viewInside: a scene can open a train the player is outside (seen through glass, or faded when it stands between camera and player)
+    for (const id in world.trains) collectTrain(dl, world, world.trains[id], cam, { steam: this.locks.has('tea'), inside: id === 'main' && this.forceInside != null ? this.forceInside : (this.player.parent === id ? world.insideFade : (world.trains[id].viewInside || 0)) });   // viewInside: a scene can open a train the player is outside (seen through glass, or faded when it stands between camera and player)
     for (const a of this.actors) collectActor(dl, world, a, cam);
     if (this.extraDraw) this.extraDraw(dl, cam);
     const t = this.train;
