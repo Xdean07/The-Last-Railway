@@ -28,7 +28,16 @@ export default async (api) => {
   await api.press('KeyE'); await api.step(150); await api.shot('r02_03_hug');
   await api.until(() => window.__game.overlay.caption?.text?.startsWith('Hungry'), 3000);
   await api.shot('r02_04_soup');
-  await api.until(() => window.__game.sceneId === 'R03', 1200);
+  // telling Grandpa about the dream: take every topic, then "Let's go home."
+  for (let k = 0; k < 5; k++) {
+    const st = await api.until(() => window.__game.overlay.choice || window.__game.sceneId === 'R03', 3000);
+    const n = await api.eval(() => window.__game.overlay.choice?.options?.length || 0);
+    if (!n) break;
+    if (k === 0) await api.shot('r02_05_tell');
+    await api.press('Enter'); await api.step(10);
+  }
+  console.log('told', JSON.stringify(await api.eval(() => window.__game.choices.toldGrandpa)));
+  await api.until(() => window.__game.sceneId === 'R03', 3000);
   }
   await api.step(200); await api.shot('r03_00_leave');
   await api.until(() => window.__game.facts.has('clock_returns_2016'), 3000);
