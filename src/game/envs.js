@@ -23,7 +23,9 @@ export const ENVS = {
   // apparent reality: healthy warm station pool, no spooky effects
   linden: { ambSky: [0.23, 0.25, 0.38], ambGround: [0.13, 0.13, 0.19], fogCol: [0.05, 0.06, 0.09], fog: 0.1, hazeMul: 1.0, wetRefl: 1.1, emiStr: 1, hazeH: 12, sceneryLights: 1, weather: { rain: 0.25, windX: -8 }, grade: g({ exposure: 1.24, sat: 1.05, gain: [1.06, 1.0, 0.94] }), fxBase: [0.05, 0.06, 0.08] },
   // last reveal: matched coach frame, colder outside
-  final: { ambSky: [0.18, 0.22, 0.34], ambGround: [0.1, 0.12, 0.18], fogCol: [0.04, 0.05, 0.08], fog: 0.2, hazeMul: 1.1, wetRefl: 1, emiStr: 0.9, hazeH: 12, sceneryLights: 0.8, weather: { rain: 0.6, windX: -12 }, grade: g({ exposure: 1.08, sat: 0.75, gain: [0.94, 0.98, 1.06], vig: 0.42 }), fxBase: [0.04, 0.05, 0.07] },
+  // the cold comes from outside (a darker, bluer night and dimmer platform), not from draining the coach: the grade
+  // stays close to P03's so the sleeping-Eli frame repeats the opening seat in its warmth (story anchor), only quieter
+  final: { ambSky: [0.13, 0.17, 0.3], ambGround: [0.07, 0.09, 0.15], fogCol: [0.035, 0.045, 0.08], fog: 0.2, hazeMul: 1.1, wetRefl: 1, emiStr: 0.9, hazeH: 12, sceneryLights: 0.7, weather: { rain: 0.6, windX: -12 }, grade: g({ exposure: 1.12, sat: 0.9, gain: [0.99, 0.99, 1.02], vig: 0.48 }), fxBase: [0.04, 0.05, 0.07] },
 };
 ENVS.lab = ENVS.ordinaryRide;
 // the warm repaired coach running on into rain and fog (Act 4)
