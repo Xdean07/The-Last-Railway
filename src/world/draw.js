@@ -179,7 +179,15 @@ export function collectTrain(dl, world, train, cam, opts = {}) {
     if (p.kind === 'anchor' || train.hiddenProps.has(p.id)) continue;
     let key = p.kind, gy = ty + p.y + p.fd, gx = tx + p.x;
     const o = { ax: 0, sort: gy };
-    if (key === 'thermos') { o.zb = p.onTop; gy = ty + p.y + p.fd; o.sort = gy + 0.1; dl.put('prop.thermos', gx, gy - p.onTop, cam, { ...o, ax: 0, ay: 8 }); continue; }
+    if (key === 'thermos') {
+      o.zb = p.onTop; gy = ty + p.y + p.fd; o.sort = gy + 0.1; dl.put('prop.thermos', gx, gy - p.onTop, cam, { ...o, ax: 0, ay: 8 });
+      // tea being poured (the scene holds its 'tea' lock): a thin wisp of steam curls up off the flask and thins out
+      if (opts.steam && p.id === 'coachB.kettle') for (let i = 0; i < 5; i++) {
+        const ph = (world.time * 0.55 + i / 5) % 1, rise = ph * 16;
+        dl.put('tr.steam', gx + 2 + Math.sin(world.time * 2.1 + i * 1.7 + ph * 5) * (1 + ph * 2.5), gy - p.onTop - 8 - rise, cam, { ax: 2, ay: 2, layer: 'fwd', sort: gy + 0.2, alpha: Math.sin(ph * Math.PI) * 0.8, lm: 0.7, emis: 0.12 });
+      }
+      continue;
+    }
     if (p.wallMounted) { o.sort = p.south ? ty + BODY_D - WALL_T - 0.1 : ty + WALL_T + 0.1; }
     dl.put(key, gx, gy, cam, o);
     if (p.kind === 'table' && p.id.match(/coachA\.table\.n[135]$|coachB\.table\.n1$/)) {

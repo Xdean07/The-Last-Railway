@@ -976,3 +976,15 @@ export function fogPane(W, H, seed) {
   for (const rx of [Math.floor(W * 0.3), Math.floor(W * 0.68)]) for (let y = Math.floor(H * 0.35); y < H - 2; y++) sp.set(rx + (y % 7 === 0 ? 1 : 0), y, RUN, 0, MAT.UNLIT, 0, 0, 150);
   return sp;
 }
+
+// a small soft curl of steam (from a poured cup or the flask): pale, translucent, unlit; drawn as drifting puffs
+export function steamPuff(W, H, seed) {
+  const sp = new Sprite(W, H);
+  const MIST = C('#e8ddcc');
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const u = (x + 0.5 - W / 2) / (W / 2), v = (y + 0.5 - H / 2) / (H / 2), r = Math.sqrt(u * u + v * v) + (fbm(x * 0.6, y * 0.6, seed) - 0.5) * 0.5;
+    if (r >= 1) continue;
+    sp.set(x, y, MIST, 0, MAT.UNLIT, 0, 0, Math.round(150 * Math.min(1, (1 - r) * 1.6)));
+  }
+  return sp;
+}
