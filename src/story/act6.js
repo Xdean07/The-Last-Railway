@@ -252,6 +252,43 @@ const R02 = {
     g.facts.add('grandpa_reunited');
     yield* grandpa(g, 'Hungry? There\'s soup on, and I bought far too much bread.', { gap: 0.4 });
     yield* eli(g, 'Starving.', { gap: 0.8 });
+    // before they go: the dream, told to Grandpa in pieces, as much or as little as the player likes
+    const told = new Set();
+    const topics = [
+      { id: 'lamp', label: 'I dreamed you were waiting under a lamp.', *run() {
+        yield* eli(g, 'I dreamed you were waiting under a lamp.', { gap: 0.3 });
+        yield* grandpa(g, 'I usually am.', { gap: 0.4 });
+        yield* grandpa(g, 'Brought my own, the first time. You were six. You\'d have walked straight past me.', { gap: 0.4 });
+        if (g.choices.farLamp) {
+          yield* eli(g, 'You were out in the snow, as well. Past a railway yard.');
+          yield* grandpa(g, 'Snow? Here? Not in thirty years.', { gap: 0.3 });
+          yield* grandpa(g, 'Still. I\'d have gone.', { gap: 0.6 });
+        }
+      } },
+      { id: 'mara', label: 'I met someone going home to her daughter.', *run() {
+        yield* eli(g, 'I met someone going home to her daughter.', { gap: 0.3 });
+        yield* grandpa(g, 'In the dream?');
+        yield* eli(g, 'Mara. She hadn\'t seen her in a long time. She was never late, she said.', { gap: 0.4 });
+        yield* grandpa(g, 'Did she get there?');
+        yield* eli(g, '...I think so. I hope so.', { gap: 0.6 });
+        yield* grandpa(g, 'Then it was a good dream.', { gap: 0.6 });
+      } },
+      { id: 'nurse', label: 'I woke someone up at their stop.', when: () => g.choices.nurseWoken, *run() {
+        yield* eli(g, 'I woke someone up at their stop.', { gap: 0.3 });
+        yield* grandpa(g, 'Did you now.', { gap: 0.3 });
+        yield* grandpa(g, 'That\'s a kindness, that. Nobody ever wakes you at your stop.', { gap: 0.6 });
+      } },
+    ];
+    for (;;) {
+      const open = topics.filter(t => !told.has(t.id) && (!t.when || t.when()));
+      if (!open.length) break;
+      const c = yield* g.choose(open.map(t => t.label).concat(["Let's go home."]));
+      if (c >= open.length) break;
+      told.add(open[c].id);
+      yield* open[c].run();
+    }
+    g.choices.toldGrandpa = [...told];
+    if (told.size) yield* grandpa(g, 'Tell me the rest over soup. Come on.', { gap: 0.6 });
     g.facts.add('apparent_relief');
     g.unlock('reunion'); g.director.directed--;
   },

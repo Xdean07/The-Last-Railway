@@ -48,6 +48,11 @@ Mara: "...I stopped at a hundred. It seemed rude to keep going."
 Three more `mara.chat` topics: Grandpa (from J03), how long she has been here (from J02's clocks), and why she
 stayed aboard at Fenwick (after L05). L05 is now a talk scene.
 
+## 5. Telling Grandpa (lead): about 1 minute, optional. Built
+
+At the end of R02, before they set off, Eli can tell Grandpa pieces of the dream: the lamp (with the far-lamp
+variant), Mara, and the nurse if he woke her. Each is one short exchange, and "Let's go home." is always offered.
+
 ## Not doing
 
 - No new survival or combat mechanics.
