@@ -3,7 +3,7 @@
 This is the hand-over for whoever picks the project up next. The README covers playing, building and packaging. This
 file covers where the game stands, how the code is put together, and what is left.
 
-## Where it stands (v0.9.5)
+## Where it stands (v0.9.6)
 
 - **The whole story is playable end to end.** All 25 scenes, P01 to R03, run in one seamless world with no loading
   screens. The credits roll at the end, and the game then returns to the title, which changes slightly once the game
@@ -11,7 +11,7 @@ file covers where the game stands, how the code is put together, and what is lef
 - **Each act has a scripted play-through test** under `tests/`, and each one passes on its own with 0 page errors in
   headless Chrome.
 - **One continuous run, P01 to the title, passes** (`tests/chain.mjs`, about 33 minutes wall time in SwiftShader; add `--curious` to take every optional item too). Its
-  report covers per-scene timings and a play-length estimate: about 41 minutes at reading pace for a plain run (v0.9.5), about 43 for a curious
+  report covers per-scene timings and a play-length estimate: about 44 minutes at reading pace for a plain run (v0.9.6), about 53 for a curious
   one, and realistically 45 to 55 minutes for a first play.
 - **The Windows x64 portable zip builds** with `tools/package-win.mjs`. Its hashes are in `SHA256SUMS.txt`, `unzip -t`
   passes, and the bundled `game.js` is byte-identical to `build/game.js`.
@@ -19,7 +19,7 @@ file covers where the game stands, how the code is put together, and what is lef
   build as untested on Windows. The desktop shell itself has been run under Electron for Linux (see
   `docs/PACKAGING.md`).
 
-## Since v0.9.5 (on main, not yet packaged)
+## Added in v0.9.6
 
 - New scene **L05 Fenwick** between L04 and F01 (`act4.js`, `buildFenwick` in `locations.js`). The lit duplicate
   train stands on track 2; Eli wakes the nurse and the 19:42 leaves with a sleeper at the third table. A scene can

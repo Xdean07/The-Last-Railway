@@ -13,7 +13,7 @@ A new stop, and more of Mara.
 - **Art:** at Fenwick, rainy glass and puddles, and Eli's own empty coach seen cold beside the full one. Plus the
   North Yard sidings and lamp.
 - **Fixed:** the prompt for an object on a moving train drifted ahead of it.
-- **Length:** the estimate is about 44 minutes for a plain play and 53 for a curious one. A first play realistically
+- **Length:** the estimate is about 44 minutes for a plain play and 53 for a curious one (scripted test runs at reading pace). A first play realistically
   takes 50 to 60 minutes.
 - **Windows:** this build has not been run on Windows yet.
 
