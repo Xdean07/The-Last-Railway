@@ -466,6 +466,7 @@ export function buildFenwick(x0) {
   for (let i = 0; i < 12; i++) { const px = x0 - 220 + i * 173 + Math.floor(fwh(i, 5, 41) * 70); L.prop('fw.puddle.' + ((i + 1) % 3), px, 60 + Math.floor(fwh(i, 6, 41) * 90), { layer: 'ground' }); }
   // stair head at the island's east end: the way down under the lines, where the nurse goes home
   L.prop('fw.stairs', x0 + 1504, -40); L.block(x0 + 1504, -62, 64, 22, 9);
+  L.light(x0 + 1540, -51, 3, 64, [1.0, 0.7, 0.42], 1.7, { haze: 0.22, shadow: false });   // warm light rising from the subway below: the way home
   L.prop('sign.fenwick', x0 + 1240, -48);
   L.prop('sign.fenwick', x0 + 652, 140);   // beside the platform lamp, which lights it
   L.light(x0 + 1272, -50, 40, 46, WARM, 0.9, { haze: 0.1, shadow: false });   // the island board's own hooded lamp (small, unshadowed)
