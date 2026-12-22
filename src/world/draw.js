@@ -216,8 +216,15 @@ export function collectTrain(dl, world, train, cam, opts = {}) {
   // panes a scene keeps fogged thick (train-local seat points): over the veil, and drawn whatever its amount
   for (const f of train.fogPanes || []) dl.put('tr.fogpane', tx + f.x, ty + f.y, cam, { ax: 17, ay: 30, layer: 'fwd', sort: ty + BODY_D + 3, alpha: f.a ?? 1, emis: 0 });
   // lights
+  const moon = world.env?.moon;
   for (const L of train.lights) {
     let k = train.power[L.group] ?? 1;
+    // a coach with its lamps out under a moonlit sky: each north window lets in a faint cold wash instead, so the
+    // seats and aisle keep their shapes in the dark (small and unshadowed; the flashlight still owns the scene)
+    if (moon && L.id && L.id.includes('.spillN') && k < 1) {
+      const mk = (1 - Math.max(0, k)) * (moon.i ?? 1);
+      if (mk > 0.01) dl.light({ x: L.x, y: L.y + 6, z: 26, r: 70, c: moon.c, i: 1.3 * mk, haze: 0, shadow: false }, cam, tx, ty, 1);
+    }
     if (k <= 0) continue;
     if (train.sweep != null && L.group !== 'head' && L.x > train.sweep) continue;
     if (train.lampOff && train.lampOff.has(L.id)) continue;
